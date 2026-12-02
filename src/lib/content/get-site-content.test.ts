@@ -32,6 +32,18 @@ const { getSiteContent } = await import("./get-site-content");
 const cacheArgs = unstableCache.mock.calls[0]!.slice(1);
 const slugCacheArgs = unstableCache.mock.calls.find((c) => (c[1] as string[] | undefined)?.[0] === "translated-slugs-v2")?.slice(1);
 
+/**
+ * Le contenu de secours en français, tel que le sert `getSiteContent` : seul le lien de RDV peut changer (page Doctena
+ * forcée en français, même si Notion, donc le secours, garde l'URL d'une autre langue). Comparer le reste évite de
+ * dépendre de la langue de l'URL saisie dans Notion.
+ */
+function expectFallbackContent(content: typeof FALLBACK_CONTENT) {
+  const { booking, ...rest } = content;
+  const { booking: fallbackBooking, ...fallbackRest } = FALLBACK_CONTENT;
+  expect(rest).toEqual(fallbackRest);
+  expect(booking.provider).toBe(fallbackBooking.provider);
+}
+
 describe("getSiteContent", () => {
   beforeEach(() => {
     fetchSiteContent.mockReset();
@@ -45,7 +57,7 @@ describe("getSiteContent", () => {
   });
 
   it("sans NOTION_TOKEN (dev/CI) : renvoie le contenu de secours", async () => {
-    expect(await getSiteContent()).toBe(FALLBACK_CONTENT);
+    expectFallbackContent(await getSiteContent());
     expect(fetchSiteContent).not.toHaveBeenCalled();
     expect(console.warn).toHaveBeenCalledWith("[content] NOTION_TOKEN absent → contenu de secours (src/lib/content/fallback.ts)");
   });
@@ -116,7 +128,7 @@ describe("getSiteContent", () => {
 
   it("sans stockage : aucun slug traduit (contenu de secours renvoyé tel quel)", async () => {
     resolveSlugs.mockClear();
-    expect(await getSiteContent()).toBe(FALLBACK_CONTENT);
+    expectFallbackContent(await getSiteContent());
     expect(resolveSlugs).not.toHaveBeenCalled();
   });
 });
