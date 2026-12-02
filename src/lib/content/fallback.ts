@@ -41,12 +41,12 @@ export const FALLBACK_CONTENT: SiteContent = {
     calLink: null,
     calOrigin: null,
     provider: "generic",
-    url: "https://www.doctena.lu/fr/booking-form/calendar/05c69bbb-4a62-480a-8dfd-dcc963c0b3f1",
+    url: "https://www.doctena.lu/en/booking-form/calendar/05c69bbb-4a62-480a-8dfd-dcc963c0b3f1",
   },
   consultation: {
     durationLabel: "45 minutes",
     durationMinutes: 45,
-    price: "90 €",
+    price: "100 €",
     reimbursement: "Consultations prises en charge par les mutuelles et assurances complémentaires de santé.",
   },
   contact: {
@@ -69,7 +69,7 @@ export const FALLBACK_CONTENT: SiteContent = {
   },
   faq: [
     {
-      answer: "Une séance de 45 minutes coûte 90 €, réglée après la séance. La CNS ne rembourse pas l'ostéopathie, mais certaines assurances complémentaires, comme la CMCM, en remboursent une partie selon votre contrat. Frontaliers : renseignez-vous auprès de votre mutuelle. Une facture vous est remise après chaque séance.",
+      answer: "Une séance de 45 minutes coûte 100 €, réglée après la séance. La CNS ne rembourse pas l'ostéopathie, mais certaines assurances complémentaires, comme la CMCM, en remboursent une partie selon votre contrat. Frontaliers : renseignez-vous auprès de votre mutuelle. Une facture vous est remise après chaque séance.",
       question: "Combien coûte une séance, et est-elle remboursée ?",
     },
     {
@@ -1338,7 +1338,7 @@ export const FALLBACK_CONTENT: SiteContent = {
     title: "Ostéopathe D.O.",
   },
   rating: {
-    count: 16,
+    count: 25,
     value: 5,
   },
   reviews: [
