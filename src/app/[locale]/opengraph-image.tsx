@@ -1,10 +1,13 @@
 import { ImageResponse } from "next/og";
 import { ENABLED_LOCALES } from "@/config/i18n";
-import { getCopy } from "@/content/ui-copy";
+import { COPY_FR, getCopy } from "@/content/ui-copy";
+import { FALLBACK_CONTENT } from "@/lib/content/fallback";
 import { getSiteContent } from "@/lib/content/get-site-content";
 import { routeLocale } from "@/lib/i18n/route-locale";
+import { mainLocation, placeNames } from "@/lib/content/locations";
 
-export const alt = "Patrice Tchikaya, ostéopathe D.O. à Dudelange";
+/** Texte alternatif statique (Next le fixe au build) : celui du contenu de secours, en français. */
+export const alt = COPY_FR.meta.imageAlt(FALLBACK_CONTENT.practitioner.name, FALLBACK_CONTENT.practitioner.title, placeNames(FALLBACK_CONTENT));
 export const size = { width: 1200, height: 630 };
 export const contentType = "image/png";
 
@@ -20,9 +23,9 @@ export default async function OpengraphImage({ params }: { params: Promise<{ loc
   return new ImageResponse(
     (
       <div style={{ width: "100%", height: "100%", display: "flex", flexDirection: "column", justifyContent: "center", padding: 80, background: "#2d5a4c", color: "#fdfdfc" }}>
-        <div style={{ fontSize: 32, opacity: 0.85 }}>{`${c.practitioner.title} • ${c.contact.locality}, ${c.contact.countryName}`}</div>
+        <div style={{ fontSize: 32, opacity: 0.85 }}>{`${c.practitioner.title} • ${placeNames(c).join(" • ")}, ${mainLocation(c).countryName}`}</div>
         <div style={{ fontSize: 76, fontWeight: 700, marginTop: 16 }}>{c.practitioner.name}</div>
-        <div style={{ fontSize: 34, marginTop: 24, maxWidth: 900, opacity: 0.9 }}>{getCopy(c.locale).ogImage.tagline(c.contact.locality)}</div>
+        <div style={{ fontSize: 34, marginTop: 24, maxWidth: 900, opacity: 0.9 }}>{getCopy(c.locale).ogImage.tagline(placeNames(c))}</div>
       </div>
     ),
     size,

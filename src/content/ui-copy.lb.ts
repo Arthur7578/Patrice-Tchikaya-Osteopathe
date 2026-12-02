@@ -1,4 +1,8 @@
+import { joinPlaces, type Places } from "./places";
 import type { UiCopy } from "./ui-copy";
+
+const all = (p: Places) => joinPlaces(p, "an");
+const any = (p: Places) => joinPlaces(p, "oder");
 
 /**
  * Textes d'interface en luxembourgeois, traduits de COPY_FR (ui-copy.ts) : mêmes clés, même sens.
@@ -18,9 +22,10 @@ export const COPY_LB: UiCopy = {
     bookMobile: "Rendez-vous huelen",
     call: (phone) => `${phone} uruffen`,
     callCabinet: (phone) => `De Cabinet um ${phone} uruffen`,
+    bookAt: (place) => `Rendez-vous zu ${place}`,
   },
   hero: {
-    location: (city) => `Cabinet zu ${city}`,
+    location: (places) => `${places.length > 1 ? "Cabineten" : "Cabinet"} zu ${all(places)}`,
     points: {
       ordonnance: "Ouni Ordonnance",
       duree: (duration) => `Sëtzung vun ${duration}`,
@@ -34,17 +39,17 @@ export const COPY_LB: UiCopy = {
   about: { eyebrow: "Presentatioun", training: "Formatioun" },
   motifs: {
     eyebrow: "Konsultatiounsgrënn",
-    title: (city) => `Firwat bei en Osteopath zu ${city}?`,
-    intro: (city) =>
-      `Am Cabinet zu ${city} fänkt all Sëtzung mat engem komplette Bilan un, fir d'Ursaach vum Péng ze behandelen an net nëmmen de Symptom.`,
+    title: (places) => `Firwat bei en Osteopath zu ${all(places)}?`,
+    intro: (places) =>
+      `${places.length > 1 ? "An de Cabineten" : "Am Cabinet"} zu ${all(places)} fänkt all Sëtzung mat engem komplette Bilan un, fir d'Ursaach vum Péng ze behandelen an net nëmmen de Symptom.`,
     helpLine: "Dir sidd net sécher, ob et fir Iech dat Richtegt ass? Rufft de Cabinet un:",
     discover: (title) => `Méi gewuer ginn: ${title}`,
   },
   motifPage: {
     breadcrumb: "Navigatiounswee",
     home: "Startsäit",
-    h1: (title, city) => `${title} zu ${city}`,
-    ctaTitle: (city) => `Konsultatioun am Cabinet zu ${city}`,
+    h1: (title, places) => `${title} zu ${all(places)}`,
+    ctaTitle: (places) => (places.length > 1 ? `Konsultatioun zu ${any(places)}` : `Konsultatioun am Cabinet zu ${all(places)}`),
     ctaText: (duration) =>
       `Sëtzung vun ${duration}, ouni Ordonnance. Reservéiert online, oder rufft de Cabinet un, wann Dir virdrun eng Fro hutt.`,
     related: "Och interessant",
@@ -58,6 +63,8 @@ export const COPY_LB: UiCopy = {
     listLabel: "Patientebewäertungen",
     seeAll: "All d'Bewäertungen op Google",
     leaveReview: "Eng Bewäertung schreiwen",
+    seeAllAt: (place) => `Google-Bewäertunge kucken (${place})`,
+    leaveReviewAt: (place) => `Eng Bewäertung schreiwen (${place})`,
     translated: "Iwwersat",
   },
   faq: {
@@ -92,19 +99,20 @@ export const COPY_LB: UiCopy = {
   },
   payment: {
     metaTitle: "Är Sëtzung mat Wero bezuelen",
-    metaDescription: (city) =>
-      `Är Osteopathie-Sëtzung zu ${city} mat Wero bezuelen: d'Etappen, firwat et sécher ass a wat Dir maache kënnt, wann Dir nach kee Wero hutt.`,
+    metaDescription: (places) =>
+      `Är Osteopathie-Sëtzung zu ${all(places)} mat Wero bezuelen: d'Etappen, firwat et sécher ass a wat Dir maache kënnt, wann Dir nach kee Wero hutt.`,
     step: (n) => `Etapp ${n}: `,
   },
   articles: {
     metaTitle: "All d'Artikelen",
-    metaDescription: (city) =>
-      `All d'Artikele vum Osteopathie-Cabinet zu ${city}: Konsultatiounsgrënn a praktesch Informatiounen, fir Är Sëtzung virzebereeden.`,
+    metaDescription: (places) =>
+      `All d'Artikele ${places.length > 1 ? "vun den Osteopathie-Cabineten" : "vum Osteopathie-Cabinet"} zu ${all(places)}: Konsultatiounsgrënn a praktesch Informatiounen, fir Är Sëtzung virzebereeden.`,
     title: "All d'Artikelen",
-    intro: (city) => `D'Konsultatiounsgrënn an déi praktesch Informatioune vum Osteopathie-Cabinet zu ${city}, alles op enger Plaz.`,
+    intro: (places) => `D'Konsultatiounsgrënn an déi praktesch Informatioune ${places.length > 1 ? "vun den Osteopathie-Cabineten" : "vum Osteopathie-Cabinet"} zu ${all(places)}, alles op enger Plaz.`,
   },
   footer: {
     cabinet: "Cabinet",
+    cabinets: "Cabineten",
     links: "Linken",
     googleProfile: "Google-Profil",
     legal: "Impressum",
@@ -123,7 +131,7 @@ export const COPY_LB: UiCopy = {
     title: "Säit net fonnt",
     text: "D'Säit, déi Dir sicht, gëtt et net oder net méi. Dir kënnt op d'Startsäit zréckgoen oder direkt e Rendez-vous huelen.",
   },
-  ogImage: { tagline: (city) => `Osteopath zu ${city} – Rendez-vous online` },
+  ogImage: { tagline: (places) => `Osteopath zu ${all(places)} – Rendez-vous online` },
   backToHome: "Zréck op d'Startsäit",
   menu: { open: "Menü opmaachen", close: "Menü zoumaachen", label: "Haaptmenü" },
   llms: {
@@ -139,7 +147,7 @@ export const COPY_LB: UiCopy = {
   languages: { label: "Sprooch vun der Websäit" },
   legalNotice: {
     title: "Impressum",
-    metaDescription: (name, title, city) => `Impressum vun der Websäit vum ${name}, ${title} zu ${city}.`,
+    metaDescription: (name, title, places) => `Impressum vun der Websäit vum ${name}, ${title} zu ${all(places)}.`,
     publisher: "Editeur vun der Websäit",
     phone: "Telefon:",
     email: "E-Mail:",
@@ -157,7 +165,7 @@ export const COPY_LB: UiCopy = {
   },
   privacy: {
     title: "Dateschutz",
-    metaDescription: (name, title, city) => `Dateschutzerklärung vun der Websäit vum ${name}, ${title} zu ${city}.`,
+    metaDescription: (name, title, places) => `Dateschutzerklärung vun der Websäit vum ${name}, ${title} zu ${all(places)}.`,
     collected: "Donnéeën, déi dës Websäit sammelt",
     collectedText: "Dës Websäit huet kee Formulaire. Si setzt keng Cookien ouni Är ausdrécklech Zoustëmmung.",
     gtm: "Google Tag Manager (mat Ärer Zoustëmmung)",
@@ -178,13 +186,14 @@ export const COPY_LB: UiCopy = {
     authority: "Zoustänneg Kontrollautoritéit zu Lëtzebuerg: Commission nationale pour la protection des données (CNPD).",
   },
   meta: {
-    homeTitle: (city, name) => `Osteopath zu ${city} – ${name}, D.O.`,
-    homeDescription: (city, duration) =>
-      `Osteopathie-Cabinet zu ${city} (Lëtzebuerg): Réck, Nacken, Gelenker, Sport a Belaaschtung op der Aarbecht. Sëtzung vun ${duration}. Rendez-vous online.`,
-    titleTemplate: (name, city) => `%s | ${name}, Osteopath zu ${city}`,
-    motifLocal: (city) => `Osteopath zu ${city}, ouni Ordonnance.`,
-    imageAlt: (name, title, city) => `${name}, ${title} zu ${city}`,
-    websiteName: (name, city) => `${name} – Osteopath zu ${city}`,
+    homeTitle: (places, name) =>
+      places.length > 1 ? `Osteopath zu ${all(places)} | ${name}` : `Osteopath zu ${all(places)} – ${name}, D.O.`,
+    homeDescription: (places, duration) =>
+      `${places.length > 1 ? "Osteopathie-Cabineten" : "Osteopathie-Cabinet"} zu ${all(places)} (Lëtzebuerg): Réck, Nacken, Gelenker, Sport a Belaaschtung op der Aarbecht. Sëtzung vun ${duration}. Rendez-vous online.`,
+    titleTemplate: (name, places) => `%s | ${name}, Osteopath zu ${all(places)}`,
+    motifLocal: (places) => `Osteopath zu ${all(places)}, ouni Ordonnance.`,
+    imageAlt: (name, title, places) => `${name}, ${title} zu ${all(places)}`,
+    websiteName: (name, places) => `${name} – Osteopath zu ${all(places)}`,
     knowsAbout: { osteopathy: "Osteopathie", msd: "Muskel- a Skelettbeschwerden", handball: "Handball" },
   },
 };

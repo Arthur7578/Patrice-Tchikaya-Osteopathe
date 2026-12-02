@@ -7,15 +7,18 @@ import { Section } from "@/components/ui/section";
 import { StarRating } from "@/components/ui/star-rating";
 import { getCopy } from "@/content/ui-copy";
 import { formatRating, formatReviewDate } from "@/lib/content/format";
+import { placeName } from "@/lib/content/locations";
 import type { SiteContent } from "@/lib/content/types";
 import { cn } from "@/lib/utils";
 
 export function Reviews({ content }: { content: SiteContent }) {
   const copy = getCopy(content.locale);
-  const { reviews, rating, googleBusinessUrl } = content;
+  const { reviews, rating } = content;
   if (reviews.length === 0) return null;
 
-  const canLeaveReview = Boolean(googleBusinessUrl?.startsWith("https://g.page/r/"));
+  // Une fiche Google par cabinet : avec plusieurs fiches, chaque lien porte le nom du lieu.
+  const profiles = content.locations.flatMap((l) => (l.googleBusinessUrl ? [{ url: l.googleBusinessUrl, place: placeName(l), id: l.id }] : []));
+  const named = profiles.length > 1;
 
   return (
     <Section id="avis" labelledBy="reviews-title">
@@ -62,29 +65,28 @@ export function Reviews({ content }: { content: SiteContent }) {
         ))}
       </div>
 
-      {googleBusinessUrl && (
-        <div className="mt-8 flex flex-wrap items-center gap-6">
-          <a
-            href={googleBusinessUrl}
-            target="_blank"
-            rel="noopener"
-            className={cn(buttonVariants({ variant: "secondary" }))}
-          >
-            {copy.reviews.seeAll}
-            <ArrowUpRight aria-hidden="true" />
-            <span className="sr-only">{copy.newTab}</span>
-          </a>
-          {canLeaveReview && (
-            <a
-              href={`${googleBusinessUrl}/review`}
-              target="_blank"
-              rel="noopener"
-              className="font-semibold text-sage-700 underline underline-offset-4"
-            >
-              {copy.reviews.leaveReview}
-              <span className="sr-only">{copy.newTab}</span>
-            </a>
-          )}
+      {profiles.length > 0 && (
+        <div className="mt-8 flex flex-col gap-4">
+          {profiles.map(({ url, place, id }) => (
+            <div key={id} className="flex flex-wrap items-center gap-6">
+              <a href={url} target="_blank" rel="noopener" className={cn(buttonVariants({ variant: "secondary" }))}>
+                {named ? copy.reviews.seeAllAt(place) : copy.reviews.seeAll}
+                <ArrowUpRight aria-hidden="true" />
+                <span className="sr-only">{copy.newTab}</span>
+              </a>
+              {url.startsWith("https://g.page/r/") && (
+                <a
+                  href={`${url}/review`}
+                  target="_blank"
+                  rel="noopener"
+                  className="font-semibold text-sage-700 underline underline-offset-4"
+                >
+                  {named ? copy.reviews.leaveReviewAt(place) : copy.reviews.leaveReview}
+                  <span className="sr-only">{copy.newTab}</span>
+                </a>
+              )}
+            </div>
+          ))}
         </div>
       )}
     </Section>

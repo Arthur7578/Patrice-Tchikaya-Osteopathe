@@ -18,6 +18,7 @@ import { MOTIF_ICONS, type MotifIconName } from "@/lib/icons";
 import { buildGuideGraph, buildMotifGraph } from "@/lib/seo/json-ld";
 import { guideMeta, motifMeta } from "@/lib/seo/metadata";
 import { cn } from "@/lib/utils";
+import { placeNames } from "@/lib/content/locations";
 
 /**
  * Adresse inconnue au build : rendue à la demande, puis 404 (notFound ci-dessous) avec la page « Page introuvable »
@@ -72,7 +73,7 @@ export async function generateMetadata({ params }: PageProps<"/[locale]/[slug]">
     url: localePath(content.locale, "/opengraph-image"),
     width: 1200,
     height: 630,
-    alt: copy.meta.imageAlt(content.practitioner.name, content.practitioner.title, content.contact.locality),
+    alt: copy.meta.imageAlt(content.practitioner.name, content.practitioner.title, placeNames(content)),
   };
   const ogLocale = LOCALE_META[content.locale].ogLocale;
   return {
@@ -127,7 +128,7 @@ export default async function MotifPage({ params }: PageProps<"/[locale]/[slug]"
             <Icon aria-hidden="true" className="size-6" />
           </span>
           <h1 className="mt-5 text-4xl font-extrabold tracking-tight text-balance text-ink sm:text-5xl">
-            {kind === "motif" ? copy.motifPage.h1(motif.title, contact.locality) : motif.title}
+            {kind === "motif" ? copy.motifPage.h1(motif.title, placeNames(content)) : motif.title}
           </h1>
           <p className="mt-5 text-lg text-pretty text-slate-600">{motif.description}</p>
           {/* id="hero-cta" : repère de la barre d'action mobile (visible quand ces boutons sortent de l'écran). */}
@@ -153,7 +154,7 @@ export default async function MotifPage({ params }: PageProps<"/[locale]/[slug]"
 
         <section aria-labelledby="motif-cta-title" className="mt-16 rounded-3xl bg-sage-700 p-6 text-white sm:p-8 md:p-10">
           <h2 id="motif-cta-title" className="text-2xl font-bold tracking-tight text-balance">
-            {copy.motifPage.ctaTitle(contact.locality)}
+            {copy.motifPage.ctaTitle(placeNames(content))}
           </h2>
           <p className="mt-3 text-pretty text-sage-50">{copy.motifPage.ctaText(consultation.durationLabel)}</p>
           <div className="mt-6 flex flex-col gap-4 sm:flex-row sm:items-center">

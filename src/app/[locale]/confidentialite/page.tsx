@@ -4,13 +4,14 @@ import { localeAlternates } from "@/config/i18n";
 import { getCopy } from "@/content/ui-copy";
 import { getSiteContent } from "@/lib/content/get-site-content";
 import { routeLocale } from "@/lib/i18n/route-locale";
+import { placeNames } from "@/lib/content/locations";
 
 export async function generateMetadata({ params }: PageProps<"/[locale]/confidentialite">): Promise<Metadata> {
   const c = await getSiteContent(await routeLocale(params));
   const { privacy } = getCopy(c.locale);
   return {
     title: privacy.title,
-    description: privacy.metaDescription(c.practitioner.name, c.practitioner.title, c.contact.locality),
+    description: privacy.metaDescription(c.practitioner.name, c.practitioner.title, placeNames(c)),
     alternates: localeAlternates(c.locale, "/confidentialite"),
   };
 }

@@ -169,27 +169,82 @@ export const FALLBACK_CONTENT: SiteContent = {
     metaDescription: null,
   },
   contact: {
-    street: "46 Avenue Grande-Duchesse Charlotte",
-    postalCode: "3440",
-    locality: "Dudelange",
-    countryName: "Luxembourg",
-    countryCode: "LU",
     phoneDisplay: "+352 51 92 92",
     phoneE164: "+352519292",
     // Ajouté le 28/09/2026 (clé Notion Telephone_Mobile) : ligne directe de Patrice, secondaire (il ne peut pas
     // décrocher en séance) ; le numéro du cabinet ci-dessus reste le principal.
     mobilePhone: { display: "+352 691 044 147", e164: "+352691044147" },
-    // Vérifiées le 27/09/2026 (clic droit sur le bâtiment, Google Maps) : 49°28'52.3"N 6°05'03.7"E.
-    geo: { latitude: 49.481194, longitude: 6.084361 },
     email: "patrice.tchikaya.pro@gmail.com",
   },
+  // Base Notion « Cabinets » (créée le 02/12/2026). Luxembourg-Gare : adresse et Plus Code transmis par Arthur le
+  // 02/12/2026 (« 5 Rue C-M Spoo », écrite en toutes lettres) ; horaires, téléphone, accès et lien de RDV à venir.
+  locations: [
+    {
+      id: "osteopathe-dudelange",
+      name: "Cabinet de Dudelange",
+      street: "46 Avenue Grande-Duchesse Charlotte",
+      postalCode: "3440",
+      locality: "Dudelange",
+      district: null,
+      countryName: "Luxembourg",
+      countryCode: "LU",
+      phone: { display: "+352 51 92 92", e164: "+352519292" },
+      // Vérifiées le 27/09/2026 (clic droit sur le bâtiment, Google Maps) : 49°28'52.3"N 6°05'03.7"E.
+      geo: { latitude: 49.481194, longitude: 6.084361 },
+      openingHours: [
+        { days: ["Mo"], opens: "08:30", closes: "19:00" },
+        { days: ["Tu"], opens: "07:00", closes: "16:45" },
+        { days: ["We"], opens: "08:30", closes: "19:00" },
+        { days: ["Th"], opens: "08:30", closes: "19:00" },
+        { days: ["Fr"], opens: "08:30", closes: "17:45" },
+        { days: ["Sa"], opens: "08:30", closes: "12:30" },
+      ],
+      // Avec un jour fermé, les lignes affichées sont celles de Notion, telles quelles.
+      openingHoursLines: [
+        "Lundi : 08:30–19:00",
+        "Mardi : 07:00–16:45",
+        "Mercredi : 08:30–19:00",
+        "Jeudi : 08:30–19:00",
+        "Vendredi : 08:30–17:45",
+        "Samedi : 08:30–12:30",
+        "Dimanche : fermé",
+      ],
+      access: {
+        train: "Gare CFL de Dudelange-Ville à 280 m, sur la même avenue (4 min à pied). Ligne CFL 60, via Bettembourg.",
+        bus: "Arrêt « Gare Dudelange-Ville » à 280 m : bus de la ville 8, 9 et 10, lignes régionales RGTR 631, 633 et 651.",
+        parking: "Parking à 150 mètres.",
+        accessibility: "1er étage avec ascenseur.",
+      },
+      booking: null,
+      googleBusinessUrl: "https://g.page/r/CY0QxWkj7WfJEBM",
+      image: null,
+    },
+    {
+      id: "osteopathe-luxembourg-gare",
+      name: "Cabinet de Luxembourg-Gare",
+      street: "5 Rue Caspar-Mathias Spoo",
+      postalCode: "2546",
+      locality: "Luxembourg",
+      district: "Gare",
+      countryName: "Luxembourg",
+      countryCode: "LU",
+      phone: null,
+      // Plus Code 8FX8J44G+68 (décodé par parseGeo).
+      geo: { latitude: 49.605563, longitude: 6.125813 },
+      openingHours: null,
+      openingHoursLines: [],
+      access: { train: null, bus: null, parking: null, accessibility: null },
+      booking: null,
+      googleBusinessUrl: null,
+      image: null,
+    },
+  ],
   booking: {
     url: "https://www.doctena.lu/fr/booking-form/calendar/05c69bbb-4a62-480a-8dfd-dcc963c0b3f1",
     provider: "generic",
     calLink: null,
     calOrigin: null,
   },
-  googleBusinessUrl: "https://g.page/r/CY0QxWkj7WfJEBM",
   consultation: {
     durationLabel: "45 minutes",
     durationMinutes: 45,
@@ -282,30 +337,6 @@ export const FALLBACK_CONTENT: SiteContent = {
     },
   },
   rating: { value: 5, count: 16 },
-  openingHours: [
-    { days: ["Mo"], opens: "08:30", closes: "19:00" },
-    { days: ["Tu"], opens: "07:00", closes: "16:45" },
-    { days: ["We"], opens: "08:30", closes: "19:00" },
-    { days: ["Th"], opens: "08:30", closes: "19:00" },
-    { days: ["Fr"], opens: "08:30", closes: "17:45" },
-    { days: ["Sa"], opens: "08:30", closes: "12:30" },
-  ],
-  // Avec un jour fermé, les lignes affichées sont celles de Notion, telles quelles.
-  openingHoursLines: [
-    "Lundi : 08:30–19:00",
-    "Mardi : 07:00–16:45",
-    "Mercredi : 08:30–19:00",
-    "Jeudi : 08:30–19:00",
-    "Vendredi : 08:30–17:45",
-    "Samedi : 08:30–12:30",
-    "Dimanche : fermé",
-  ],
-  access: {
-    train: "Gare CFL de Dudelange-Ville à 280 m, sur la même avenue (4 min à pied). Ligne CFL 60, via Bettembourg.",
-    bus: "Arrêt « Gare Dudelange-Ville » à 280 m : bus de la ville 8, 9 et 10, lignes régionales RGTR 631, 633 et 651.",
-    parking: "Parking à 150 mètres.",
-    accessibility: "1er étage avec ascenseur.",
-  },
   rowOrder: { infos: [...INFO_ROW_IDS], access: [...ACCESS_ROW_IDS], hero: [...DEFAULT_HERO_POINTS] },
   languages: ["Français", "Anglais", "Italien", "Espagnol", "notions de Portugais"],
   about: {

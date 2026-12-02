@@ -1,4 +1,5 @@
 import { localePath, type Locale } from "@/config/i18n";
+import { joinPlaces, type Places } from "./places";
 import { COPY_DE } from "./ui-copy.de";
 import { COPY_EN } from "./ui-copy.en";
 import { COPY_LB } from "./ui-copy.lb";
@@ -12,6 +13,10 @@ const MANAGE_COOKIES = "Gérer les cookies";
  * typées sur celui-ci (une clé ajoutée ici sans traduction ne compile pas). Les traductions sont faites avec le code,
  * pas à l'exécution : modifier un texte ici = mettre à jour les autres fichiers dans le même commit.
  */
+/** « Dudelange et Luxembourg-Gare » / « Dudelange ou Luxembourg-Gare ». */
+const all = (p: Places) => joinPlaces(p, "et");
+const any = (p: Places) => joinPlaces(p, "ou");
+
 export const COPY_FR = {
   skipLink: "Aller au contenu",
   home: "Accueil", // lien « Accueil » du header et du menu mobile (absent du footer)
@@ -26,9 +31,10 @@ export const COPY_FR = {
     bookMobile: "Prendre rendez-vous",
     call: (phone: string) => `Appeler le ${phone}`,
     callCabinet: (phone: string) => `Appeler le cabinet au ${phone}`, // bouton icône de la barre mobile
+    bookAt: (place: string) => `Prendre RDV à ${place}`, // un bouton par cabinet quand leurs liens de RDV diffèrent
   },
   hero: {
-    location: (city: string) => `Cabinet à ${city}`,
+    location: (places: Places) => `${places.length > 1 ? "Cabinets" : "Cabinet"} à ${all(places)}`,
     // Points sous les boutons (choix et ordre : clé Notion Hero_Points) ; `duree` et `tarif` viennent de Notion.
     points: {
       ordonnance: "Sans ordonnance",
@@ -43,9 +49,9 @@ export const COPY_FR = {
   about: { eyebrow: "À propos", training: "Formation" }, // diplôme (Formation) + formations continues, une seule liste
   motifs: {
     eyebrow: "Motifs de consultation",
-    title: (city: string) => `Pourquoi consulter un ostéopathe à ${city} ?`,
-    intro: (city: string) =>
-      `Au cabinet de ${city}, chaque séance commence par un bilan complet pour traiter la cause de la douleur, pas seulement le symptôme.`,
+    title: (places: Places) => `Pourquoi consulter un ostéopathe à ${all(places)} ?`,
+    intro: (places: Places) =>
+      `${places.length > 1 ? "Dans les cabinets" : "Au cabinet"} de ${all(places)}, chaque séance commence par un bilan complet pour traiter la cause de la douleur, pas seulement le symptôme.`,
     helpLine: "Un doute sur votre situation ? Appelez le cabinet :",
     discover: (title: string) => `Découvrir : ${title}`, // lien descriptif vers la page détaillée (phase 9)
   },
@@ -53,8 +59,8 @@ export const COPY_FR = {
   motifPage: {
     breadcrumb: "Fil d'Ariane",
     home: "Accueil",
-    h1: (title: string, city: string) => `${title} à ${city}`,
-    ctaTitle: (city: string) => `Consulter au cabinet de ${city}`,
+    h1: (title: string, places: Places) => `${title} à ${all(places)}`,
+    ctaTitle: (places: Places) => (places.length > 1 ? `Consulter à ${any(places)}` : `Consulter au cabinet de ${all(places)}`),
     ctaText: (duration: string) =>
       `Séance de ${duration}, sans ordonnance. Réservez en ligne, ou appelez le cabinet si vous avez une question avant de venir.`,
     related: "À lire aussi", // autres pages publiées (motifs et pages d'information), en bas de chaque page détaillée
@@ -68,6 +74,8 @@ export const COPY_FR = {
     listLabel: "Avis patients", // liste défilante des avis (zone focalisable)
     seeAll: "Voir tous les avis sur Google",
     leaveReview: "Laisser un avis",
+    seeAllAt: (place: string) => `Voir les avis Google (${place})`, // une fiche Google par cabinet
+    leaveReviewAt: (place: string) => `Laisser un avis (${place})`,
     translated: "Traduit", // sous un avis traduit dans la langue de la page (jamais affiché en français)
   },
   faq: {
@@ -110,21 +118,22 @@ export const COPY_FR = {
    */
   payment: {
     metaTitle: "Régler votre séance avec Wero",
-    metaDescription: (city: string) =>
-      `Régler votre séance d'ostéopathie à ${city} avec Wero : les étapes, pourquoi c'est sûr et que faire si vous n'avez pas encore Wero.`,
+    metaDescription: (places: Places) =>
+      `Régler votre séance d'ostéopathie à ${all(places)} avec Wero : les étapes, pourquoi c'est sûr et que faire si vous n'avez pas encore Wero.`,
     step: (n: number) => `Étape ${n} : `, // annoncé par les lecteurs d'écran (le numéro affiché est décoratif)
   },
   // Page /articles : liste de toutes les pages détaillées publiées (motifs et pages d'information).
   articles: {
     metaTitle: "Tous les articles",
-    metaDescription: (city: string) =>
-      `Tous les articles du cabinet d'ostéopathie de ${city} : motifs de consultation et informations pratiques pour préparer votre séance.`,
+    metaDescription: (places: Places) =>
+      `Tous les articles ${places.length > 1 ? "des cabinets" : "du cabinet"} d'ostéopathie de ${all(places)} : motifs de consultation et informations pratiques pour préparer votre séance.`,
     title: "Tous les articles",
-    intro: (city: string) =>
-      `Les motifs de consultation et les informations pratiques du cabinet d'ostéopathie de ${city}, au même endroit.`,
+    intro: (places: Places) =>
+      `Les motifs de consultation et les informations pratiques ${places.length > 1 ? "des cabinets" : "du cabinet"} d'ostéopathie de ${all(places)}, au même endroit.`,
   },
   footer: {
     cabinet: "Cabinet",
+    cabinets: "Cabinets", // titre de la colonne quand il y a plusieurs cabinets
     links: "Liens",
     googleProfile: "Fiche Google",
     legal: "Mentions légales",
@@ -145,7 +154,7 @@ export const COPY_FR = {
     text: "La page que vous cherchez n'existe pas ou plus. Vous pouvez revenir à l'accueil ou prendre rendez-vous directement.",
   },
   // Image de partage (/opengraph-image) : le nom, le titre et la ville viennent de getSiteContent().
-  ogImage: { tagline: (city: string) => `Ostéopathe à ${city} – prise de rendez-vous en ligne` },
+  ogImage: { tagline: (places: Places) => `Ostéopathe à ${all(places)} – prise de rendez-vous en ligne` },
   backToHome: "Retour à l'accueil",
   menu: { open: "Ouvrir le menu", close: "Fermer le menu", label: "Menu principal" },
   // /llms.txt : intitulés structurels ; tout le contenu vient de getSiteContent().
@@ -164,7 +173,7 @@ export const COPY_FR = {
   // Pages juridiques : les données du cabinet viennent de Notion ; sans elles, textes d'attente (LEGAL_PLACEHOLDERS).
   legalNotice: {
     title: "Mentions légales",
-    metaDescription: (name: string, title: string, city: string) => `Mentions légales du site de ${name}, ${title} à ${city}.`,
+    metaDescription: (name: string, title: string, places: Places) => `Mentions légales du site de ${name}, ${title} à ${all(places)}.`,
     publisher: "Éditeur du site",
     phone: "Téléphone :",
     email: "E-mail :",
@@ -182,8 +191,8 @@ export const COPY_FR = {
   },
   privacy: {
     title: "Confidentialité",
-    metaDescription: (name: string, title: string, city: string) =>
-      `Politique de confidentialité du site de ${name}, ${title} à ${city}.`,
+    metaDescription: (name: string, title: string, places: Places) =>
+      `Politique de confidentialité du site de ${name}, ${title} à ${all(places)}.`,
     collected: "Données collectées par ce site",
     collectedText: "Ce site ne comporte aucun formulaire. Il ne dépose aucun cookie sans votre accord explicite.",
     gtm: "Google Tag Manager (avec votre accord)",
@@ -205,13 +214,15 @@ export const COPY_FR = {
   },
   // Métadonnées et données structurées (le contenu vient de Notion ; ici, les formulations par défaut).
   meta: {
-    homeTitle: (city: string, name: string) => `Ostéopathe à ${city} – ${name}, D.O.`,
-    homeDescription: (city: string, duration: string) =>
-      `Cabinet d'ostéopathie à ${city} (Luxembourg) : dos, cou, articulations, sport et TMS. Séance de ${duration}. Prise de rendez-vous en ligne.`,
-    titleTemplate: (name: string, city: string) => `%s | ${name}, ostéopathe à ${city}`,
-    motifLocal: (city: string) => `Ostéopathe à ${city}, sans ordonnance.`,
-    imageAlt: (name: string, title: string, city: string) => `${name}, ${title} à ${city}`,
-    websiteName: (name: string, city: string) => `${name} – Ostéopathe à ${city}`,
+    // Plusieurs lieux : sans « , D.O. » pour rester sous 65 caractères (contrôlé par seo:smoke).
+    homeTitle: (places: Places, name: string) =>
+      places.length > 1 ? `Ostéopathe à ${all(places)} | ${name}` : `Ostéopathe à ${all(places)} – ${name}, D.O.`,
+    homeDescription: (places: Places, duration: string) =>
+      `${places.length > 1 ? "Cabinets" : "Cabinet"} d'ostéopathie à ${all(places)} (Luxembourg) : dos, cou, articulations, sport et TMS. Séance de ${duration}. Prise de rendez-vous en ligne.`,
+    titleTemplate: (name: string, places: Places) => `%s | ${name}, ostéopathe à ${all(places)}`,
+    motifLocal: (places: Places) => `Ostéopathe à ${all(places)}, sans ordonnance.`,
+    imageAlt: (name: string, title: string, places: Places) => `${name}, ${title} à ${all(places)}`,
+    websiteName: (name: string, places: Places) => `${name} – Ostéopathe à ${all(places)}`,
     knowsAbout: { osteopathy: "Ostéopathie", msd: "Troubles musculo-squelettiques", handball: "Handball" },
   },
 };

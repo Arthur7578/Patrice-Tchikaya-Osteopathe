@@ -1,12 +1,10 @@
-import type { SiteContent } from "@/lib/content/types";
+import { fullAddress } from "@/lib/content/locations";
+import type { PracticeLocation } from "@/lib/content/types";
 
-const fullAddress = (c: SiteContent) =>
-  `${c.contact.street}, ${c.contact.postalCode} ${c.contact.locality}, ${c.contact.countryName}`;
+/** Lien « voir sur la carte » d'un cabinet (Maps URLs officielles, sans clé API). */
+export const googleMapsSearchUrl = (practitionerName: string, location: PracticeLocation) =>
+  `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(`${practitionerName} ostéopathe, ${fullAddress(location)}`)}`;
 
-/** Lien « voir sur la carte » (Maps URLs officielles, sans clé API). */
-export const googleMapsSearchUrl = (c: SiteContent) =>
-  `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(`${c.practitioner.name} ostéopathe, ${fullAddress(c)}`)}`;
-
-/** Lien « itinéraire ». */
-export const googleMapsDirectionsUrl = (c: SiteContent) =>
-  `https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(fullAddress(c))}`;
+/** Lien « itinéraire » vers un cabinet. */
+export const googleMapsDirectionsUrl = (location: PracticeLocation) =>
+  `https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(fullAddress(location))}`;

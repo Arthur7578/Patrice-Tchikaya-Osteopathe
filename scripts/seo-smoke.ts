@@ -5,7 +5,8 @@
 import { parse } from "node-html-parser";
 import { LOCALE_META, isLocale, splitLocalePath } from "@/config/i18n";
 import { FALLBACK_CONTENT } from "@/lib/content/fallback";
-import { localizeBooking } from "@/lib/i18n/localize-content";
+import { placeName, placeNames } from "@/lib/content/locations";
+import { localizeBooking, localizeBookings } from "@/lib/i18n/localize-content";
 import { createNotionClient } from "@/lib/notion/client";
 import { fetchSiteContent } from "@/lib/notion/fetch-content";
 
@@ -27,7 +28,7 @@ async function loadContent() {
 /** Comme getSiteContent : lien de réservation dans la langue de la page (Doctena « /fr/… »). */
 async function loadFrenchContent() {
   const content = await loadContent();
-  return { ...content, booking: localizeBooking(content.booking, "fr") };
+  return localizeBookings(content, "fr");
 }
 
 /**
@@ -64,7 +65,9 @@ async function main() {
   check(root.querySelector("html")?.getAttribute("lang") === "fr-LU", `<html lang="fr-LU">`);
   const h1s = root.querySelectorAll("h1");
   check(h1s.length === 1, `un seul <h1> (trouvé : ${h1s.length})`);
-  check(new RegExp(content.contact.locality, "i").test(h1s[0]?.text ?? ""), `le <h1> contient « ${content.contact.locality} »`);
+  // Le <h1> vient de Notion (Titre_SEO_H1) : il doit au moins citer le cabinet principal.
+  const mainPlace = placeName(content.locations[0]!);
+  check(new RegExp(mainPlace, "i").test(h1s[0]?.text ?? ""), `le <h1> contient « ${mainPlace} »`);
 
   const title = root.querySelector("title")?.text ?? "";
   check(title.length >= 30 && title.length <= 65, `<title> 30–65 car. (${title.length}) : ${title}`);
@@ -83,6 +86,19 @@ async function main() {
   const types = graphs.flatMap((g) => g["@graph"] ?? []).flatMap((n) => [n["@type"]].flat() as string[]);
   for (const t of ["WebSite", "MedicalBusiness", "Person", "WebPage", "FAQPage"]) check(types.includes(t), `JSON-LD contient ${t}`);
   check(!types.includes("Physician") && !html.includes("AggregateRating"), "pas de Physician ni d'AggregateRating");
+  // Un LocalBusiness (MedicalBusiness) par cabinet, avec l'adresse affichée sur la page (NAP identique).
+  const businesses = graphs.flatMap((g) => g["@graph"] ?? []).filter((n) => [n["@type"]].flat().includes("MedicalBusiness"));
+  check(businesses.length === content.locations.length, `JSON-LD : un MedicalBusiness par cabinet (${businesses.length}/${content.locations.length})`);
+  for (const location of content.locations) {
+    const node = businesses.find((n) => (n.address as { streetAddress?: string } | undefined)?.streetAddress === location.street);
+    check(Boolean(node), `JSON-LD : adresse « ${location.street} »`);
+    check(html.includes(location.street), `accueil : adresse « ${location.street} » affichée`);
+    const own = location.booking?.url;
+    if (own && own !== content.booking.url) {
+      check(root.querySelectorAll(`a[href="${own}"]`).length >= 1, `accueil : lien RDV du cabinet « ${location.name} »`);
+      if (process.env.SMOKE_CHECK_BOOKING) await checkBookingUrl(own);
+    }
+  }
   const faq = graphs.flatMap((g) => g["@graph"] ?? []).find((n) => n["@type"] === "FAQPage") as
     | { mainEntity: Array<{ acceptedAnswer: { text: string } }> }
     | undefined;
@@ -128,8 +144,8 @@ async function main() {
     const page = parse(await r.text());
     const pageH1 = page.querySelectorAll("h1");
     check(
-      pageH1.length === 1 && (kind === "guide" || pageH1[0].text.includes(content.contact.locality)),
-      `${path} : un seul <h1>${kind === "motif" ? `, avec « ${content.contact.locality} »` : ""}`,
+      pageH1.length === 1 && (kind === "guide" || placeNames(content).every((place) => pageH1[0].text.includes(place))),
+      `${path} : un seul <h1>${kind === "motif" ? `, avec « ${placeNames(content).join(" », « ")} »` : ""}`,
     );
     const pageTitle = page.querySelector("title")?.text ?? "";
     check(pageTitle.length >= 30 && pageTitle.length <= 65, `${path} : <title> 30–65 car. (${pageTitle.length}) : ${pageTitle}`);

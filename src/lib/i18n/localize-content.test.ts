@@ -46,7 +46,7 @@ describe("collectTranslatable", () => {
     expect(groups["page:guide"]!["0"]).toBe('Voir <a n="0">le dos</a> ou <a n="1">ce site</a>');
     expect(groups["page:guide"]!["2.alt"]).toBe("Texte alternatif");
     expect(Object.values(groups.reviews!)).toEqual(C.reviews.map((r) => r.text));
-    for (const value of [C.practitioner.name, C.contact.phoneDisplay, C.contact.street, C.booking.url, "/mal-de-dos", ...C.reviews.map((r) => r.author)]) {
+    for (const value of [C.practitioner.name, C.contact.phoneDisplay, ...C.locations.map((l) => l.street), "Dudelange", C.booking.url, "/mal-de-dos", ...C.reviews.map((r) => r.author)]) {
       expect(all.split("\n"), value).not.toContain(value);
     }
   });
@@ -68,7 +68,17 @@ describe("applyTranslations", () => {
     expect(out.about.expertises[0]!.title).toBe(`[EN]${C.about.expertises[0]!.title}`);
     expect(out.images.hero.alt).toBe(`[EN]${C.images.hero.alt}`);
     expect(out.practitioner.name).toBe(C.practitioner.name);
-    expect(out.contact).toEqual({ ...C.contact, countryName: `[EN]${C.contact.countryName}` });
+    expect(out.contact).toEqual(C.contact);
+    const [dudelange] = out.locations;
+    expect(dudelange).toEqual({
+      ...C.locations[0]!,
+      name: `[EN]${C.locations[0]!.name}`,
+      countryName: `[EN]${C.locations[0]!.countryName}`,
+      openingHoursLines: C.locations[0]!.openingHoursLines.map((l) => `[EN]${l}`),
+      access: Object.fromEntries(Object.entries(C.locations[0]!.access).map(([k, v]) => [k, `[EN]${v}`])),
+    });
+    // Adresse, ville et quartier jamais traduits.
+    expect(out.locations[1]).toMatchObject({ street: C.locations[1]!.street, locality: "Luxembourg", district: "Gare" });
     expect(out.reviews).toEqual(C.reviews.map((r) => ({ ...r, text: `[EN]${r.text}`, translated: true })));
     expect(out.motifs.map((m) => m.slug)).toEqual(C.motifs.map((m) => m.slug));
   });

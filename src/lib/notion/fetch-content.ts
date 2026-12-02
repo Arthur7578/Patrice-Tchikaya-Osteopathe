@@ -34,7 +34,7 @@ import {
   resolveRowOrder,
   resolveRowSelection,
 } from "@/lib/content/rows";
-import type { ImageSlot, Motif, MotifPage, SiteContent, SiteImage } from "@/lib/content/types";
+import type { ImageSlot, Motif, MotifPage, PracticeLocation, SiteContent, SiteImage } from "@/lib/content/types";
 import { fillVariables } from "@/lib/content/variables";
 import { DEFAULT_EXPERTISE_ICONS, resolveIconName } from "@/lib/icons";
 import { normalizeNotionBlocks } from "./blocks";
@@ -125,6 +125,131 @@ async function loadMotifPage(
   return { blocks, wordCount, lastEdited: row.last_edited_time };
 }
 
+/** Lecture d'une ligne de cabinet : mêmes noms de colonnes dans la base `Cabinets` et, avant elle, dans Informations_generales. */
+type Fields = { text: (key: string) => string; url: (key: string) => string | null };
+
+/**
+ * Un cabinet (ligne de la base `Cabinets`, ou anciennes clés d'Informations_generales). null si son adresse manque ou
+ * est illisible : un lieu sans adresse n'est jamais publié. Les champs facultatifs vides sont masqués.
+ */
+function parseLocation(
+  f: Fields,
+  meta: { id: string; name: string | null; label: string; perLocationBooking: boolean },
+  warnings: string[],
+): PracticeLocation | null {
+  const { label } = meta;
+  const street = cleanOptional(f.text("Adresse_Rue"));
+  const postal = parsePostalLine(f.text("Code_Postal_Ville"));
+  if (!street || !postal) {
+    warnings.push(`${label} : Adresse_Rue vide ou Code_Postal_Ville illisible (attendu : « 3440 Dudelange, Luxembourg ») — cabinet non publié`);
+    return null;
+  }
+  const geoRaw = f.text("GPS_Coordonnees");
+  const geo = parseGeo(geoRaw);
+  if (!geo)
+    warnings.push(
+      isPlaceholder(geoRaw)
+        ? `${label} : GPS_Coordonnees non renseigné (pas de coordonnées dans le JSON-LD)`
+        : `${label} : GPS_Coordonnees illisible : « ${geoRaw} » (attendu : « 49.481194, 6.084361 » ou Plus Code « 8FX8J44G+68 »)`,
+    );
+  // Téléphone du cabinet : Telephone_Display affiché, lien tel: depuis Telephone_RAW s'il est renseigné.
+  const phoneDisplay = cleanOptional(f.text("Telephone_Display"));
+  let phone: PracticeLocation["phone"] = null;
+  if (phoneDisplay) {
+    const e164 = toE164(cleanOptional(f.text("Telephone_RAW")) ?? phoneDisplay);
+    if (isE164(e164)) phone = { display: phoneDisplay, e164 };
+    else warnings.push(`${label} : téléphone illisible « ${phoneDisplay} » (attendu : « +352 51 92 92 ») — masqué`);
+  }
+  const openingRaw = f.text("Horaires");
+  const openingHours = parseOpeningHours(openingRaw);
+  if (!isPlaceholder(openingRaw) && !openingHours)
+    warnings.push(`${label} : horaires non structurés (affichés tels quels, absents du JSON-LD) : « ${openingRaw} »`);
+  let booking: PracticeLocation["booking"] = null;
+  if (meta.perLocationBooking) {
+    const raw = f.url("Url_Booking");
+    booking = raw ? parseBookingUrl(raw) : null;
+    if (raw && !booking) warnings.push(`${label} : Url_Booking invalide (lien de RDV général utilisé)`);
+  }
+  const photoUrl = meta.perLocationBooking ? f.url("Url_Photo") : null;
+  let image: SiteImage | null = null;
+  if (photoUrl && isAllowedImageUrl(photoUrl)) {
+    const alt = cleanOptional(f.text("Alt_Photo"));
+    if (!alt) warnings.push(`${label} : Alt_Photo vide (alt de secours utilisé)`);
+    image = { src: photoUrl, alt: alt ?? FALLBACK_CONTENT.images.cabinet.alt, width: IMAGE_SIZES.cabinet.width, height: IMAGE_SIZES.cabinet.height };
+  } else if (photoUrl) warnings.push(`${label} : hôte d'image non autorisé (${photoUrl}) — voir src/config/images.ts`);
+  const district = cleanOptional(f.text("Quartier"));
+  return {
+    id: meta.id,
+    name: meta.name ?? (district ? `${postal.locality}-${district}` : postal.locality),
+    street,
+    postalCode: postal.postalCode,
+    locality: postal.locality,
+    district,
+    countryName: postal.countryName,
+    countryCode: "LU",
+    phone,
+    geo,
+    openingHours,
+    // Mise en forme normalisée si le texte est lisible ; tel quel s'il ne l'est pas, ou s'il cite un jour fermé
+    // (formatOpeningHours ne connaît que les plages ouvertes : « Dimanche : fermé » disparaîtrait de l'affichage).
+    openingHoursLines:
+      openingHours && !splitOpeningLines(openingRaw).some(isClosedDayLine) ? formatOpeningHours(openingHours) : splitOpeningLines(openingRaw),
+    access: {
+      train: cleanOptional(f.text("Acces_Train")),
+      bus: cleanOptional(f.text("Acces_Bus")),
+      parking: cleanOptional(f.text("Acces_Parking")),
+      accessibility: cleanOptional(f.text("Acces_PMR")),
+    },
+    booking,
+    googleBusinessUrl: f.url("Url_Google_My_Business"),
+    image,
+  };
+}
+
+/** Clés d'Informations_generales remplacées par la base Cabinets (signalées tant qu'elles restent renseignées). */
+const LEGACY_LOCATION_KEYS = [
+  "Adresse_Rue", "Code_Postal_Ville", "GPS_Coordonnees", "Horaires", "Acces_Train", "Acces_Bus", "Acces_Parking", "Acces_PMR",
+  "Url_Google_My_Business",
+];
+
+/**
+ * Cabinets publiés (base `Cabinets`, colonne Ordre). Base vide : un seul cabinet, lu dans les anciennes clés
+ * d'Informations_generales (transition) ; aucune adresse lisible nulle part : instantané de secours + avertissement.
+ */
+function readLocations(rows: Rows, general: Fields, warnings: string[]): PracticeLocation[] {
+  const locations: PracticeLocation[] = [];
+  for (const row of sortRows(rows.filter(isPublished))) {
+    const name = cleanOptional(getText(row.properties, "Nom"));
+    const id = normalizeSlug(getText(row.properties, "slug URL") || name || "");
+    if (!id) {
+      warnings.push("Cabinets : ligne sans Nom ni slug URL ignorée");
+      continue;
+    }
+    if (locations.some((l) => l.id === id)) {
+      warnings.push(`Cabinets : « ${name ?? id} » a le même slug qu'un autre cabinet (« ${id} ») — ignoré`);
+      continue;
+    }
+    const fields: Fields = { text: (key) => getText(row.properties, key), url: (key) => getUrl(row.properties, key) };
+    const location = parseLocation(fields, { id, name, label: `Cabinet « ${name ?? id} »`, perLocationBooking: true }, warnings);
+    if (location) locations.push(location);
+  }
+  if (locations.length > 0) {
+    const legacy = LEGACY_LOCATION_KEYS.filter((key) => !isPlaceholder(general.text(key)));
+    if (legacy.length > 0)
+      warnings.push(`Informations_generales : ${legacy.join(", ")} ignorés (remplacés par la base Cabinets) — lignes à supprimer`);
+    return locations;
+  }
+  warnings.push("Base Cabinets vide : cabinet unique lu dans Informations_generales (Adresse_Rue, Code_Postal_Ville…)");
+  const F = FALLBACK_CONTENT.locations[0]!;
+  const legacy = parseLocation(general, { id: F.id, name: null, label: "Informations_generales", perLocationBooking: false }, warnings);
+  if (!legacy) {
+    warnings.push("Aucune adresse de cabinet lisible dans Notion (valeur de secours utilisée)");
+    return [F];
+  }
+  // Ancienne forme : la fiche Google était une clé d'Informations_generales.
+  return [{ ...legacy, googleBusinessUrl: general.url("Url_Google_My_Business") }];
+}
+
 export type ContentResult = { content: SiteContent; warnings: string[] };
 
 export async function fetchSiteContent(notion: NotionClient): Promise<ContentResult> {
@@ -146,8 +271,6 @@ export async function fetchSiteContent(notion: NotionClient): Promise<ContentRes
 
   // --- Informations_generales
   const g = toKeyValue(db.general);
-  const postal = parsePostalLine(g.text("Code_Postal_Ville"));
-  if (!postal) warnings.push("Code_Postal_Ville illisible (attendu : « 3440 Dudelange, Luxembourg »)");
   // Url_Booking : générique et configurable (§ voir docs/DECISIONS.md) — n'importe quel prestataire
   // de RDV fonctionne ; seuls les hôtes Cal.com connus activent l'intégration embarquée (popup + agenda inline).
   const booking = parseBookingUrl(g.url("Url_Booking") ?? "");
@@ -155,10 +278,6 @@ export async function fetchSiteContent(notion: NotionClient): Promise<ContentRes
   const price = cleanOptional(g.text("Tarif_Consultation"));
   if (!price) warnings.push("Tarif_Consultation non renseigné : la ligne « Tarif » sera masquée");
   const ratingValue = parseRating(g.text("Note_Google"));
-  const openingRaw = g.text("Horaires");
-  const openingHours = parseOpeningHours(openingRaw);
-  if (!isPlaceholder(openingRaw) && !openingHours)
-    warnings.push(`Horaires non structurés (affichés tels quels, absents du JSON-LD) : « ${openingRaw} »`);
   const phoneDisplay = required(g.text("Telephone_Display"), F.contact.phoneDisplay, "Telephone_Display");
   // Lien tel: de chaque bouton « Appeler » et téléphone du JSON-LD : Telephone_RAW, sinon le numéro affiché.
   const phoneSource = cleanOptional(g.text("Telephone_RAW")) ?? phoneDisplay;
@@ -170,10 +289,6 @@ export async function fetchSiteContent(notion: NotionClient): Promise<ContentRes
   const mobilePhone = parsePhone(mobileRaw);
   if (!isPlaceholder(mobileRaw) && !mobilePhone) warnings.push(`Telephone_Mobile illisible : « ${mobileRaw} » (attendu : « +352 6XX XXX XXX ») — numéro masqué`);
   const durationLabel = required(g.text("Duree_Consultation"), F.consultation.durationLabel, "Duree_Consultation");
-  const geoRaw = g.text("GPS_Coordonnees");
-  const geo = parseGeo(geoRaw);
-  if (geoRaw && !isPlaceholder(geoRaw) && !geo) warnings.push(`GPS_Coordonnees illisible : « ${geoRaw} »`);
-  if (!geo) warnings.push("GPS_Coordonnees non renseigné dans Notion (valeur de secours utilisée)");
   // Règlement (page /paiement) : les coordonnées Wero ne sont publiées que si elles sont lisibles.
   const weroRaw = g.text("Wero_Numero_Ou_Email");
   const weroRecipient = parseWeroRecipient(weroRaw);
@@ -296,7 +411,8 @@ export async function fetchSiteContent(notion: NotionClient): Promise<ContentRes
       return question !== null && answer !== null ? [{ question, answer }] : [];
     });
 
-  const gbp = g.url("Url_Google_My_Business");
+  const locations = readLocations(db.locations, g, warnings);
+  const gbps = [...new Set(locations.map((l) => l.googleBusinessUrl).filter((u): u is string => Boolean(u)))];
   const profiles = g
     .keys()
     .filter((k) => k.startsWith("Url_Profil_"))
@@ -319,19 +435,13 @@ export async function fetchSiteContent(notion: NotionClient): Promise<ContentRes
       metaDescription: cleanOptional(g.text("Meta_Description")),
     },
     contact: {
-      street: required(g.text("Adresse_Rue"), F.contact.street, "Adresse_Rue"),
-      postalCode: postal?.postalCode ?? F.contact.postalCode,
-      locality: postal?.locality ?? F.contact.locality,
-      countryName: postal?.countryName ?? F.contact.countryName,
-      countryCode: "LU",
       phoneDisplay,
       phoneE164: isE164(phoneE164) ? phoneE164 : F.contact.phoneE164,
       mobilePhone,
-      geo: geo ?? F.contact.geo,
       email: cleanOptional(g.text("Email_Contact")),
     },
+    locations,
     booking: booking ?? F.booking,
-    googleBusinessUrl: gbp,
     consultation: {
       durationLabel,
       durationMinutes: parseInteger(durationLabel),
@@ -348,17 +458,6 @@ export async function fetchSiteContent(notion: NotionClient): Promise<ContentRes
       page: paymentPage,
     },
     rating: ratingValue === null ? null : { value: ratingValue, count: parseInteger(g.text("Nombre_Avis_Google")) },
-    openingHours,
-    // Mise en forme normalisée si le texte est lisible ; tel quel s'il ne l'est pas, ou s'il cite un jour fermé
-    // (formatOpeningHours ne connaît que les plages ouvertes : « Dimanche : fermé » disparaîtrait de l'affichage).
-    openingHoursLines:
-      openingHours && !splitOpeningLines(openingRaw).some(isClosedDayLine) ? formatOpeningHours(openingHours) : splitOpeningLines(openingRaw),
-    access: {
-      train: cleanOptional(g.text("Acces_Train")),
-      bus: cleanOptional(g.text("Acces_Bus")),
-      parking: cleanOptional(g.text("Acces_Parking")),
-      accessibility: cleanOptional(g.text("Acces_PMR")),
-    },
     rowOrder: {
       infos: resolveRowOrder(g.text("Infos_Ordre"), INFO_ROW_IDS, (bad) =>
         warnings.push(`Infos_Ordre : identifiant inconnu « ${bad} » (attendus : ${INFO_ROW_IDS.join(", ")})`),
@@ -385,7 +484,7 @@ export async function fetchSiteContent(notion: NotionClient): Promise<ContentRes
     reviews,
     faq,
     images,
-    sameAs: [gbp, ...profiles].filter((u): u is string => Boolean(u)),
+    sameAs: [...gbps, ...profiles].filter((u): u is string => Boolean(u)),
     legal: {
       authorizationNumber: cleanOptional(g.text("Numero_Autorisation_Exercer")),
       vatStatus: cleanOptional(g.text("Statut_TVA")),

@@ -2,13 +2,15 @@ import Link from "next/link";
 import { localePath } from "@/config/i18n";
 import { getCopy, navLinks } from "@/content/ui-copy";
 import { publishedPages } from "@/lib/content/published";
+import { placeName } from "@/lib/content/locations";
 import type { SiteContent } from "@/lib/content/types";
 
 type Props = { content: SiteContent };
 
 export function SiteFooter({ content }: Props) {
   const copy = getCopy(content.locale);
-  const { practitioner, contact, about, openingHoursLines, googleBusinessUrl, locale } = content;
+  const { practitioner, contact, about, locations, locale } = content;
+  const multi = locations.length > 1;
   const hasArticles = publishedPages(content).length > 0;
   const year = new Date().getFullYear();
   const gtmEnabled = /^GTM-[A-Z0-9]+$/.test(process.env.NEXT_PUBLIC_GTM_ID ?? "");
@@ -22,32 +24,51 @@ export function SiteFooter({ content }: Props) {
             <p className="mt-4 text-sm leading-relaxed text-sage-100/80">{about.shortBio}</p>
           </div>
           <div>
-            <h3 className="text-sm font-semibold uppercase tracking-wide text-white">{copy.footer.cabinet}</h3>
-            <address className="mt-4 not-italic text-sm leading-relaxed text-sage-100/80">
-              {contact.street}
-              <br />
-              {contact.postalCode} {contact.locality}, {contact.countryName}
-              <br />
-              {copy.infos.labels.phoneOffice}{" "}
-              <a href={`tel:${contact.phoneE164}`} className="whitespace-nowrap hover:underline">
-                {contact.phoneDisplay}
-              </a>
-              {contact.mobilePhone && (
-                <>
-                  <br />
-                  {copy.infos.labels.phoneMobile}{" "}
-                  <a href={`tel:${contact.mobilePhone.e164}`} className="whitespace-nowrap hover:underline">
-                    {contact.mobilePhone.display}
-                  </a>
-                </>
-              )}
-            </address>
-            {openingHoursLines.length > 0 && (
-              <ul className="mt-3 space-y-1 text-sm text-sage-100/80">
-                {openingHoursLines.map((line) => (
-                  <li key={line}>{line}</li>
-                ))}
-              </ul>
+            <h3 className="text-sm font-semibold uppercase tracking-wide text-white">
+              {multi ? copy.footer.cabinets : copy.footer.cabinet}
+            </h3>
+            {locations.map((location, i) => {
+              // Un seul cabinet sans téléphone propre : le numéro principal, comme avant la base Cabinets.
+              const phone = location.phone ?? (multi ? null : { display: contact.phoneDisplay, e164: contact.phoneE164 });
+              return (
+                <div key={location.id} className={i === 0 ? "mt-4" : "mt-6"}>
+                  <address className="not-italic text-sm leading-relaxed text-sage-100/80">
+                    {multi && (
+                      <>
+                        <span className="font-semibold text-white">{location.name}</span>
+                        <br />
+                      </>
+                    )}
+                    {location.street}
+                    <br />
+                    {location.postalCode} {location.locality}, {location.countryName}
+                    {phone && (
+                      <>
+                        <br />
+                        {copy.infos.labels.phoneOffice}{" "}
+                        <a href={`tel:${phone.e164}`} className="whitespace-nowrap hover:underline">
+                          {phone.display}
+                        </a>
+                      </>
+                    )}
+                  </address>
+                  {location.openingHoursLines.length > 0 && (
+                    <ul className="mt-3 space-y-1 text-sm text-sage-100/80">
+                      {location.openingHoursLines.map((line) => (
+                        <li key={line}>{line}</li>
+                      ))}
+                    </ul>
+                  )}
+                </div>
+              );
+            })}
+            {contact.mobilePhone && (
+              <p className="mt-4 text-sm text-sage-100/80">
+                {copy.infos.labels.phoneMobile}{" "}
+                <a href={`tel:${contact.mobilePhone.e164}`} className="whitespace-nowrap hover:underline">
+                  {contact.mobilePhone.display}
+                </a>
+              </p>
             )}
           </div>
           <div>
@@ -67,17 +88,21 @@ export function SiteFooter({ content }: Props) {
                   </Link>
                 </li>
               )}
-              {googleBusinessUrl && (
-                <li>
-                  <a
-                    href={googleBusinessUrl}
-                    target="_blank"
-                    rel="noopener"
-                    className="text-sage-100/80 hover:text-white hover:underline"
-                  >
-                    {copy.footer.googleProfile} <span className="sr-only">{copy.newTab}</span>
-                  </a>
-                </li>
+              {locations.map(
+                (location) =>
+                  location.googleBusinessUrl && (
+                    <li key={location.id}>
+                      <a
+                        href={location.googleBusinessUrl}
+                        target="_blank"
+                        rel="noopener"
+                        className="text-sage-100/80 hover:text-white hover:underline"
+                      >
+                        {copy.footer.googleProfile}
+                        {multi && ` (${placeName(location)})`} <span className="sr-only">{copy.newTab}</span>
+                      </a>
+                    </li>
+                  ),
               )}
               <li>
                 <Link href={localePath(locale, "/paiement")} className="text-sage-100/80 hover:text-white hover:underline">

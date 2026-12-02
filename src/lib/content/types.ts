@@ -149,26 +149,53 @@ export type Payment = {
   page: PaymentPage; // base Page_Paiement
 };
 
+/** Un lieu de consultation (ligne de la base Notion `Cabinets`). */
+export type PracticeLocation = {
+  /** Identifiant stable (slug normalisé de la ligne, ex. « osteopathe-dudelange ») : ancre et @id JSON-LD. */
+  id: string;
+  name: string; // Nom : « Cabinet de Dudelange »
+  street: string; // en toutes lettres
+  postalCode: string;
+  locality: string; // « Luxembourg »
+  /** Quartier facultatif (« Gare ») : nom affiché « Luxembourg-Gare » (voir `placeName`). */
+  district: string | null;
+  countryName: string;
+  countryCode: "LU";
+  /** Téléphone du cabinet ; null = pas de ligne propre (le mobile du praticien reste affiché). */
+  phone: Phone | null;
+  /** null = coordonnées absentes ou illisibles (lien carte par l'adresse, pas de `geo` en JSON-LD). */
+  geo: Geo | null;
+  /** Horaires structurés (JSON-LD) ; null si le texte Notion est vide ou n'a pas pu être interprété. */
+  openingHours: OpeningHoursRange[] | null;
+  /** Horaires à afficher : mise en forme normalisée si lisibles, sinon texte Notion tel quel. */
+  openingHoursLines: string[];
+  access: AccessInfo;
+  /** Lien de RDV propre au cabinet ; null = lien général (`SiteContent.booking`). */
+  booking: Booking | null;
+  googleBusinessUrl: string | null;
+  /** Photo du cabinet (colonne Url_Photo) ; null = pas de photo propre. */
+  image: SiteImage | null;
+};
+
 export type SiteContent = {
   /** Langue des textes : « fr » pour Notion et fallback.ts, une autre langue après traduction (src/lib/i18n). */
   locale: Locale;
   practitioner: { name: string; title: string };
   seo: { h1: string; heroSubtitle: string; metaTitle: string | null; metaDescription: string | null };
+  /** Coordonnées du praticien, communes à tous les cabinets (boutons « Appeler » du hero, de la barre mobile…). */
   contact: {
-    street: string;
-    postalCode: string;
-    locality: string;
-    countryName: string;
-    countryCode: "LU";
-    phoneDisplay: string; // numéro principal : celui du cabinet
+    phoneDisplay: string; // numéro principal (Telephone_Display d'Informations_generales)
     phoneE164: string;
     /** Numéro secondaire : mobile du praticien (ligne directe), toujours affiché après le cabinet. null = masqué. */
     mobilePhone: Phone | null;
-    geo: Geo;
     email: string | null;
   };
+  /**
+   * Cabinets, dans l'ordre de Notion (base `Cabinets`, colonne Ordre) : toujours au moins un. Le premier est le
+   * cabinet principal (adresse des pages juridiques). Voir docs/DECISIONS.md (02/12/2026).
+   */
+  locations: PracticeLocation[];
   booking: Booking;
-  googleBusinessUrl: string | null;
   consultation: {
     durationLabel: string;
     durationMinutes: number | null;
@@ -177,11 +204,6 @@ export type SiteContent = {
   };
   payment: Payment;
   rating: Rating | null;
-  /** Horaires structurés (JSON-LD) ; null si le texte Notion n'a pas pu être interprété. */
-  openingHours: OpeningHoursRange[] | null;
-  /** Horaires à afficher : mise en forme normalisée si lisibles, sinon texte Notion tel quel. */
-  openingHoursLines: string[];
-  access: AccessInfo;
   /**
    * Ordre d'affichage des lignes, réglable dans Notion (Infos_Ordre / Acces_Ordre), toujours complet ;
    * `hero` : points choisis sous les boutons du hero (Hero_Points), seuls ceux listés sont affichés.

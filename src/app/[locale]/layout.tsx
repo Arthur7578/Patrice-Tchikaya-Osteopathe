@@ -16,6 +16,7 @@ import { routeLocale } from "@/lib/i18n/route-locale";
 import { buildSiteGraph } from "@/lib/seo/json-ld";
 import { homeMeta } from "@/lib/seo/metadata";
 import "../globals.css";
+import { placeNames } from "@/lib/content/locations";
 
 /** ISR : régénération au plus toutes les heures (+ /api/revalidate pour publier tout de suite). */
 export const revalidate = 3600;
@@ -35,7 +36,7 @@ export async function generateMetadata({ params }: LayoutProps<"/[locale]">): Pr
   const siteName = `${c.practitioner.name} – ${c.practitioner.title}`;
   return {
     metadataBase: new URL(SITE_URL),
-    title: { default: title, template: getCopy(c.locale).meta.titleTemplate(c.practitioner.name, c.contact.locality) },
+    title: { default: title, template: getCopy(c.locale).meta.titleTemplate(c.practitioner.name, placeNames(c)) },
     description,
     applicationName: siteName,
     robots: ALLOW_INDEXING ? { index: true, follow: true } : { index: false, follow: false },

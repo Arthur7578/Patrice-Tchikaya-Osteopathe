@@ -7,6 +7,7 @@ import { localePath } from "@/config/i18n";
 import { getCopy } from "@/content/ui-copy";
 import { MOTIF_ICONS, type MotifIconName } from "@/lib/icons";
 import type { SiteContent } from "@/lib/content/types";
+import { placeNames } from "@/lib/content/locations";
 
 export function Motifs({ content }: { content: SiteContent }) {
   const copy = getCopy(content.locale);
@@ -16,9 +17,9 @@ export function Motifs({ content }: { content: SiteContent }) {
     <Section id="motifs" labelledBy="motifs-title">
       <Eyebrow>{copy.motifs.eyebrow}</Eyebrow>
       <h2 id="motifs-title" className="mt-3 text-3xl font-bold tracking-tight text-balance text-ink md:text-4xl">
-        {copy.motifs.title(contact.locality)}
+        {copy.motifs.title(placeNames(content))}
       </h2>
-      <p className="mt-4 max-w-2xl text-lg text-pretty text-slate-600">{copy.motifs.intro(contact.locality)}</p>
+      <p className="mt-4 max-w-2xl text-lg text-pretty text-slate-600">{copy.motifs.intro(placeNames(content))}</p>
 
       <ul className="mt-10 grid gap-6 sm:grid-cols-2">
         {motifs.map((motif, i) => {

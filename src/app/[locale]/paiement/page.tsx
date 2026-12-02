@@ -9,6 +9,7 @@ import { typography, withColon } from "@/lib/content/format";
 import { getSiteContent } from "@/lib/content/get-site-content";
 import { routeLocale } from "@/lib/i18n/route-locale";
 import { cn } from "@/lib/utils";
+import { placeNames } from "@/lib/content/locations";
 
 const REASSURANCE_ICONS: LucideIcon[] = [Landmark, Lock, Fingerprint, UserCheck];
 const FIRST_TIME_ICONS: LucideIcon[] = [Smartphone, Building2];
@@ -27,11 +28,12 @@ const paragraphs = (text: string) =>
 // Pas d'`openGraph` ici : la page hérite de celui du layout (image OG, site_name, locale), utile
 // quand le lien est partagé aux patients par SMS ou e-mail (fusion superficielle de Next).
 export async function generateMetadata({ params }: PageProps<"/[locale]/paiement">): Promise<Metadata> {
-  const { contact, payment, locale } = await getSiteContent(await routeLocale(params));
+  const content = await getSiteContent(await routeLocale(params));
+  const { payment, locale } = content;
   const copy = getCopy(locale);
   return {
     title: payment.page.metaTitle ?? copy.payment.metaTitle,
-    description: payment.page.metaDescription ?? copy.payment.metaDescription(contact.locality),
+    description: payment.page.metaDescription ?? copy.payment.metaDescription(placeNames(content)),
     alternates: localeAlternates(locale, "/paiement"),
   };
 }

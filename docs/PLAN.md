@@ -137,6 +137,8 @@ Page « **Site web Ostéopathie Dudelange** » → sous-page « **Data utilisée
 
 **Septième base (29/09/2026) :** `Page_Paiement` (`Name` title, `Type` select, `Texte` text, `Ordre` number) — textes de la page `/paiement` ; ID dans `NOTION_DATABASES.payment` (voir `docs/DECISIONS.md`).
 
+**Huitième base (02/12/2026) :** `Cabinets` (`42a4bf3fc7288144965ff47b9de2e79d`) — une ligne par cabinet (`Nom` title, `slug URL`, `Adresse_Rue`, `Code_Postal_Ville`, `Quartier`, `GPS_Coordonnees` (décimal ou Plus Code complet), `Telephone_Display`/`Telephone_RAW`, `Horaires`, `Acces_*`, `Url_Booking`, `Url_Google_My_Business`, `Url_Photo`/`Alt_Photo`, `Ordre`, `Publié`, `Page_Validée`). Remplace les clés d'adresse, d'horaires, d'accès et de fiche Google d'`Informations_generales` (voir `docs/DECISIONS.md`, 02/12/2026).
+
 Le code ne stocke que les **IDs de base** (certains) et résout la « data source » via `databases.retrieve`.
 Pour information, IDs de data source vus par le connecteur (non utilisés par le code) : general
 `3e84bf3f-c728-8068-bc91-000b207fab12`, images `…-8086-8378-000bb12c49ee`, about `…-80e8-a9df-000b9df439c0`,

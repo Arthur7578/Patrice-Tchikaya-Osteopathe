@@ -50,7 +50,7 @@ function general(overrides: Record<string, string | null> = {}) {
 }
 
 /** Avertissements liés aux autres bases (vides dans ces tests). */
-const OTHER_DATABASES = /A_Propos|Page_Paiement|Url_Photo_/;
+const OTHER_DATABASES = /A_Propos|Page_Paiement|Url_Photo_|^Base Cabinets vide/;
 
 describe("fetchSiteContent : Informations_generales", () => {
   it("toutes les valeurs renseignées : lues, normalisées, sans avertissement sur ces champs", async () => {
@@ -58,16 +58,26 @@ describe("fetchSiteContent : Informations_generales", () => {
     expect(content.practitioner).toEqual({ name: "Jeanne Test", title: "Ostéopathe D.O." });
     expect(content.seo).toEqual({ h1: "Ostéopathe à Dudelange", heroSubtitle: "Soulager la douleur.", metaTitle: "Titre SEO", metaDescription: "Description SEO" });
     expect(content.contact).toEqual({
-      street: "46 Avenue Grande-Duchesse Charlotte",
-      postalCode: "3440",
-      locality: "Dudelange",
-      countryName: "Luxembourg",
-      countryCode: "LU",
       phoneDisplay: "+352 51 92 92",
       phoneE164: "+352519292",
       mobilePhone: { display: "+352 691 044 147", e164: "+352691044147" },
-      geo: { latitude: 49.481194, longitude: 6.084361 },
       email: "cabinet@exemple.lu",
+    });
+    // Base Cabinets vide : cabinet unique lu dans les anciennes clés d'Informations_generales (transition).
+    expect(content.locations).toHaveLength(1);
+    expect(content.locations[0]).toMatchObject({
+      id: F.locations[0]!.id,
+      name: "Dudelange",
+      street: "46 Avenue Grande-Duchesse Charlotte",
+      postalCode: "3440",
+      locality: "Dudelange",
+      district: null,
+      countryName: "Luxembourg",
+      countryCode: "LU",
+      phone: { display: "+352 51 92 92", e164: "+352519292" },
+      geo: { latitude: 49.481194, longitude: 6.084361 },
+      booking: null,
+      image: null,
     });
     expect(content.booking).toEqual({
       url: "https://cal.eu/cabinet/consultation",
@@ -77,15 +87,16 @@ describe("fetchSiteContent : Informations_generales", () => {
     });
     expect(content.consultation).toEqual({ durationLabel: "45 minutes", durationMinutes: 45, price: "90 €", reimbursement: "Mutuelles." });
     expect(content.rating).toEqual({ value: 4.8, count: 23 });
-    expect(content.openingHours).toEqual([
+    const location = content.locations[0]!;
+    expect(location.openingHours).toEqual([
       { days: ["Mo", "Tu", "We", "Th", "Fr"], opens: "08:30", closes: "19:00" },
       { days: ["Sa"], opens: "08:30", closes: "12:30" },
     ]);
-    expect(content.openingHoursLines).toEqual(formatOpeningHours(content.openingHours!));
+    expect(location.openingHoursLines).toEqual(formatOpeningHours(location.openingHours!));
     expect(content.languages).toEqual(["Français", "Anglais", "Italien"]);
-    expect(content.googleBusinessUrl).toBe("https://g.page/r/ABC");
+    expect(location.googleBusinessUrl).toBe("https://g.page/r/ABC");
     expect(content.sameAs).toEqual(["https://g.page/r/ABC", "https://www.linkedin.com/in/jeanne"]);
-    expect(content.access).toEqual({ train: "Gare à 280 m", bus: null, parking: "Parking à 150 m", accessibility: "Ascenseur" });
+    expect(location.access).toEqual({ train: "Gare à 280 m", bus: null, parking: "Parking à 150 m", accessibility: "Ascenseur" });
     expect(content.legal).toEqual({ authorizationNumber: "M-123", vatStatus: "Non assujetti" });
     expect(content.payment.info).toBe("Après la séance.");
     expect(content.payment.wero.recipient).toEqual({ value: "+352 691 044 147", kind: "phone" });
@@ -133,16 +144,16 @@ describe("fetchSiteContent : Informations_generales", () => {
       }),
     );
     expect(content.practitioner.name).toBe("Jeanne Test");
-    expect(content.contact).toMatchObject({ postalCode: "4001", locality: "Esch-sur-Alzette", countryName: "Grand-Duché de Luxembourg" });
-    expect(content.access.bus).toBe("Ligne 5, arrêt Gare");
+    expect(content.locations[0]).toMatchObject({ postalCode: "4001", locality: "Esch-sur-Alzette", countryName: "Grand-Duché de Luxembourg" });
+    expect(content.locations[0]!.access.bus).toBe("Ligne 5, arrêt Gare");
     expect(warnings.filter((w) => !OTHER_DATABASES.test(w))).toEqual([]);
   });
 
-  it("GPS à compléter : valeur de secours, sans le signaler comme illisible", async () => {
+  it("GPS à compléter : pas de coordonnées (jamais celles d'un autre cabinet), sans le signaler comme illisible", async () => {
     const { content, warnings } = await fetchSiteContent(fakeNotion({ general: general({ GPS_Coordonnees: "[À COMPLÉTER]" }) }));
-    expect(content.contact.geo).toEqual(F.contact.geo);
-    expect(warnings.filter((w) => w.startsWith("GPS_Coordonnees"))).toEqual([
-      "GPS_Coordonnees non renseigné dans Notion (valeur de secours utilisée)",
+    expect(content.locations[0]!.geo).toBeNull();
+    expect(warnings.filter((w) => w.includes("GPS_Coordonnees"))).toEqual([
+      "Informations_generales : GPS_Coordonnees non renseigné (pas de coordonnées dans le JSON-LD)",
     ]);
   });
 
@@ -154,44 +165,43 @@ describe("fetchSiteContent : Informations_generales", () => {
   it("base vide : valeurs de secours partout, et un avertissement par champ obligatoire", async () => {
     const { content, warnings } = await fetchSiteContent(fakeNotion({}));
     expect(content.practitioner).toEqual(F.practitioner);
-    expect(content.contact.street).toBe(F.contact.street);
-    expect(content.contact.postalCode).toBe(F.contact.postalCode);
-    expect(content.contact.geo).toEqual(F.contact.geo);
+    // Aucune adresse lisible nulle part : cabinet de l'instantané de secours (jamais de site sans adresse).
+    expect(content.locations).toEqual([F.locations[0]]);
     expect(content.booking).toEqual(F.booking);
     expect(content.consultation.price).toBeNull();
     expect(content.rating).toBeNull();
-    expect(content.openingHours).toBeNull();
-    expect(content.openingHoursLines).toEqual([]);
     expect(content.languages).toEqual([]);
-    expect(content.sameAs).toEqual([]);
+    expect(content.sameAs).toEqual([F.locations[0]!.googleBusinessUrl]); // fiche Google du cabinet de secours
     expect(content.contact.mobilePhone).toBeNull();
     expect(content.contact.email).toBeNull();
-    for (const field of ["Nom_Praticien", "Metier_Titre", "Titre_SEO_H1", "Sous_Titre_Hero", "Adresse_Rue", "Telephone_Display", "Duree_Consultation", "Info_Remboursement", "Info_Paiement"]) {
+    for (const field of ["Nom_Praticien", "Metier_Titre", "Titre_SEO_H1", "Sous_Titre_Hero", "Telephone_Display", "Duree_Consultation", "Info_Remboursement", "Info_Paiement"]) {
       expect(warnings).toContain(`Champ obligatoire vide dans Notion : ${field} (valeur de secours utilisée)`);
     }
     expect(warnings).toEqual(
       expect.arrayContaining([
-        "Code_Postal_Ville illisible (attendu : « 3440 Dudelange, Luxembourg »)",
+        "Base Cabinets vide : cabinet unique lu dans Informations_generales (Adresse_Rue, Code_Postal_Ville…)",
+        "Informations_generales : Adresse_Rue vide ou Code_Postal_Ville illisible (attendu : « 3440 Dudelange, Luxembourg ») — cabinet non publié",
+        "Aucune adresse de cabinet lisible dans Notion (valeur de secours utilisée)",
         "Url_Booking manquante ou invalide (valeur de secours utilisée)",
         "Tarif_Consultation non renseigné : la ligne « Tarif » sera masquée",
-        "GPS_Coordonnees non renseigné dans Notion (valeur de secours utilisée)",
         "Wero_Numero_Ou_Email non renseigné : /paiement explique Wero sans afficher de numéro",
       ]),
     );
     // Champ vide ≠ champ illisible : pas d'avertissement « illisible » pour ce qui n'est pas saisi.
-    expect(warnings.filter((w) => w.includes("illisible") && !w.startsWith("Code_Postal_Ville"))).toEqual([]);
-    expect(warnings.filter((w) => w.startsWith("Horaires"))).toEqual([]);
+    expect(warnings.filter((w) => w.includes("illisible") && !w.includes("Code_Postal_Ville"))).toEqual([]);
+    expect(warnings.filter((w) => w.includes("Horaires") || w.includes("GPS"))).toEqual([]);
   });
 
   it("horaires avec un jour fermé (texte Notion réel) : JSON-LD structuré, affichage tel que saisi, sans avertissement", async () => {
     const real =
       "Lundi : 08:30–19:00 ; Mardi : 07:00–16:45 ; Mercredi : 08:30–19:00 ; Jeudi : 08:30–19:00 ; Vendredi : 08:30–17:45 ; Samedi : 08:30–12:30 ; Dimanche : fermé";
     const { content, warnings } = await fetchSiteContent(fakeNotion({ general: general({ Horaires: real }) }));
-    expect(content.openingHours?.map((r) => `${r.days.join(",")} ${r.opens}-${r.closes}`)).toEqual([
+    const [location] = content.locations;
+    expect(location!.openingHours?.map((r) => `${r.days.join(",")} ${r.opens}-${r.closes}`)).toEqual([
       "Mo 08:30-19:00", "Tu 07:00-16:45", "We 08:30-19:00", "Th 08:30-19:00", "Fr 08:30-17:45", "Sa 08:30-12:30",
     ]);
-    expect(content.openingHoursLines).toEqual(real.split(" ; "));
-    expect(warnings.filter((w) => w.startsWith("Horaires"))).toEqual([]);
+    expect(location!.openingHoursLines).toEqual(real.split(" ; "));
+    expect(warnings.filter((w) => w.includes("horaires") || w.includes("Horaires"))).toEqual([]);
   });
 
   it("valeurs illisibles : non publiées, avertissement précis (visible dans notion:check)", async () => {
@@ -203,18 +213,17 @@ describe("fetchSiteContent : Informations_generales", () => {
       Url_Booking: "http://cal.eu/x",
     });
     const { content, warnings } = await fetchSiteContent(fakeNotion({ general: rows }));
-    expect(content.openingHours).toBeNull();
-    expect(content.openingHoursLines).toEqual(["Sur rendez-vous uniquement"]);
+    expect(content.locations[0]!.openingHours).toBeNull();
+    expect(content.locations[0]!.openingHoursLines).toEqual(["Sur rendez-vous uniquement"]);
     expect(content.contact.mobilePhone).toBeNull();
-    expect(content.contact.geo).toEqual(F.contact.geo);
+    expect(content.locations[0]!.geo).toBeNull();
     expect(content.payment.wero.recipient).toBeNull();
     expect(content.booking).toEqual(F.booking);
     expect(warnings).toEqual(
       expect.arrayContaining([
-        "Horaires non structurés (affichés tels quels, absents du JSON-LD) : « Sur rendez-vous uniquement »",
+        "Informations_generales : horaires non structurés (affichés tels quels, absents du JSON-LD) : « Sur rendez-vous uniquement »",
         "Telephone_Mobile illisible : « 691 044 147 » (attendu : « +352 6XX XXX XXX ») — numéro masqué",
-        "GPS_Coordonnees illisible : « au centre-ville »",
-        "GPS_Coordonnees non renseigné dans Notion (valeur de secours utilisée)",
+        "Informations_generales : GPS_Coordonnees illisible : « au centre-ville » (attendu : « 49.481194, 6.084361 » ou Plus Code « 8FX8J44G+68 »)",
         "Wero_Numero_Ou_Email illisible : « patrice » (numéro de mobile ou e-mail attendu) — non publié",
         "Url_Booking manquante ou invalide (valeur de secours utilisée)",
       ]),
@@ -224,6 +233,144 @@ describe("fetchSiteContent : Informations_generales", () => {
   it("URL de réservation d'un autre prestataire : lien simple (aucune intégration Cal.com)", async () => {
     const { content } = await fetchSiteContent(fakeNotion({ general: general({ Url_Booking: "https://www.doctena.lu/rdv" }) }));
     expect(content.booking).toEqual({ url: "https://www.doctena.lu/rdv", provider: "generic", calLink: null, calOrigin: null });
+  });
+});
+
+/** Ligne de la base Cabinets, telle que Patrice la remplit (texte, liens dans les colonnes URL). */
+function cabinet(values: Record<string, string | number | boolean | null>) {
+  const urls = new Set(["Url_Booking", "Url_Google_My_Business", "Url_Photo"]);
+  const props: Record<string, unknown> = { Publié: prop.checkbox(values.Publié !== false) };
+  for (const [key, value] of Object.entries(values)) {
+    if (key === "Publié") continue;
+    if (key === "Nom") props[key] = prop.title(String(value));
+    else if (key === "Ordre") props[key] = prop.number(value as number);
+    else if (urls.has(key)) props[key] = prop.url(value as string | null);
+    else props[key] = prop.text(String(value ?? ""));
+  }
+  return row(props);
+}
+
+const DUDELANGE = {
+  Nom: "Cabinet de Dudelange",
+  "slug URL": "osteopathe-dudelange",
+  Adresse_Rue: "46 Avenue Grande-Duchesse Charlotte",
+  Code_Postal_Ville: "3440 Dudelange, Luxembourg",
+  GPS_Coordonnees: "49.481194, 6.084361",
+  Telephone_Display: "+352 51 92 92",
+  Horaires: "Mo-Fr 08:30-19:00",
+  Acces_Train: "Gare à 280 m",
+  Url_Google_My_Business: "https://g.page/r/ABC",
+  Ordre: 1,
+};
+const GARE = {
+  Nom: "Cabinet de Luxembourg-Gare",
+  "slug URL": "osteopathe-luxembourg-gare",
+  Adresse_Rue: "5 Rue Caspar-Mathias Spoo",
+  Code_Postal_Ville: "2546 Luxembourg, Luxembourg",
+  Quartier: "Gare",
+  GPS_Coordonnees: "8FX8J44G+68",
+  Ordre: 2,
+};
+
+describe("fetchSiteContent : base Cabinets", () => {
+  it("un cabinet par ligne publiée, dans l'ordre Notion ; Plus Code décodé ; champs vides masqués", async () => {
+    const { content, warnings } = await fetchSiteContent(
+      fakeNotion({ general: general(), locations: [cabinet(GARE), cabinet({ ...DUDELANGE, Publié: true })] }),
+    );
+    expect(content.locations.map((l) => l.id)).toEqual(["osteopathe-dudelange", "osteopathe-luxembourg-gare"]);
+    expect(content.locations[1]).toEqual({
+      id: "osteopathe-luxembourg-gare",
+      name: "Cabinet de Luxembourg-Gare",
+      street: "5 Rue Caspar-Mathias Spoo",
+      postalCode: "2546",
+      locality: "Luxembourg",
+      district: "Gare",
+      countryName: "Luxembourg",
+      countryCode: "LU",
+      phone: null,
+      geo: { latitude: 49.605563, longitude: 6.125813 },
+      openingHours: null,
+      openingHoursLines: [],
+      access: { train: null, bus: null, parking: null, accessibility: null },
+      booking: null,
+      googleBusinessUrl: null,
+      image: null,
+    });
+    expect(content.sameAs).toEqual(["https://g.page/r/ABC", "https://www.linkedin.com/in/jeanne"]);
+    // Anciennes clés encore remplies dans Informations_generales : à supprimer, ignorées.
+    expect(warnings).toContain(
+      "Informations_generales : Adresse_Rue, Code_Postal_Ville, GPS_Coordonnees, Horaires, Acces_Train, Acces_Parking, Acces_PMR, Url_Google_My_Business ignorés (remplacés par la base Cabinets) — lignes à supprimer",
+    );
+    expect(warnings).not.toContain("Base Cabinets vide : cabinet unique lu dans Informations_generales (Adresse_Rue, Code_Postal_Ville…)");
+  });
+
+  it("ligne non publiée, sans adresse, sans nom ni slug, ou slug en double : ignorée avec un avertissement", async () => {
+    const { content, warnings } = await fetchSiteContent(
+      fakeNotion({
+        locations: [
+          cabinet(DUDELANGE),
+          cabinet({ ...GARE, Publié: false }),
+          cabinet({ ...GARE, Nom: "Sans adresse", "slug URL": "sans-adresse", Adresse_Rue: "" }),
+          cabinet({ ...DUDELANGE, Nom: "Doublon", Ordre: 3 }),
+          cabinet({ Adresse_Rue: "1 rue A", Code_Postal_Ville: "1000 Ville" }),
+        ],
+      }),
+    );
+    expect(content.locations.map((l) => l.name)).toEqual(["Cabinet de Dudelange"]);
+    expect(warnings).toEqual(
+      expect.arrayContaining([
+        "Cabinet « Sans adresse » : Adresse_Rue vide ou Code_Postal_Ville illisible (attendu : « 3440 Dudelange, Luxembourg ») — cabinet non publié",
+        "Cabinets : « Doublon » a le même slug qu'un autre cabinet (« osteopathe-dudelange ») — ignoré",
+        "Cabinets : ligne sans Nom ni slug URL ignorée",
+      ]),
+    );
+  });
+
+  it("lien de RDV, téléphone et photo propres au cabinet ; valeurs invalides signalées et masquées", async () => {
+    const own = await fetchSiteContent(
+      fakeNotion({
+        locations: [
+          cabinet({
+            ...GARE,
+            Telephone_Display: "+352 22 33 44",
+            Telephone_RAW: "0035222334455",
+            Url_Booking: "https://cal.eu/cabinet/gare",
+            Url_Photo: "https://images.unsplash.com/gare.jpg",
+            Alt_Photo: "Salle de soin, Gare",
+          }),
+        ],
+      }),
+    );
+    const [gare] = own.content.locations;
+    expect(gare!.phone).toEqual({ display: "+352 22 33 44", e164: "+35222334455" });
+    expect(gare!.booking).toEqual({ url: "https://cal.eu/cabinet/gare", provider: "cal", calLink: "cabinet/gare", calOrigin: "https://app.cal.eu" });
+    expect(gare!.image).toEqual({ src: "https://images.unsplash.com/gare.jpg", alt: "Salle de soin, Gare", width: 1200, height: 800 });
+
+    const bad = await fetchSiteContent(
+      fakeNotion({
+        locations: [
+          cabinet({ ...GARE, Telephone_Display: "bientôt", Url_Booking: "http://cal.eu/x", Url_Photo: "https://evil.test/p.jpg", GPS_Coordonnees: "près de la gare" }),
+          cabinet({ ...DUDELANGE, Url_Photo: "https://images.unsplash.com/d.jpg" }),
+        ],
+      }),
+    );
+    const [dudelange, gareBad] = bad.content.locations; // tri par Ordre
+    expect([gareBad!.phone, gareBad!.booking, gareBad!.geo, gareBad!.image]).toEqual([null, null, null, null]);
+    expect(dudelange!.image?.alt).toBe(F.images.cabinet.alt);
+    expect(bad.warnings).toEqual(
+      expect.arrayContaining([
+        "Cabinet « Cabinet de Luxembourg-Gare » : téléphone illisible « bientôt » (attendu : « +352 51 92 92 ») — masqué",
+        "Cabinet « Cabinet de Luxembourg-Gare » : Url_Booking invalide (lien de RDV général utilisé)",
+        "Cabinet « Cabinet de Luxembourg-Gare » : hôte d'image non autorisé (https://evil.test/p.jpg) — voir src/config/images.ts",
+        "Cabinet « Cabinet de Luxembourg-Gare » : GPS_Coordonnees illisible : « près de la gare » (attendu : « 49.481194, 6.084361 » ou Plus Code « 8FX8J44G+68 »)",
+        "Cabinet « Cabinet de Dudelange » : Alt_Photo vide (alt de secours utilisé)",
+      ]),
+    );
+  });
+
+  it("sans Nom : nom déduit du lieu (ville et quartier)", async () => {
+    const { content } = await fetchSiteContent(fakeNotion({ locations: [cabinet({ ...GARE, Nom: "" })] }));
+    expect(content.locations[0]).toMatchObject({ id: "osteopathe-luxembourg-gare", name: "Luxembourg-Gare" });
   });
 });
 

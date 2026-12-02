@@ -12,6 +12,13 @@ import { Reviews } from "./reviews";
 
 const sections = { Hero, About, Motifs, Reviews, Faq, PracticalInfo };
 
+/** Contenu à un seul cabinet (le premier), et variante de ce cabinet : rendu historique, sans titres par cabinet. */
+const ONE: SiteContent = { ...C, locations: [C.locations[0]!] };
+const withLocation = (patch: Partial<SiteContent["locations"][number]>, base: SiteContent = ONE): SiteContent => ({
+  ...base,
+  locations: [{ ...base.locations[0]!, ...patch }],
+});
+
 describe.each(Object.entries(sections))("section %s", (_name, Section) => {
   it("respecte les règles du site (pas de « médecin », alt présent, pas de script tiers)", () => {
     expectSiteRules(render(<Section content={C} />));
@@ -28,7 +35,7 @@ describe("Hero", () => {
   it("porte l'unique <h1>, avec la ville", () => {
     const h1 = root.querySelectorAll("h1");
     expect(h1).toHaveLength(1);
-    expect(h1[0]!.text).toContain(C.contact.locality);
+    expect(h1[0]!.text).toContain("Dudelange"); // Titre_SEO_H1 (Notion) : cite le cabinet principal
   });
 
   it("n'a aucune animation d'apparition (règle 4 : élément LCP)", () => {
@@ -191,12 +198,12 @@ describe("Reviews : avis et note Google", () => {
   });
 
   it("« Laisser un avis » seulement pour un lien d'avis Google (g.page/r/…)", () => {
-    const review = render(<Reviews content={{ ...C, googleBusinessUrl: "https://g.page/r/ABC" }} />);
+    const review = render(<Reviews content={withLocation({ googleBusinessUrl: "https://g.page/r/ABC" })} />);
     expect(review.querySelector('a[href="https://g.page/r/ABC/review"]')).not.toBeNull();
-    const profile = render(<Reviews content={{ ...C, googleBusinessUrl: "https://maps.google.com/?cid=1" }} />);
+    const profile = render(<Reviews content={withLocation({ googleBusinessUrl: "https://maps.google.com/?cid=1" })} />);
     expect(profile.querySelector('a[href="https://maps.google.com/?cid=1"]')).not.toBeNull();
     expect(profile.querySelector('a[href$="/review"]')).toBeNull();
-    expect(render(<Reviews content={{ ...C, googleBusinessUrl: null }} />).querySelectorAll('a[target="_blank"]')).toHaveLength(0);
+    expect(render(<Reviews content={withLocation({ googleBusinessUrl: null })} />).querySelectorAll('a[target="_blank"]')).toHaveLength(0);
   });
 });
 
@@ -233,9 +240,9 @@ describe("PracticalInfo : bloc de réservation selon le prestataire", () => {
 
 describe("PracticalInfo : horaires", () => {
   it("affiche chaque ligne d'horaires seulement si elles existent", () => {
-    const withHours = { ...C, openingHoursLines: ["Lundi : 8h – 19h", "Samedi : 9h – 12h"] };
+    const withHours = withLocation({ openingHoursLines: ["Lundi : 8h – 19h", "Samedi : 9h – 12h"] });
     expect(visibleText(render(<PracticalInfo content={withHours} />))).toContain("Samedi : 9h – 12h");
-    expect(visibleText(render(<PracticalInfo content={{ ...C, openingHoursLines: [] }} />))).not.toContain("Lundi");
+    expect(visibleText(render(<PracticalInfo content={withLocation({ openingHoursLines: [] })} />))).not.toContain("Lundi");
   });
 });
 
@@ -254,10 +261,11 @@ describe("PracticalInfo : photo, langues, accès", () => {
   });
 
   it("accès : chaque ligne (train, bus, stationnement, PMR) seulement si elle est renseignée", () => {
-    const all = { ...C, access: { train: "Gare à 280 m", bus: "Lignes 8, 9", parking: "Parking à 150 m", accessibility: "Ascenseur" } };
-    const none = { ...C, access: { train: null, bus: null, parking: null, accessibility: null } };
+    const access = { train: "Gare à 280 m", bus: "Lignes 8, 9", parking: "Parking à 150 m", accessibility: "Ascenseur" };
+    const all = withLocation({ access });
+    const none = withLocation({ access: { train: null, bus: null, parking: null, accessibility: null } });
     const text = visibleText(render(<PracticalInfo content={all} />));
-    for (const value of Object.values(all.access)) expect(text).toContain(value);
+    for (const value of Object.values(access)) expect(text).toContain(value);
     const empty = visibleText(render(<PracticalInfo content={none} />));
     for (const label of [COPY.infos.labels.train, COPY.infos.labels.bus, COPY.infos.labels.parking, COPY.infos.labels.accessibility]) {
       expect(empty).not.toContain(label);
@@ -265,9 +273,9 @@ describe("PracticalInfo : photo, langues, accès", () => {
   });
 
   it("carte : fiche Google si elle existe, sinon recherche Google Maps ; itinéraire toujours proposé (nouvel onglet)", () => {
-    const withProfile = render(<PracticalInfo content={{ ...C, googleBusinessUrl: "https://g.page/r/ABC" }} />);
+    const withProfile = render(<PracticalInfo content={withLocation({ googleBusinessUrl: "https://g.page/r/ABC" })} />);
     expect(withProfile.querySelector('a[href="https://g.page/r/ABC"]')).not.toBeNull();
-    const without = render(<PracticalInfo content={{ ...C, googleBusinessUrl: null }} />);
+    const without = render(<PracticalInfo content={withLocation({ googleBusinessUrl: null })} />);
     expect(without.querySelector('a[href^="https://www.google.com/maps/search/"]')).not.toBeNull();
     const directions = without.querySelector('a[href^="https://www.google.com/maps/dir/"]')!;
     expect(directions.getAttribute("target")).toBe("_blank");
@@ -301,7 +309,7 @@ describe("PracticalInfo : téléphones, tarif, horaires et structure des listes"
   const labelsOf = (root: ReturnType<typeof render>) => root.querySelectorAll("dd > p.font-semibold").map((p) => p.text);
 
   it("« Cabinet : » puis le numéro ; « Mobile : » puis le mobile, en lien tel:", () => {
-    const root = render(<PracticalInfo content={{ ...C, contact: { ...C.contact, mobilePhone: mobile } }} />);
+    const root = render(<PracticalInfo content={{ ...ONE, contact: { ...C.contact, mobilePhone: mobile } }} />);
     const text = visibleText(root);
     expect(text).toContain(`Cabinet : ${C.contact.phoneDisplay}`);
     expect(text).toContain(`Mobile : ${mobile.display}`);
@@ -309,9 +317,9 @@ describe("PracticalInfo : téléphones, tarif, horaires et structure des listes"
   });
 
   it("tarif et horaires : ligne avec son libellé si renseignés, aucune ligne sinon", () => {
-    const full = render(<PracticalInfo content={{ ...C, consultation: { ...C.consultation, price: "60 €" }, openingHoursLines: ["Lundi : 8h – 19h"] }} />);
+    const full = render(<PracticalInfo content={{ ...withLocation({ openingHoursLines: ["Lundi : 8h – 19h"] }), consultation: { ...C.consultation, price: "60 €" } }} />);
     expect(labelsOf(full)).toEqual(expect.arrayContaining([COPY.infos.labels.price, COPY.infos.labels.hours]));
-    const empty = render(<PracticalInfo content={{ ...C, consultation: { ...C.consultation, price: null }, openingHoursLines: [] }} />);
+    const empty = render(<PracticalInfo content={{ ...withLocation({ openingHoursLines: [] }), consultation: { ...C.consultation, price: null } }} />);
     expect(labelsOf(empty)).not.toContain(COPY.infos.labels.price);
     expect(labelsOf(empty)).not.toContain(COPY.infos.labels.hours);
   });
@@ -331,7 +339,7 @@ describe("PracticalInfo : essentiel visible, détails repliés", () => {
     root.querySelectorAll("#infos > div > div > div > dl > dd > p.font-semibold").map((p) => p.text);
 
   it("adresse, téléphone, durée, tarif et horaires hors des blocs repliables ; transports et « bon à savoir » repliés", () => {
-    const root = render(<PracticalInfo content={{ ...C, consultation: { ...C.consultation, price: "60 €" }, openingHoursLines: ["Lundi : 8h – 19h"] }} />);
+    const root = render(<PracticalInfo content={{ ...withLocation({ openingHoursLines: ["Lundi : 8h – 19h"] }), consultation: { ...C.consultation, price: "60 €" } }} />);
     const { labels } = COPY.infos;
     expect(essentialLabels(root)).toEqual([labels.address, labels.phone, labels.duration, labels.price, labels.hours]);
     const blocks = folded(root);
@@ -342,8 +350,8 @@ describe("PracticalInfo : essentiel visible, détails repliés", () => {
   });
 
   it("sous chaque titre replié : les libellés des seules lignes renseignées", () => {
-    const access = { ...C.access, bus: null, accessibility: null };
-    const root = render(<PracticalInfo content={{ ...C, access, languages: [] }} />);
+    const access = { ...ONE.locations[0]!.access, bus: null, accessibility: null };
+    const root = render(<PracticalInfo content={{ ...withLocation({ access }), languages: [] }} />);
     const hints = folded(root).map((d) => d.querySelector("summary span")?.text);
     expect(hints).toEqual([
       `${COPY.infos.labels.train} · ${COPY.infos.labels.parking}`,
@@ -353,7 +361,7 @@ describe("PracticalInfo : essentiel visible, détails repliés", () => {
 
   it("bloc « Venir au cabinet » absent quand aucun transport n'est renseigné", () => {
     const none = { train: null, bus: null, parking: null, accessibility: null };
-    const blocks = folded(render(<PracticalInfo content={{ ...C, access: none }} />));
+    const blocks = folded(render(<PracticalInfo content={withLocation({ access: none })} />));
     expect(blocks.map(sumOf)).toEqual([COPY.infos.moreTitle]);
   });
 
@@ -362,7 +370,7 @@ describe("PracticalInfo : essentiel visible, détails repliés", () => {
       infos: ["langues", "horaires", "tarif", "reglement", "acces", "duree", "remboursement", "telephone"] as const,
       access: ["pmr", "adresse", "parking", "train", "bus"] as const,
     };
-    const root = render(<PracticalInfo content={{ ...C, rowOrder: { ...C.rowOrder, infos: [...rowOrder.infos], access: [...rowOrder.access] }, consultation: { ...C.consultation, price: "60 €" } }} />);
+    const root = render(<PracticalInfo content={{ ...ONE, rowOrder: { ...C.rowOrder, infos: [...rowOrder.infos], access: [...rowOrder.access] }, consultation: { ...C.consultation, price: "60 €" } }} />);
     const { labels } = COPY.infos;
     expect(essentialLabels(root)).toEqual([labels.hours, labels.price, labels.address, labels.duration, labels.phone]);
     const [transport, more] = folded(root).map((d) => d.querySelectorAll("dd > p.font-semibold").map((p) => p.text));
@@ -403,3 +411,47 @@ describe("Reviews : étoiles et date de chaque avis", () => {
   });
 });
 
+
+describe("plusieurs cabinets", () => {
+  const [dudelange, gare] = C.locations;
+  const two = (patch: Partial<SiteContent["locations"][number]> = {}): SiteContent => ({ ...C, locations: [dudelange!, { ...gare!, ...patch }] });
+
+  it("PracticalInfo : une section titrée par cabinet (adresse, horaires, transports repliés) ; #acces sur le premier", () => {
+    const root = render(<PracticalInfo content={two({ phone: { display: "+352 22 33 44", e164: "+35222334455" } })} />);
+    const blocks = root.querySelectorAll("#infos section[id]");
+    expect(blocks.map((b) => b.getAttribute("id"))).toEqual([dudelange!.id, gare!.id]);
+    expect(blocks.map((b) => b.querySelector("h3")?.text)).toEqual([dudelange!.name, gare!.name]);
+    expect(visibleText(blocks[0]!)).toContain(dudelange!.street);
+    expect(visibleText(blocks[0]!)).toContain(dudelange!.openingHoursLines[0]!);
+    expect(visibleText(blocks[1]!)).toContain(gare!.street);
+    expect(blocks[1]!.querySelector('a[href="tel:+35222334455"]')).not.toBeNull(); // numéro propre au cabinet
+    expect(blocks[1]!.querySelector(`a[href="tel:${C.contact.phoneE164}"]`)).toBeNull(); // jamais le numéro d'un autre cabinet
+    expect(blocks[0]!.querySelectorAll("details summary h4").map((h) => h.text)).toEqual([COPY.infos.transportTitle]);
+    expect(blocks[1]!.querySelectorAll("details")).toHaveLength(0); // aucun transport renseigné : pas de bloc vide
+    expect(root.querySelectorAll("#acces")).toHaveLength(1);
+    expect(root.querySelector("#acces")?.closest("section")?.getAttribute("id")).toBe(dudelange!.id);
+    expect(root.querySelectorAll("h1")).toHaveLength(0);
+    expectSiteRules(root);
+  });
+
+  it("PracticalInfo : un bouton de RDV par cabinet, seulement si leurs liens diffèrent (vrais liens, règle 6)", () => {
+    expect(visibleText(render(<PracticalInfo content={C} />))).not.toContain(COPY.cta.bookAt("Dudelange"));
+    const own = { url: "https://cal.eu/x/gare", provider: "cal" as const, calLink: "x/gare", calOrigin: "https://app.cal.eu" };
+    const block = render(<PracticalInfo content={two({ booking: own })} />).querySelector("#rendez-vous")!;
+    expect(bookingAnchors(block, C.booking.url).map((a) => a.text)).toEqual([expect.stringContaining(COPY.cta.bookAt("Dudelange"))]);
+    expect(bookingAnchors(block, own.url).map((a) => a.text)).toEqual([expect.stringContaining(COPY.cta.bookAt("Luxembourg-Gare"))]);
+    expect(visibleText(block)).not.toContain(COPY.infos.bookingText); // pas d'agenda intégré : il ne vise qu'un lien
+  });
+
+  it("Reviews : un lien « avis » par fiche Google, nommé par lieu dès qu'il y en a plusieurs", () => {
+    const one = visibleText(render(<Reviews content={C} />)); // seule Dudelange a une fiche
+    expect(one).toContain(COPY.reviews.seeAll);
+    expect(one).not.toContain(COPY.reviews.seeAllAt("Dudelange"));
+    const root = render(<Reviews content={two({ googleBusinessUrl: "https://g.page/r/GARE" })} />);
+    const text = visibleText(root);
+    expect(text).toContain(COPY.reviews.seeAllAt("Dudelange"));
+    expect(text).toContain(COPY.reviews.seeAllAt("Luxembourg-Gare"));
+    expect(text).toContain(COPY.reviews.leaveReviewAt("Luxembourg-Gare"));
+    expect(root.querySelector('a[href="https://g.page/r/GARE/review"]')).not.toBeNull();
+  });
+});

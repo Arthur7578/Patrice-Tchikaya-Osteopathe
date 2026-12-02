@@ -4,11 +4,12 @@
  */
 
 /**
- * Chemins non comparés : l'identifiant de page Notion et les URL des photos (volontairement absentes du secours),
+ * Chemins non comparés : l'identifiant de page Notion, les URL des photos et les photos des cabinets (volontairement
+ * absentes du secours),
  * et les pages d'information (`guides`), non recopiées dans le secours : texte de santé relu par Patrice dans
  * Notion seulement.
  */
-const IGNORED = [/^motifs\.\d+\.notionPageId$/, /^images\.\w+\.src$/, /^guides(\.|$)/];
+const IGNORED = [/^motifs\.\d+\.notionPageId$/, /^images\.\w+\.src$/, /^locations\.\d+\.image(\.|$)/, /^guides(\.|$)/];
 
 const show = (value: unknown) => {
   const text = JSON.stringify(value) ?? "absent";
@@ -28,9 +29,11 @@ export function contentDrift(fallback: unknown, live: unknown, path = ""): strin
 }
 
 /**
- * Écarts qui changent le parcours testé par la CI (lien de RDV et son prestataire, coordonnées du cabinet) : signalés
- * dans une issue à part par le contrôle quotidien, sans le faire échouer (docs/DECISIONS.md, 24/10/2026).
+ * Écarts qui changent le parcours testé par la CI (lien de RDV et son prestataire, coordonnées des cabinets : nombre
+ * de cabinets, adresse, téléphone, GPS, lien de RDV propre) : signalés dans une issue à part par le contrôle quotidien,
+ * sans le faire échouer (docs/DECISIONS.md, 24/10/2026 et 02/12/2026). Horaires et accès n'en font pas partie.
  */
-const CRITICAL = /^(booking|contact)(\.|$)/;
+const CRITICAL =
+  /^(booking|contact)(\.|$)|^locations(\.\d+(\.(id|street|postalCode|locality|district|countryCode|phone|geo|booking)(\.|$)|$)|$)/;
 
 export const criticalDrift = (drift: string[]) => drift.filter((line) => CRITICAL.test(line.split(" : ")[0]!));

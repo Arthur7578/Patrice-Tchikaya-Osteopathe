@@ -72,13 +72,13 @@ describe("images générées", () => {
     expect(og.size).toEqual({ width: 1200, height: 630 });
     expect(og.contentType).toBe("image/png");
     expect(og.alt).not.toMatch(FORBIDDEN_TITLES);
-    expect(og.alt).toBe(`${C.practitioner.name}, ostéopathe D.O. à ${C.contact.locality}`); // statique : suit le contenu de secours
+    expect(og.alt).toBe(`${C.practitioner.name}, ${C.practitioner.title} à Dudelange et Luxembourg-Gare`); // statique : suit le contenu de secours
     const image = (await og.default(routeProps())) as unknown as FakeImage;
     expect(image.options).toEqual(og.size);
     const text = visibleText(render(image.element));
     expect(text).toContain(C.practitioner.name);
     expect(text).toContain(C.practitioner.title);
-    expect(text).toContain(`Ostéopathe à ${C.contact.locality}`);
+    expect(text).toContain("Ostéopathe à Dudelange et Luxembourg-Gare");
     expect(text).not.toMatch(FORBIDDEN_TITLES);
   });
 

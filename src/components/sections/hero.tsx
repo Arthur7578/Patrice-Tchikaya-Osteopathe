@@ -9,6 +9,7 @@ import { formatRating } from "@/lib/content/format";
 import type { HeroPointId } from "@/lib/content/rows";
 import type { SiteContent } from "@/lib/content/types";
 import { cn } from "@/lib/utils";
+import { placeNames } from "@/lib/content/locations";
 
 export function Hero({ content }: { content: SiteContent }) {
   const copy = getCopy(content.locale);
@@ -30,7 +31,7 @@ export function Hero({ content }: { content: SiteContent }) {
                 <span aria-hidden="true">•</span>
               </>
             )}
-            {copy.hero.location(contact.locality)}
+            {copy.hero.location(placeNames(content))}
           </a>
 
           <h1

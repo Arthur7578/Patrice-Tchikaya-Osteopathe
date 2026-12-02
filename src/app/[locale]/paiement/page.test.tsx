@@ -3,6 +3,7 @@ import { COPY_FR as COPY } from "@/content/ui-copy";
 import { FALLBACK_CONTENT as C } from "@/lib/content/fallback";
 import type { PaymentPage, SiteContent } from "@/lib/content/types";
 import { expectSiteRules, routeProps, renderPage, visibleText } from "@/test/render";
+import { placeNames } from "@/lib/content/locations";
 
 const getSiteContent = vi.fn<() => Promise<SiteContent>>();
 vi.mock("@/lib/content/get-site-content", () => ({ getSiteContent }));
@@ -30,7 +31,7 @@ describe("/paiement : métadonnées", () => {
   it("titre et description par défaut (dérivés de la ville) sans surcharge Notion", async () => {
     const m = await generateMetadata(routeProps());
     expect(m.title).toBe(COPY.payment.metaTitle);
-    expect(m.description).toBe(COPY.payment.metaDescription(C.contact.locality));
+    expect(m.description).toBe(COPY.payment.metaDescription(placeNames(C)));
   });
 
   it("Meta_Title et Meta_Description de Notion l'emportent", async () => {

@@ -28,7 +28,8 @@ import { SiteImage } from "@/components/ui/site-image";
 import { localePath } from "@/config/i18n";
 import { getCopy } from "@/content/ui-copy";
 import type { AccessRowId, InfoRowId } from "@/lib/content/rows";
-import type { SiteContent } from "@/lib/content/types";
+import { hasPerLocationBooking, locationBooking, placeName } from "@/lib/content/locations";
+import type { PracticeLocation, SiteContent } from "@/lib/content/types";
 import { googleMapsDirectionsUrl, googleMapsSearchUrl } from "@/lib/maps";
 import { cn } from "@/lib/utils";
 
@@ -36,23 +37,29 @@ const DL = "grid grid-cols-[auto_1fr] gap-x-4 gap-y-5";
 
 /** Rubriques toujours visibles (`acces` = la ligne Adresse) ; les autres sont dans des blocs repliables (DECISIONS 2026-10-02). */
 const ESSENTIAL_IDS = ["acces", "telephone", "duree", "tarif", "horaires"] as const satisfies readonly InfoRowId[];
-type FoldedId = Exclude<InfoRowId, (typeof ESSENTIAL_IDS)[number]> | Exclude<AccessRowId, "adresse">;
+type FoldedId = Exclude<InfoRowId, (typeof ESSENTIAL_IDS)[number]>;
 const isEssential = (id: InfoRowId) => (ESSENTIAL_IDS as readonly InfoRowId[]).includes(id);
+
+/** Rubriques propres à chaque cabinet : avec plusieurs cabinets, elles sont regroupées sous le nom de chacun. */
+const LOCATION_IDS = ["acces", "telephone", "horaires"] as const satisfies readonly InfoRowId[];
+type LocationRowId = (typeof LOCATION_IDS)[number];
+const isLocationRow = (id: InfoRowId): id is LocationRowId => (LOCATION_IDS as readonly InfoRowId[]).includes(id);
 
 /**
  * Infos pratiques : l'essentiel (adresse, téléphone, durée, tarif, horaires) reste visible ; transports et
  * « bon à savoir » sont repliés dans des <details> (présents dans le HTML, sans JS). Dans chaque groupe, l'ordre
  * suit Notion (Infos_Ordre pour les blocs, Acces_Ordre pour les lignes de transport).
+ * Un seul cabinet : adresse, téléphone et horaires sont des lignes comme les autres. Plusieurs cabinets : un bloc par
+ * cabinet (nom, adresse, téléphone, horaires, puis « Venir au cabinet » replié) ; la ligne Téléphone générale ne garde
+ * que le mobile du praticien.
  */
 export function PracticalInfo({ content }: { content: SiteContent }) {
   const copy = getCopy(content.locale);
-  const { contact, consultation, payment, openingHoursLines, languages, images, booking, rowOrder } = content;
+  const { contact, consultation, payment, languages, images, booking, locations, rowOrder } = content;
+  const multi = locations.length > 1;
+  const perLocationBooking = hasPerLocationBooking(content);
   const { labels } = copy.infos;
   const foldedLabels: Record<FoldedId, string> = {
-    train: labels.train,
-    bus: labels.bus,
-    parking: labels.parking,
-    pmr: labels.accessibility,
     reglement: labels.payment,
     remboursement: labels.reimbursement,
     langues: labels.languages,
@@ -60,26 +67,24 @@ export function PracticalInfo({ content }: { content: SiteContent }) {
 
   // Chaque bloc vaut false/null tant qu'il n'a rien à afficher.
   const blocks: Record<InfoRowId, ReactNode> = {
-    acces: accessRow("adresse", content),
-    telephone: (
+    acces: !multi && accessRow("adresse", content, locations[0]!, "acces"),
+    // Un cabinet : son numéro (sinon le numéro principal), puis le mobile. Plusieurs : chaque bloc de cabinet a son
+    // numéro, cette ligne ne garde que le mobile du praticien (masquée sans mobile).
+    telephone: multi ? (
+      contact.mobilePhone && (
+        <InfoRow icon={Phone} label={labels.phone}>
+          <MobileLine content={content} />
+        </InfoRow>
+      )
+    ) : (
       <InfoRow icon={Phone} label={labels.phone}>
         <p className="text-slate-500">
           {labels.phoneOffice}{" "}
-          <a href={`tel:${contact.phoneE164}`} className="whitespace-nowrap text-slate-600 hover:text-sage-700">
-            {contact.phoneDisplay}
+          <a href={`tel:${locations[0]!.phone?.e164 ?? contact.phoneE164}`} className="whitespace-nowrap text-slate-600 hover:text-sage-700">
+            {locations[0]!.phone?.display ?? contact.phoneDisplay}
           </a>
         </p>
-        {contact.mobilePhone && (
-          <p className="text-slate-500">
-            {labels.phoneMobile}{" "}
-            <a
-              href={`tel:${contact.mobilePhone.e164}`}
-              className="whitespace-nowrap text-slate-600 hover:text-sage-700"
-            >
-              {contact.mobilePhone.display}
-            </a>
-          </p>
-        )}
+        <MobileLine content={content} />
       </InfoRow>
     ),
     duree: (
@@ -108,15 +113,7 @@ export function PracticalInfo({ content }: { content: SiteContent }) {
         <p className="text-slate-600">{consultation.reimbursement}</p>
       </InfoRow>
     ),
-    horaires: openingHoursLines.length > 0 && (
-      <InfoRow icon={CalendarDays} label={labels.hours}>
-        {openingHoursLines.map((line) => (
-          <p key={line} className="text-slate-600">
-            {line}
-          </p>
-        ))}
-      </InfoRow>
-    ),
+    horaires: !multi && hoursRow(content, locations[0]!),
     langues: languages.length > 0 && (
       <InfoRow icon={Languages} label={labels.languages}>
         <p className="text-slate-600">{languages.join(", ")}</p>
@@ -146,13 +143,24 @@ export function PracticalInfo({ content }: { content: SiteContent }) {
               <Fragment key={id}>{blocks[id]}</Fragment>
             ))}
           </dl>
+          {multi &&
+            locations.map((location, i) => (
+              <section key={location.id} id={location.id} aria-labelledby={`${location.id}-title`} className="mt-8 border-t border-slate-200/80 pt-8">
+                <h3 id={`${location.id}-title`} className="text-xl font-semibold text-ink">
+                  {location.name}
+                </h3>
+                <dl className={`mt-5 ${DL}`}>
+                  {rowOrder.infos.filter(isLocationRow).map((id) => (
+                    <Fragment key={id}>{locationRow(id, content, location, i === 0)}</Fragment>
+                  ))}
+                </dl>
+                <div className="mt-6 border-y border-slate-200/80">
+                  <Folded title={copy.infos.transportTitle} headingLevel={4} rows={transportRows(content, location)} />
+                </div>
+              </section>
+            ))}
           <div className="mt-8 divide-y divide-slate-200/80 border-y border-slate-200/80">
-            <Folded
-              title={copy.infos.transportTitle}
-              rows={rowOrder.access
-                .filter((id) => id !== "adresse")
-                .map((id) => ({ id, label: foldedLabels[id], node: accessRow(id, content) }))}
-            />
+            {!multi && <Folded title={copy.infos.transportTitle} rows={transportRows(content, locations[0]!)} />}
             <Folded
               title={copy.infos.moreTitle}
               rows={rowOrder.infos
@@ -164,7 +172,26 @@ export function PracticalInfo({ content }: { content: SiteContent }) {
 
         <div id="rendez-vous">
           <h3 className="text-lg font-semibold text-ink">{copy.infos.bookingTitle}</h3>
-          {booking.provider === "cal" ? (
+          {perLocationBooking ? (
+            // Un lien de RDV par cabinet : un bouton par lieu, toujours un vrai lien (règle 6), sans agenda intégré.
+            <div className="mt-4 rounded-2xl border border-slate-200/80 bg-white p-6 md:p-8">
+              <p className="text-slate-600">{copy.infos.bookingExternalText}</p>
+              <div className="mt-6 flex flex-col gap-3">
+                {locations.map((location) => (
+                  <BookingLink
+                    key={location.id}
+                    booking={locationBooking(content, location)}
+                    placement="infos"
+                    className={cn(buttonVariants({ size: "lg" }), "max-sm:whitespace-normal max-sm:text-center")}
+                  >
+                    <CalendarDays aria-hidden="true" />
+                    {copy.cta.bookAt(placeName(location))}
+                  </BookingLink>
+                ))}
+                <CallButton content={content} />
+              </div>
+            </div>
+          ) : booking.provider === "cal" ? (
             <>
               <p className="mt-2 text-slate-600">{copy.infos.bookingText}</p>
               <div className="mt-4">
@@ -194,13 +221,7 @@ export function PracticalInfo({ content }: { content: SiteContent }) {
                   <CalendarDays aria-hidden="true" />
                   {copy.cta.book}
                 </BookingLink>
-                <a
-                  href={`tel:${contact.phoneE164}`}
-                  className={cn(buttonVariants({ variant: "secondary", size: "lg" }), "max-sm:whitespace-normal max-sm:text-center")}
-                >
-                  <Phone aria-hidden="true" />
-                  {copy.cta.call(contact.phoneDisplay)}
-                </a>
+                <CallButton content={content} />
               </div>
             </div>
           )}
@@ -214,13 +235,22 @@ export function PracticalInfo({ content }: { content: SiteContent }) {
  * Bloc repliable (<details> natif) : titre, puis en dessous les libellés des lignes renseignées, pour savoir ce qu'il
  * contient sans l'ouvrir. Rien n'est rendu si aucune ligne n'a de valeur (pas de <dl> vide).
  */
-function Folded({ title, rows }: { title: string; rows: { id: string; label: string; node: ReactNode }[] }) {
+function Folded({
+  title,
+  rows,
+  headingLevel = 3,
+}: {
+  title: string;
+  rows: { id: string; label: string; node: ReactNode }[];
+  headingLevel?: 3 | 4;
+}) {
   const filled = rows.filter((row) => row.node);
+  const Heading = headingLevel === 4 ? "h4" : "h3";
   if (filled.length === 0) return null;
   return (
     <details className="group py-4">
       <summary className="grid cursor-pointer list-none grid-cols-[1fr_auto] items-center gap-x-4 rounded-lg focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-sage-700 [&::-webkit-details-marker]:hidden">
-        <h3 className="font-semibold text-ink">{title}</h3>
+        <Heading className="font-semibold text-ink">{title}</Heading>
         <ChevronDown
           aria-hidden="true"
           className="row-span-2 size-5 text-sage-700 transition-transform duration-300 group-open:rotate-180 motion-reduce:transition-none"
@@ -236,9 +266,82 @@ function Folded({ title, rows }: { title: string; rows: { id: string; label: str
   );
 }
 
-/** Une ligne du bloc Accès ; null tant que la valeur Notion est vide ou « [À …] ». */
-function accessRow(id: AccessRowId, content: SiteContent): ReactNode {
-  const { contact, access, googleBusinessUrl } = content;
+/** Bouton « Appeler » du bloc de réservation : numéro principal du praticien. */
+function CallButton({ content }: { content: SiteContent }) {
+  const { contact } = content;
+  return (
+    <a
+      href={`tel:${contact.phoneE164}`}
+      className={cn(buttonVariants({ variant: "secondary", size: "lg" }), "max-sm:whitespace-normal max-sm:text-center")}
+    >
+      <Phone aria-hidden="true" />
+      {getCopy(content.locale).cta.call(contact.phoneDisplay)}
+    </a>
+  );
+}
+
+/** « Mobile : +352 … » (ligne directe du praticien) ; rien sans mobile. */
+function MobileLine({ content }: { content: SiteContent }) {
+  const { mobilePhone } = content.contact;
+  if (!mobilePhone) return null;
+  return (
+    <p className="text-slate-500">
+      {getCopy(content.locale).infos.labels.phoneMobile}{" "}
+      <a href={`tel:${mobilePhone.e164}`} className="whitespace-nowrap text-slate-600 hover:text-sage-700">
+        {mobilePhone.display}
+      </a>
+    </p>
+  );
+}
+
+/** Horaires d'un cabinet ; null s'il n'en a pas. */
+function hoursRow(content: SiteContent, location: PracticeLocation): ReactNode {
+  if (location.openingHoursLines.length === 0) return null;
+  return (
+    <InfoRow icon={CalendarDays} label={getCopy(content.locale).infos.labels.hours}>
+      {location.openingHoursLines.map((line) => (
+        <p key={line} className="text-slate-600">
+          {line}
+        </p>
+      ))}
+    </InfoRow>
+  );
+}
+
+/** Rubrique d'un bloc de cabinet (plusieurs cabinets). L'ancre #acces (liens des guides) vise le premier cabinet. */
+function locationRow(id: LocationRowId, content: SiteContent, location: PracticeLocation, first: boolean): ReactNode {
+  switch (id) {
+    case "acces":
+      return accessRow("adresse", content, location, first ? "acces" : undefined);
+    case "horaires":
+      return hoursRow(content, location);
+    case "telephone":
+      return (
+        location.phone && (
+          <InfoRow icon={Phone} label={getCopy(content.locale).infos.labels.phone}>
+            <a href={`tel:${location.phone.e164}`} className="whitespace-nowrap text-slate-600 hover:text-sage-700">
+              {location.phone.display}
+            </a>
+          </InfoRow>
+        )
+      );
+  }
+}
+
+/** Lignes de transport d'un cabinet (bloc replié « Venir au cabinet »), dans l'ordre Acces_Ordre. */
+function transportRows(content: SiteContent, location: PracticeLocation) {
+  const { labels } = getCopy(content.locale).infos;
+  const label: Record<Exclude<AccessRowId, "adresse">, string> = {
+    train: labels.train, bus: labels.bus, parking: labels.parking, pmr: labels.accessibility,
+  };
+  return content.rowOrder.access
+    .filter((id) => id !== "adresse")
+    .map((id) => ({ id, label: label[id], node: accessRow(id, content, location) }));
+}
+
+/** Une ligne du bloc Accès d'un cabinet ; null tant que la valeur Notion est vide ou « [À …] ». */
+function accessRow(id: AccessRowId, content: SiteContent, location: PracticeLocation, anchor?: string): ReactNode {
+  const { access, googleBusinessUrl } = location;
   const copy = getCopy(content.locale);
   const { labels } = copy.infos;
   const text = (icon: typeof Bus, label: string, value: string | null) =>
@@ -251,15 +354,15 @@ function accessRow(id: AccessRowId, content: SiteContent): ReactNode {
   switch (id) {
     case "adresse":
       return (
-        <InfoRow icon={MapPin} label={labels.address} id="acces">
+        <InfoRow icon={MapPin} label={labels.address} id={anchor}>
           <address className="not-italic text-slate-600">
-            {contact.street}
+            {location.street}
             <br />
-            {contact.postalCode} {contact.locality}
+            {location.postalCode} {location.locality}
           </address>
           <div className="mt-1 flex flex-wrap gap-x-4 text-sm">
             <a
-              href={googleMapsDirectionsUrl(content)}
+              href={googleMapsDirectionsUrl(location)}
               target="_blank"
               rel="noopener"
               className="inline-flex items-center gap-1 font-semibold text-sage-700 underline underline-offset-4"
@@ -269,7 +372,7 @@ function accessRow(id: AccessRowId, content: SiteContent): ReactNode {
               <span className="sr-only">{copy.newTab}</span>
             </a>
             <a
-              href={googleBusinessUrl ?? googleMapsSearchUrl(content)}
+              href={googleBusinessUrl ?? googleMapsSearchUrl(content.practitioner.name, location)}
               target="_blank"
               rel="noopener"
               className="font-semibold text-sage-700 underline underline-offset-4"

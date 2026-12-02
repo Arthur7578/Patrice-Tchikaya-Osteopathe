@@ -93,7 +93,7 @@ describe("pages motifs ([slug])", () => {
     const root = await renderPage(() => Motif(params(slug)));
     const h1 = root.querySelectorAll("h1");
     expect(h1).toHaveLength(1);
-    expect(h1[0]!.text).toContain(C.contact.locality);
+    expect(h1[0]!.text).toContain("Dudelange et Luxembourg-Gare");
     expect(jsonLdNodes(root).map((n) => n["@type"])).toEqual(["MedicalWebPage", "BreadcrumbList"]);
     expect(bookingAnchors(root, C.booking.url).length).toBeGreaterThanOrEqual(2);
     // Un lien d'appel dans l'en-tête de page, un autre dans l'encart de rendez-vous final.
@@ -133,7 +133,7 @@ describe("pages motifs ([slug])", () => {
 
   it("generateMetadata : titre absolu, canonical, image de partage redonnée (openGraph remplace celui du layout)", async () => {
     const m = await motifMetadata(params(published[0]!.slug));
-    expect(m.title).toEqual({ absolute: expect.stringContaining(C.contact.locality) });
+    expect(m.title).toEqual({ absolute: expect.stringContaining("Dudelange et Luxembourg-Gare") });
     expect(m.openGraph?.images).toBeTruthy();
     expect(m.twitter).toMatchObject({ card: "summary_large_image" });
   });
@@ -263,7 +263,7 @@ describe("mentions légales : contenu", () => {
   it("métadonnées : titre et description avec le praticien et la ville", async () => {
     expect(await mentionsMetadata(routeProps())).toMatchObject({
       title: "Mentions légales",
-      description: `Mentions légales du site de ${C.practitioner.name}, ${C.practitioner.title} à ${C.contact.locality}.`,
+      description: `Mentions légales du site de ${C.practitioner.name}, ${C.practitioner.title} à Dudelange et Luxembourg-Gare.`,
     });
   });
 
@@ -329,7 +329,7 @@ describe("confidentialité et accueil : métadonnées", () => {
   it("confidentialité : titre et description avec le praticien et la ville", async () => {
     expect(await confidentialiteMetadata(routeProps())).toMatchObject({
       title: "Confidentialité",
-      description: `Politique de confidentialité du site de ${C.practitioner.name}, ${C.practitioner.title} à ${C.contact.locality}.`,
+      description: `Politique de confidentialité du site de ${C.practitioner.name}, ${C.practitioner.title} à Dudelange et Luxembourg-Gare.`,
     });
   });
 
