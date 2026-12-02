@@ -314,6 +314,9 @@ describe("PracticalInfo : téléphones, tarif, horaires et structure des listes"
     expect(text).toContain(`Cabinet : ${C.contact.phoneDisplay}`);
     expect(text).toContain(`Mobile : ${mobile.display}`);
     expect(root.querySelector(`a[href="tel:${mobile.e164}"]`)?.text).toBe(mobile.display);
+    const without = render(<PracticalInfo content={{ ...ONE, contact: { ...C.contact, mobilePhone: null } }} />);
+    expect(visibleText(without)).not.toContain(COPY.infos.labels.phoneMobile);
+    expect(visibleText(without)).toContain(`Cabinet : ${C.contact.phoneDisplay}`);
   });
 
   it("tarif et horaires : ligne avec son libellé si renseignés, aucune ligne sinon", () => {
@@ -379,7 +382,7 @@ describe("PracticalInfo : essentiel visible, détails repliés", () => {
   });
 
   it("l'ancre #acces (liens des guides) vise la ligne Adresse, toujours visible", () => {
-    const root = render(<PracticalInfo content={C} />);
+    const root = render(<PracticalInfo content={ONE} />);
     expect(root.querySelectorAll("#acces")).toHaveLength(1);
     expect(root.querySelector("#acces")?.closest("details")).toBeNull();
     expect(root.querySelector("#acces")?.nextElementSibling?.querySelector("address")).not.toBeNull();
