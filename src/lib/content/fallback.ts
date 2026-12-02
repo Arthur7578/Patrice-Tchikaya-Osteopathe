@@ -38,10 +38,10 @@ export const FALLBACK_CONTENT: SiteContent = {
     train: "Gare CFL de Dudelange-Ville à 280 m, sur la même avenue (4 min à pied). Ligne CFL 60, via Bettembourg.",
   },
   booking: {
-    calLink: "patrice-tchikaya-pro",
-    calOrigin: "https://app.cal.com",
-    provider: "cal",
-    url: "https://cal.com/patrice-tchikaya-pro",
+    calLink: null,
+    calOrigin: null,
+    provider: "generic",
+    url: "https://www.doctena.lu/fr/booking-form/calendar/05c69bbb-4a62-480a-8dfd-dcc963c0b3f1",
   },
   consultation: {
     durationLabel: "45 minutes",
@@ -138,6 +138,7 @@ export const FALLBACK_CONTENT: SiteContent = {
     authorizationNumber: "2026.04-00259-RTAUTO",
     vatStatus: null,
   },
+  locale: "fr",
   motifs: [
     {
       description: "Entorses, tendinites, préparation physique, récupération et suivi des athlètes de tous niveaux.",

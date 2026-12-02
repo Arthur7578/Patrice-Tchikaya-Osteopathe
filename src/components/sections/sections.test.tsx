@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { COPY } from "@/content/ui-copy";
+import { COPY_FR as COPY } from "@/content/ui-copy";
 import { FALLBACK_CONTENT as C } from "@/lib/content/fallback";
 import { ACCESS_ROW_IDS, INFO_ROW_IDS } from "@/lib/content/rows";
 import type { SiteContent } from "@/lib/content/types";
@@ -198,6 +198,37 @@ describe("Reviews : avis et note Google", () => {
     expect(profile.querySelector('a[href="https://maps.google.com/?cid=1"]')).not.toBeNull();
     expect(profile.querySelector('a[href$="/review"]')).toBeNull();
     expect(render(<Reviews content={{ ...C, googleBusinessUrl: null }} />).querySelectorAll('a[target="_blank"]')).toHaveLength(0);
+  });
+});
+
+describe("PracticalInfo : bloc de réservation selon le prestataire", () => {
+  const doctena = { ...C, booking: { url: "https://www.doctena.lu/fr/rdv", provider: "generic", calLink: null, calOrigin: null } } as SiteContent;
+  const cal = {
+    ...C,
+    booking: { url: "https://cal.eu/exemple/consultation", provider: "cal", calLink: "exemple/consultation", calOrigin: "https://app.cal.eu" },
+  } as SiteContent;
+
+  it("Cal.com : agenda intégré et lien de secours dans un nouvel onglet", () => {
+    const root = render(<PracticalInfo content={cal} />);
+    const text = visibleText(root.querySelector("#rendez-vous")!);
+    expect(text).toContain(COPY.infos.bookingText);
+    expect(text).toContain(COPY.infos.bookingFallback);
+    expect(text).not.toContain(COPY.infos.bookingExternalText);
+  });
+
+  it("autre prestataire (Doctena) : un bouton de RDV et l'appel, jamais le message d'échec de l'agenda", () => {
+    const root = render(<PracticalInfo content={doctena} />);
+    const block = root.querySelector("#rendez-vous")!;
+    const text = visibleText(block);
+    expect(text).toContain(COPY.infos.bookingExternalText);
+    expect(text).not.toContain(COPY.bookingInline.failed);
+    expect(text).not.toContain(COPY.infos.bookingFallback);
+    const links = bookingAnchors(block, doctena.booking.url);
+    expect(links).toHaveLength(1);
+    expect(links[0]!.getAttribute("target")).toBeUndefined(); // même onglet : le retour arrière ramène au site
+    expect(links[0]!.text).toContain(COPY.cta.book);
+    expect(block.querySelectorAll(`a[href="tel:${C.contact.phoneE164}"]`)).toHaveLength(1);
+    expectSiteRules(root);
   });
 });
 
