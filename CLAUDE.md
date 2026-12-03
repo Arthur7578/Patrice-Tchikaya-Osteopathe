@@ -19,11 +19,14 @@ Toute décision non couverte par le plan va dans `docs/DECISIONS.md` (date, déc
 - `npm run dev` : serveur de dev (http://localhost:3000)
 - `npm run lint` · `npm run typecheck` · `npm test` · `npm run build` : **tous verts avant chaque commit**
 - `npm run notion:check` : diagnostic Notion (nécessite `NOTION_TOKEN` dans `.env.local`) ; signale aussi, en avertissement,
-  les écarts entre Notion et `fallback.ts` (à recopier à la main : le contenu de secours ne se met pas à jour tout seul)
+  les écarts entre Notion et `fallback.ts` (rattrapés chaque semaine par une PR, voir `fallback:sync`)
 - `npm run seo:smoke` : contrôles SEO sur un serveur lancé (`npm run build && npm start`), y compris chaque langue
   annoncée en hreflang (`<h1>` réellement traduit, sauf `TRANSLATION_MODE=identity`) ; signale aussi les textes
   d'attente « [À COMPLÉTER …] » visibles (avertissement). Avec `SMOKE_CHECK_BOOKING=1` (production seulement),
   vérifie que le lien de RDV répond chez le prestataire (404 ou 410 : échec ; autre réponse hors 2xx : avertissement)
+- `npm run fallback:sync` : réécrit `fallback.ts` (fichier **généré**, ne pas le modifier à la main) d'après Notion si aucune
+  ligne n'a été modifiée depuis 3 jours (`FALLBACK_SYNC_BUFFER_DAYS`) ; nécessite `NOTION_TOKEN` dans l'environnement.
+  `.github/workflows/fallback-sync.yml` le lance chaque lundi et ouvre une PR à relire (règle 2) s'il y a un écart, jamais deux ouvertes à la fois
 - `npm run test:coverage` : couverture v8 (rapport HTML dans `coverage/`, seuils dans `vitest.config.mts`)
 - `npm run test:e2e` : Playwright + axe sur le build (`TRANSLATION_MODE=identity npm run build` d'abord, pour publier
   les 5 langues sans appel API ; en cloud, `PLAYWRIGHT_CHROMIUM_PATH=/opt/pw-browsers/chromium-1194/chrome-linux*/chrome`).

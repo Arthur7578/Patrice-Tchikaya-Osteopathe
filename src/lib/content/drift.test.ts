@@ -28,7 +28,7 @@ describe("contentDrift", () => {
     live.consultation.price = null;
     const drift = contentDrift(FALLBACK_CONTENT, live);
     expect(drift).toContain(`faq.${FALLBACK_CONTENT.faq.length} : secours absent ≠ Notion {"question":"Nouvelle ?","answer":"Oui."}`);
-    expect(drift).toContain(`consultation.price : secours "90 €" ≠ Notion null`);
+    expect(drift).toContain(`consultation.price : secours ${JSON.stringify(FALLBACK_CONTENT.consultation.price)} ≠ Notion null`);
   });
 
   it("ignore l'identifiant de page Notion et les URL des photos", () => {

@@ -13,6 +13,7 @@
     "typecheck": "next typegen && tsc --noEmit",
     "test": "vitest run",
     "notion:check": "tsx --env-file=.env.local scripts/notion-check.ts",
+    "fallback:sync": "tsx scripts/fallback-sync.ts",
     "seo:smoke": "tsx scripts/seo-smoke.ts",
     "blob:check": "tsx scripts/blob-usage-check.ts",
     "test:coverage": "vitest run --coverage",
