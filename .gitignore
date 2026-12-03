@@ -47,3 +47,6 @@ next-env.d.ts
 /reports/
 /.stryker-tmp/
 /.stryker-bin/
+
+# Liste de travail de /publier-notion (npm run i18n:todo)
+i18n-todo.json

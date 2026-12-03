@@ -35,7 +35,7 @@ export function Hero({ content }: { content: SiteContent }) {
 
           <h1
             id="hero-title"
-            className="mt-4 text-4xl font-extrabold tracking-tight text-balance text-ink sm:text-5xl lg:text-6xl"
+            className="mt-4 text-4xl font-extrabold tracking-tight text-balance hyphens-auto wrap-break-word text-ink sm:text-5xl lg:text-6xl"
           >
             {seo.h1}
           </h1>

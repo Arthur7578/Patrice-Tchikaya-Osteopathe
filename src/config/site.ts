@@ -22,9 +22,6 @@ export const NOTION_DATABASES = {
   payment: "09ea52854d4b47e9a522189081127d56", // Page_Paiement (textes de /paiement)
 } as const;
 
-/** Étiquette du cache de données du contenu Notion : `/api/revalidate` la purge pour publier tout de suite. */
-export const SITE_CONTENT_TAG = "site-content";
-
 export type NotionDatabaseKey = keyof typeof NOTION_DATABASES;
 
 /**

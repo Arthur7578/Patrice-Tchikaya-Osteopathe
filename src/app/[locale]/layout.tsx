@@ -17,9 +17,6 @@ import { buildSiteGraph } from "@/lib/seo/json-ld";
 import { homeMeta } from "@/lib/seo/metadata";
 import "../globals.css";
 
-/** ISR : régénération au plus toutes les heures (+ /api/revalidate pour publier tout de suite). */
-export const revalidate = 3600;
-
 /**
  * Une page par langue publiée. Pas de `dynamicParams = false` ici : il s'appliquerait aussi aux pages motifs
  * (app/[locale]/[slug]) et une adresse inconnue tomberait sur la 404 globale. Une langue inconnue n'arrive jamais

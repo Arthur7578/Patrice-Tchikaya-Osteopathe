@@ -53,7 +53,7 @@ export default async function PaiementPage({ params }: PageProps<"/[locale]/paie
       <div className="mx-auto max-w-6xl px-4 py-16 sm:px-6 md:py-24 lg:px-8">
         <div className="max-w-3xl">
           {page.eyebrow && <Eyebrow>{t(page.eyebrow)}</Eyebrow>}
-          <h1 className="mt-3 text-4xl font-extrabold tracking-tight text-balance text-ink sm:text-5xl">
+          <h1 className="mt-3 text-4xl font-extrabold tracking-tight text-balance hyphens-auto wrap-break-word text-ink sm:text-5xl">
             {t(page.title)}
           </h1>
           <p className="mt-5 text-lg text-pretty text-slate-600">{t(payment.info)}</p>

@@ -8,8 +8,7 @@ export const alt = "Patrice Tchikaya, ostéopathe D.O. à Dudelange";
 export const size = { width: 1200, height: 630 };
 export const contentType = "image/png";
 
-/** Une image par langue publiée, générée au build (comme les pages), régénérée avec elles. */
-export const revalidate = 3600;
+/** Une image par langue publiée, générée au build (comme les pages). */
 export function generateStaticParams() {
   return ENABLED_LOCALES.map((locale) => ({ locale }));
 }

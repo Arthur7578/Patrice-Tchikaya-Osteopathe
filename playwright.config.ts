@@ -35,7 +35,6 @@ export default defineConfig({
     reuseExistingServer: !process.env.CI,
     timeout: 60_000,
     // Active l'outil d'upload (/admin/photos) pour le tester ; sans BLOB_READ_WRITE_TOKEN, aucun envoi réel.
-    // TRANSLATION_MODE=identity : langues publiées sans appel à l'API de traduction (le build doit l'avoir aussi).
-    env: { ADMIN_UPLOAD_SECRET: E2E_ADMIN_UPLOAD_SECRET, TRANSLATION_MODE: "identity" },
+    env: { ADMIN_UPLOAD_SECRET: E2E_ADMIN_UPLOAD_SECRET },
   },
 });

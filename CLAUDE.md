@@ -3,12 +3,13 @@
 # Site Patrice Tchikaya — Ostéopathe D.O. à Dudelange
 
 Landing page SEO local : Next.js 16 (App Router) + TypeScript + Tailwind CSS v4, contenu Notion (lecture seule),
-prise de RDV Cal.com (compte UE `cal.eu`) ou Doctena, déploiement Vercel. Site en 5 langues : français (source, sans
-préfixe), `/de`, `/en`, `/lb`, `/pt`, traduites automatiquement depuis le français (`src/lib/i18n`, API Claude,
-`ANTHROPIC_API_KEY` ; sans elle, français seul), effort bas, chaque texte traduit une seule fois (mémoire de traduction
-dans Vercel Blob, `src/lib/i18n/memory.ts`, partagée par la production et les previews). Slugs des pages détaillées traduits une fois puis figés dans
-Vercel Blob (`src/lib/i18n/slugs.ts` ; anciennes adresses redirigées) ; sans store Blob (dev, CI), slugs français.
-Voir `docs/DECISIONS.md` (21/10/2026).
+prise de RDV Cal.com (compte UE `cal.eu`) ou Doctena, déploiement Vercel. Site 100 % statique construit depuis le dépôt :
+instantané Notion commité (`src/content/notion/snapshot.ts`, fichier **généré**), pas d'appel à Notion ni d'API de
+traduction au build. Site en 5 langues : français (source, sans préfixe), `/de`, `/en`, `/lb`, `/pt`. Traductions
+commitées, indexées par le texte français (`src/content/i18n/<langue>.json` ; texte non traduit : affiché en français) ;
+slugs des pages détaillées figés dans `src/content/i18n/slugs.json` (anciennes adresses redirigées).
+Publier une modification Notion : commande `/publier-notion` dans une session Claude Code (`.claude/skills/publier-notion`,
+guide `docs/traduction.md`). Voir `docs/DECISIONS.md` (02/12 et 03/12/2026, issue #52).
 
 **Source de vérité : `docs/PLAN.md`.** Relire la section de la phase en cours avant d'écrire du code.
 Toute décision non couverte par le plan va dans `docs/DECISIONS.md` (date, décision, raison).
@@ -19,18 +20,18 @@ Toute décision non couverte par le plan va dans `docs/DECISIONS.md` (date, déc
 - `npm run dev` : serveur de dev (http://localhost:3000)
 - `npm run lint` · `npm run typecheck` · `npm test` · `npm run build` : **tous verts avant chaque commit**
 - `npm run notion:check` : diagnostic Notion (nécessite `NOTION_TOKEN` dans `.env.local`) ; signale aussi, en avertissement,
-  les écarts entre Notion et `fallback.ts` (rattrapés chaque semaine par une PR, voir `fallback:sync`)
+  les écarts entre Notion et l'instantané publié (modifications pas encore publiées par `/publier-notion`)
+- `npm run content:pull` : réécrit `src/content/notion/snapshot.ts` d'après Notion (nécessite `NOTION_TOKEN` ; en cloud,
+  injecté par le proxy : `NOTION_TOKEN=proxy`). `npm run i18n:todo` : textes et slugs à traduire (`i18n-todo.json`).
+  `npm run i18n:check [-- --strict] [-- --prune]` : traductions (balises, texte vide, règle 10) et slugs ; `--strict`
+  échoue s'il manque une traduction, `--prune` retire les traductions inutilisées. Lancé en CI (sans `--strict`)
 - `npm run seo:smoke` : contrôles SEO sur un serveur lancé (`npm run build && npm start`), y compris chaque langue
-  annoncée en hreflang (`<h1>` réellement traduit, sauf `TRANSLATION_MODE=identity`) ; signale aussi les textes
+  annoncée en hreflang (`<h1>` réellement traduit) ; signale aussi les textes
   d'attente « [À COMPLÉTER …] » visibles (avertissement). Avec `SMOKE_CHECK_BOOKING=1` (production seulement),
   vérifie que le lien de RDV répond chez le prestataire (404 ou 410 : échec ; autre réponse hors 2xx : avertissement)
-- `npm run fallback:sync` : réécrit `fallback.ts` (fichier **généré**, ne pas le modifier à la main) d'après Notion si aucune
-  ligne n'a été modifiée depuis 3 jours (`FALLBACK_SYNC_BUFFER_DAYS`) ; nécessite `NOTION_TOKEN` dans l'environnement.
-  `.github/workflows/fallback-sync.yml` le lance chaque lundi et ouvre une PR à relire (règle 2) s'il y a un écart, jamais deux ouvertes à la fois
 - `npm run test:coverage` : couverture v8 (rapport HTML dans `coverage/`, seuils dans `vitest.config.mts`)
-- `npm run test:e2e` : Playwright + axe sur le build (`TRANSLATION_MODE=identity npm run build` d'abord, pour publier
-  les 5 langues sans appel API ; en cloud, `PLAYWRIGHT_CHROMIUM_PATH=/opt/pw-browsers/chromium-1194/chrome-linux*/chrome`).
-  Parcourt chaque URL du sitemap ; `e2e/i18n.spec.ts` est ignoré si seules les pages françaises sont publiées.
+- `npm run test:e2e` : Playwright + axe sur le build (`npm run build` d'abord ; en cloud,
+  `PLAYWRIGHT_CHROMIUM_PATH=/opt/pw-browsers/chromium`). Parcourt chaque URL du sitemap, dans les 5 langues.
 - `npm run test:mutants` : casse volontairement ~50 règles critiques, au moins un test doit échouer à chaque fois
   (`scripts/mutation-check.ts` ; ajouter une entrée quand on ajoute une règle ; fichiers commités requis ; ~3 min)
 - `npm run test:mutation [-- <groupe>]` : Stryker (runner `command` + `vitest related`), groupes dans
@@ -42,16 +43,17 @@ Toute décision non couverte par le plan va dans `docs/DECISIONS.md` (date, déc
 - CI : `.github/workflows/ci.yml` (lint, typecheck, couverture, build, `seo:smoke`, e2e Chromium + WebKit, `test:mutants`) ;
   `smoke-production.yml` lance `seo:smoke` chaque matin sur la production (secret `NOTION_TOKEN` recommandé) ; en cas
   d'échec, issue assignée au propriétaire du dépôt (étiquette `production-smoke`), fermée au premier contrôle vert.
-  Lien de RDV ou coordonnées de `fallback.ts` différents de Notion : issue à part (étiquette `fallback-drift`), sans échec.
+  Notion modifié mais pas encore publié : issue à part (étiquette `notion-non-publie`), mise à jour chaque jour, sans
+  échec, fermée une fois la publication fusionnée. C'est le filet de sécurité si Patrice oublie de prévenir.
   `blob-usage.yml` (`npm run blob:check`, secret `VERCEL_TOKEN`) : opérations Blob avancées du dernier jour, issue
-  `blob-usage` au-delà de 30 (80 si déploiement ce jour-là).
+  `blob-usage` au-delà de 30 (80 si déploiement ce jour-là). Depuis le 03/12/2026, Blob ne sert plus qu'aux photos.
 
 ## Environnement cloud
 
-- Bloqués par la politique réseau : `api.notion.com`, `cal.eu`, `app.cal.eu`, `app.cal.com`, `ui.shadcn.com`.
-  Sans `NOTION_TOKEN`, le build utilise `src/lib/content/fallback.ts` : c'est normal. Tester Notion et Cal.com
-  sur la preview Vercel. `www.doctena.lu` est aussi bloqué. `api.anthropic.com` répond, mais aucune clé n'est fournie :
-  `TRANSLATION_MODE=identity` (textes français sous chaque langue) pour tester les routes en local.
+- Environnement `Patrice-Tchikaya-Osteopathe` : `api.notion.com` autorisé, jeton Notion en secret réseau (injecté par
+  le proxy, jamais dans une variable) : c'est lui que `/publier-notion` utilise. Ailleurs, `api.notion.com` est bloqué.
+- Bloqués par la politique réseau : `cal.eu`, `app.cal.eu`, `app.cal.com`, `ui.shadcn.com`, `www.doctena.lu`.
+  Tester Cal.com sur la preview Vercel. Le build ne lit que le dépôt : aucun accès réseau à Notion n'est nécessaire.
 - `*.vercel.app` et `osteopathe-tchikaya.lu` sont aussi bloqués (proxy, 403). Le connecteur Vercel
   (`web_fetch_vercel_url`) lit la production, mais pas les previews protégées par l'authentification Vercel.
 - Pas de CLI shadcn : écrire les composants à la main (PLAN §6.14 et §7.6).
@@ -63,7 +65,8 @@ Toute décision non couverte par le plan va dans `docs/DECISIONS.md` (date, déc
    `MobileActionBar`, `MobileMenu`, `Reveal`, `CookieConsent` (écart GTM du 27/09, `docs/DECISIONS.md`) et
    `LanguageSwitcher` (21/10). Un composant client reçoit des chaînes déjà traduites (jamais `getCopy`, ni fonctions).
    Liste vérifiée par `src/test/architecture.test.ts`.
-2. Aucun contenu éditorial en dur hors `fallback.ts` et `src/content/ui-copy*.ts` ; tout passe par
+2. Aucun contenu éditorial en dur hors de l'instantané Notion (`src/content/notion/snapshot.ts`, généré par
+   `content:pull`, ne jamais le modifier à la main) et de `src/content/ui-copy*.ts` ; tout passe par
    `getSiteContent(locale)` et `getCopy(locale)`. Modifier `ui-copy.ts` = mettre à jour `ui-copy.de/en/lb/pt.ts` dans le
    même commit (le typage et `ui-copy.test.ts` le vérifient). Liens internes via `localePath(locale, …)` ; vers une page
    détaillée, toujours `m.slug` du contenu de la langue (slug traduit), hreflang via `pagePaths(m)`.
@@ -80,7 +83,7 @@ Toute décision non couverte par le plan va dans `docs/DECISIONS.md` (date, déc
 10. Ne jamais écrire « médecin » ni « Dr » (ni « doctor », « Arzt », « Dokter »…) dans les textes du code : l'ostéopathie
     est une profession de santé distincte. Le contenu Notion peut citer un médecin comme autre professionnel
     (« consultez un médecin en cas d'urgence ») : la traduction le garde, mais n'en ajoute jamais et n'accole jamais de
-    titre au praticien (`src/lib/i18n/rules.ts`, vérifié avant mise en cache).
+    titre au praticien (`src/lib/i18n/rules.ts`, vérifié par `i18n:check` en CI).
 
 ## Pièges Next.js 16 (vérifiés sur 16.3.6)
 
