@@ -1,0 +1,21 @@
+# TEMPORAIRE (issue #52) : télécharge l'export de production et le commite sur cette branche. Branche jetable.
+name: Export i18n
+on:
+  push:
+    branches: [claude/i18n-data]
+permissions:
+  contents: write
+jobs:
+  fetch:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          mkdir -p export
+          for p in fr slugs de en lb pt; do
+            curl -fsS --retry 3 "https://osteopathe-tchikaya.lu/api/i18n-export/$p" -o "export/$p.json"
+            echo "$p: $(wc -c < export/$p.json) octets"
+          done
+          git config user.name "github-actions[bot]"
+          git config user.email "41898099+github-actions[bot]@users.noreply.github.com"
+          git add export && git commit -m "chore: export i18n de production" && git push
