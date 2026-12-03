@@ -1,4 +1,4 @@
-// FICHIER GÉNÉRÉ par `npm run fallback:sync` (workflow mensuel « Synchronisation du contenu de secours »). Ne pas
+// FICHIER GÉNÉRÉ par `npm run fallback:sync` (workflow « Synchronisation du contenu de secours »). Ne pas
 // modifier à la main : la prochaine synchronisation écraserait la modification. Pour changer un texte, le modifier
 // dans Notion ; ce fichier le reprend à la prochaine synchronisation, après relecture de la PR.
 //
