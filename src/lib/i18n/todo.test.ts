@@ -31,6 +31,12 @@ describe("translationTodo", () => {
     });
   });
 
+  it("texte traduit sauf dans une langue : signalé pour cette langue seulement", () => {
+    const translations = full(C);
+    delete translations.lb[C.seo.h1];
+    expect(translationTodo(C, translations)).toEqual([{ field: "seo.h1", fr: C.seo.h1, missing: ["lb"] }]);
+  });
+
   it("texte nouveau (champ absent avant) : pas de contexte", () => {
     const next = structuredClone(C) as SiteContent;
     next.faq.push({ question: "Nouvelle question ?", answer: "Oui." });
