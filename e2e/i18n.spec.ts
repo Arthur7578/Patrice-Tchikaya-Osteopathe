@@ -2,17 +2,12 @@ import { expect, test } from "@playwright/test";
 import { sitemapPaths } from "./helpers";
 
 /**
- * Langues du site (build avec TRANSLATION_MODE=identity : textes de Notion en français sous chaque langue, textes
- * d'interface traduits). Vérifie le routage par langue, les hreflang, le sélecteur et la redirection d'entrée.
+ * Langues du site (traductions commitées dans src/content/i18n). Vérifie le routage par langue, les hreflang, le
+ * sélecteur et la redirection d'entrée.
  */
 const CHROME_UA = "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/141.0.0.0 Safari/537.36";
 
 test.describe("langues", () => {
-  // Build sans TRANSLATION_MODE=identity (ni clé API) : français seul, rien à vérifier ici (voir CLAUDE.md).
-  test.beforeEach(async ({ request }) => {
-    test.skip(!(await sitemapPaths(request)).includes("/en"), "langues non publiées : build avec TRANSLATION_MODE=identity");
-  });
-
   test("chaque langue : <html lang>, hreflang vers toutes les versions + x-default, canonical propre", async ({ page }) => {
     for (const [path, lang] of [["/", "fr-LU"], ["/de", "de"], ["/en", "en"], ["/lb", "lb"], ["/pt", "pt-PT"]] as const) {
       await page.goto(path);

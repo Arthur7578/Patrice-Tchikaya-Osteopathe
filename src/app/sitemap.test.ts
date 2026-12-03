@@ -8,6 +8,9 @@ vi.mock("@/lib/content/get-site-content", () => ({ getSiteContent }));
 
 const { default: sitemap } = await import("./sitemap");
 
+/** Adresses françaises (les autres langues ont les mêmes entrées, préfixées). */
+const frenchUrls = (entries: Array<{ url: string }>) => entries.map((e) => e.url).filter((u) => !/^\/(de|en|lb|pt)(\/|$)/.test(u.slice(SITE_URL.length)));
+
 describe("sitemap.xml", () => {
   it("liste l'accueil, les pages légales et uniquement les motifs dont la page est publiée", async () => {
     const [published, ...others] = C.motifs;
@@ -17,7 +20,7 @@ describe("sitemap.xml", () => {
       motifs: [{ ...published!, page }, ...others.map((m) => ({ ...m, page: null }))],
     });
     const entries = await sitemap();
-    const urls = entries.map((e) => e.url);
+    const urls = frenchUrls(entries);
     expect(urls[0]).toMatch(/\/$/);
     expect(urls.filter((u) => u.endsWith(`/${published!.slug}`))).toHaveLength(1);
     for (const m of others) expect(urls.some((u) => u.endsWith(`/${m.slug}`))).toBe(false);
@@ -39,7 +42,7 @@ describe("sitemap.xml", () => {
       guides: [guide("osteopathe-sans-ordonnance-dudelange", true), guide("brouillon", false)],
     });
     const entries = await sitemap();
-    const urls = entries.map((e) => e.url);
+    const urls = frenchUrls(entries);
     expect(urls).toContain(`${SITE_URL}/osteopathe-sans-ordonnance-dudelange`);
     expect(urls).not.toContain(`${SITE_URL}/brouillon`);
     expect(entries.find((e) => e.url.endsWith("/osteopathe-sans-ordonnance-dudelange"))!.lastModified).toEqual(new Date(page.lastEdited));

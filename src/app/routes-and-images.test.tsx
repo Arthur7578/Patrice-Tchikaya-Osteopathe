@@ -47,7 +47,6 @@ describe("/llms.txt", () => {
     expect(res.status).toBe(200);
     expect(res.headers.get("content-type")).toBe("text/plain; charset=utf-8");
     expect(await res.text()).toBe(buildLlmsTxt(C));
-    expect(route.revalidate).toBe(3600);
   });
 });
 

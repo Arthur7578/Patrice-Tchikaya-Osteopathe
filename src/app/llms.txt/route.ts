@@ -2,8 +2,6 @@ import { ALLOW_INDEXING } from "@/config/site";
 import { getSiteContent } from "@/lib/content/get-site-content";
 import { buildLlmsTxt } from "@/lib/seo/llms-txt";
 
-export const revalidate = 3600;
-
 /** /llms.txt : résumé Markdown du site pour les assistants IA, généré depuis Notion. */
 export async function GET() {
   // Previews : même politique que robots.txt (rien n'est publié hors production).
