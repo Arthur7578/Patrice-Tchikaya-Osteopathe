@@ -40,6 +40,10 @@ describe("/llms.txt", () => {
     expect(getSiteContent).not.toHaveBeenCalled();
   });
 
+  it("fichier statique généré au build (sans quoi chaque visite exécuterait une fonction)", async () => {
+    expect((await loadRoute()).dynamic).toBe("force-static");
+  });
+
   it("en production : texte brut UTF-8 généré depuis le contenu", async () => {
     vi.stubEnv("VERCEL_ENV", "production");
     const route = await loadRoute();

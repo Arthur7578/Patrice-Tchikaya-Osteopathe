@@ -165,6 +165,7 @@ const MUTANTS: Mutant[] = [
   { name: "dépôt : nettoyage qui garde les traductions inutilisées", file: "src/lib/i18n/todo.ts", find: "      .filter(([fr]) => used.has(fr))\n", replace: "", tests: ["src/lib/i18n/todo.test.ts"] },
   { name: "dépôt : page publiée sans slug traduit non signalée", file: "src/lib/i18n/todo.ts", find: "return missing.length === 0 ? [] : [{ ...page, title: m.title, missing }];", replace: "return [];", tests: ["src/lib/i18n/todo.test.ts"] },
   { name: "dépôt : ajout dans Notion (absent de l'instantané) non signalé", file: "src/lib/content/drift.ts", find: "new Set([...Object.keys(snapshot), ...Object.keys(live)])", replace: "new Set(Object.keys(snapshot))", tests: ["src/lib/content/drift.test.ts"] },
+  { name: "dépôt : /llms.txt exécuté à chaque visite (plus statique)", file: "src/app/llms.txt/route.ts", find: 'export const dynamic = "force-static";', replace: "", tests: ["src/app/routes-and-images.test.tsx"] },
   { name: "dépôt : instantané dont l'ordre des clés dépend de Notion (diffs illisibles)", file: "src/lib/content/snapshot-file.ts", find: "      .sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0));", replace: "      ;", tests: ["src/lib/content/snapshot-file.test.ts"] },
 ];
 

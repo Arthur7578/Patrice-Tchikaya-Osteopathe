@@ -1,5 +1,5 @@
 /**
- * Règle 10 pour les textes du site écrits dans le code (ui-copy*.ts, fallback.ts) : aucune mention d'un médecin, dans
+ * Règle 10 pour les textes du site écrits dans le code (ui-copy*.ts, src/content/notion/snapshot.ts) : aucune mention d'un médecin, dans
  * aucune langue. Le portugais « médico » n'y est pas : c'est aussi l'adjectif « médical » (« acompanhamento médico »).
  */
 export const FORBIDDEN_TITLES = /médecin|\bDr\b|\bdoctors?\b|\bphysicians?\b|\bDokter\b|\bDoktor\b|\bArzt\b|\bdoutor\b/iu;

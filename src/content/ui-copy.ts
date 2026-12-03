@@ -106,7 +106,7 @@ export const COPY_FR = {
   /**
    * Page /paiement : seuls les métadonnées par défaut et le libellé lu par les lecteurs d'écran sont ici. Tous les
    * textes visibles de la page (titres, étapes, libellés, aide…) viennent de la base Notion Page_Paiement
-   * (secours : fallback.ts).
+   * (instantané : src/content/notion/snapshot.ts).
    */
   payment: {
     metaTitle: "Régler votre séance avec Wero",

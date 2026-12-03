@@ -2,6 +2,9 @@ import { ALLOW_INDEXING } from "@/config/site";
 import { getSiteContent } from "@/lib/content/get-site-content";
 import { buildLlmsTxt } from "@/lib/seo/llms-txt";
 
+/** Fichier statique, généré au build depuis l'instantané (un Route Handler GET est dynamique par défaut). */
+export const dynamic = "force-static";
+
 /** /llms.txt : résumé Markdown du site pour les assistants IA, généré depuis Notion. */
 export async function GET() {
   // Previews : même politique que robots.txt (rien n'est publié hors production).
