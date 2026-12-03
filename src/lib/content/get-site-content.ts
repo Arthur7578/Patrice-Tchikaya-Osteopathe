@@ -38,7 +38,7 @@ const readNotionContent = unstable_cache(
  * - Erreur API Notion : on LÈVE l'erreur. En ISR, Next conserve la dernière page valide ;
  *   au build, l'échec est visible. Jamais de retour silencieux au snapshot en prod.
  */
-const getFrenchContent = cache(async (): Promise<SiteContent> => {
+export const getFrenchContent = cache(async (): Promise<SiteContent> => {
   const token = process.env.NOTION_TOKEN;
   if (!token) {
     if (process.env.VERCEL_ENV === "production") {
