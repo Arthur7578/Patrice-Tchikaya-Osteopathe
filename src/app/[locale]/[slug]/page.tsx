@@ -127,7 +127,7 @@ export default async function MotifPage({ params }: PageProps<"/[locale]/[slug]"
           <span className="grid size-12 place-items-center rounded-xl bg-sage-100 text-sage-700">
             <Icon aria-hidden="true" className="size-6" />
           </span>
-          <h1 className="mt-5 text-4xl font-extrabold tracking-tight text-balance text-ink sm:text-5xl">
+          <h1 className="mt-5 text-4xl font-extrabold tracking-tight text-balance hyphens-auto wrap-break-word text-ink sm:text-5xl">
             {kind === "motif" ? copy.motifPage.h1(motif.title, placeNames(content)) : motif.title}
           </h1>
           <p className="mt-5 text-lg text-pretty text-slate-600">{motif.description}</p>

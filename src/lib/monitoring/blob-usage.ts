@@ -116,8 +116,8 @@ export function verdictLine(v: DayVerdict): string {
 }
 
 export const DIAGNOSTIC_HINTS = [
-  "Pistes : lectures `list()` de `src/lib/i18n/memory.ts` et `src/lib/i18n/slugs.ts` ;",
-  "cache de données non persistant entre déploiements ; route `/api/revalidate` (docs/DECISIONS.md, 02/11/2026).",
+  "Pistes : depuis le 03/12/2026, Blob ne sert plus qu'aux photos (`/api/admin/upload`) ; chercher un envoi de photos",
+  "en boucle ou un appel `list()` réintroduit (docs/DECISIONS.md, 02/11 et 03/12/2026).",
 ].join(" ");
 
 export function renderReport(verdicts: DayVerdict[], monthTotal: number): string {

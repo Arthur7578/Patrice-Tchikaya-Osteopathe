@@ -1,8 +1,8 @@
 /**
  * Langues du site. Le français est la langue source (Notion, ui-copy.ts) et sert à la racine (« / ») ;
- * les autres langues ont un préfixe (« /de », « /en », « /lb », « /pt ») et sont traduites automatiquement
- * (contenu Notion : src/lib/i18n/translate.ts ; textes d'interface : src/content/ui-copy.*.ts).
- * Ajouter une langue : l'ajouter ici + un fichier ui-copy.<code>.ts (le typage signale ce qui manque).
+ * les autres langues ont un préfixe (« /de », « /en », « /lb », « /pt »). Traductions commitées dans le dépôt
+ * (contenu Notion : src/content/i18n/<code>.json, via /publier-notion ; textes d'interface : src/content/ui-copy.*.ts).
+ * Ajouter une langue : l'ajouter ici + un fichier ui-copy.<code>.ts et src/content/i18n/<code>.json.
  */
 export const LOCALES = ["fr", "de", "en", "lb", "pt"] as const;
 export type Locale = (typeof LOCALES)[number];
@@ -19,7 +19,7 @@ type LocaleMeta = {
   intl: string;
   /** Nom de la langue dans la langue elle-même (sélecteur de langue). */
   label: string;
-  /** Nom anglais de la langue, pour les consignes du traducteur. */
+  /** Nom anglais de la langue (consignes de traduction). */
   englishName: string;
   /**
    * Langue de la page de réservation chez le prestataire (segment de l'URL Doctena « /fr/… », « /en/… »).
@@ -41,19 +41,8 @@ export const LOCALE_META: Record<Locale, LocaleMeta> = {
 
 export const isLocale = (value: string): value is Locale => (LOCALES as readonly string[]).includes(value);
 
-/**
- * Traduction disponible : clé API Claude présente, ou mode « identity » (CI et tests : textes français
- * sous les adresses traduites, pour vérifier les routes sans appeler l'API ; jamais en production).
- * Sans traduction, seules les pages françaises existent : ni /en, ni hreflang, ni sélecteur de langue.
- */
-export function translationMode(env: NodeJS.ProcessEnv = process.env): "claude" | "identity" | null {
-  if (env.ANTHROPIC_API_KEY) return "claude";
-  if (env.TRANSLATION_MODE === "identity" && env.VERCEL_ENV !== "production") return "identity";
-  return null;
-}
-
-/** Langues publiées : le français toujours, les autres seulement si la traduction est disponible. */
-export const ENABLED_LOCALES: readonly Locale[] = translationMode() ? LOCALES : [DEFAULT_LOCALE];
+/** Langues publiées : toutes (les traductions sont dans le dépôt ; un texte non traduit s'affiche en français). */
+export const ENABLED_LOCALES: readonly Locale[] = LOCALES;
 
 /**
  * Chemin public d'une page dans une langue : `localePath("en", "/paiement")` → « /en/paiement »,

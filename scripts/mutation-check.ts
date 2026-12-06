@@ -21,7 +21,6 @@ type Mutant = { name: string; file: string; find: string; replace: string; tests
 
 const JSONLD = "src/lib/seo/json-ld.test.ts";
 const UPLOAD = "src/app/api/admin/upload/route.test.ts";
-const REVALIDATE = "src/app/api/revalidate/route.test.ts";
 const PAGES = "src/app/[locale]/pages.test.tsx";
 const PAIEMENT = "src/app/[locale]/paiement/page.test.tsx";
 const BOOKING = "src/components/booking/booking-link.test.tsx";
@@ -31,9 +30,8 @@ const SECTIONS = "src/components/sections/sections.test.tsx";
 const LAYOUT = "src/components/layout/layout-components.test.tsx";
 const LAYOUT_ROOT = "src/app/[locale]/layout.test.tsx";
 const COOKIES = "src/components/analytics/cookie-consent.test.tsx";
-const SYNC = "src/lib/content/fallback-sync.test.ts";
 const ROUTING = "src/lib/i18n/routing.test.ts";
-const TRANSLATE = "src/lib/i18n/translate.test.ts";
+const TRANSLATE = "src/lib/i18n/validate.test.ts";
 const LOCALIZE = "src/lib/i18n/localize-content.test.ts";
 const I18N = "src/config/i18n.test.ts";
 const LOCALIZED = "src/components/localized.test.tsx";
@@ -54,21 +52,15 @@ const MUTANTS: Mutant[] = [
   { name: "sitemap : motifs non publiés listés", file: "src/lib/content/published.ts", find: ".filter((entry) => entry.page)", replace: "", tests: ["src/app/sitemap.test.ts"] },
   { name: "layout : canonical défini dans le layout racine (règle 9)", file: "src/app/[locale]/layout.tsx", find: "    metadataBase: new URL(SITE_URL),", replace: '    metadataBase: new URL(SITE_URL),\n    alternates: { canonical: "/" },', tests: [PAGES] },
   // --- Routes à secret ---
-  { name: "revalidate : garde « secret non configuré » retirée", file: "src/app/api/revalidate/route.ts", find: "!process.env.REVALIDATE_SECRET || ", replace: "", tests: [REVALIDATE] },
-  { name: "revalidate : comparaison du secret retirée", file: "src/app/api/revalidate/route.ts", find: "secret !== process.env.REVALIDATE_SECRET", replace: "false", tests: [REVALIDATE] },
   { name: "upload : clé non vérifiée", file: "src/app/api/admin/upload/route.ts", find: "key !== process.env.ADMIN_UPLOAD_SECRET", replace: "false", tests: [UPLOAD] },
   { name: "upload : garde « secret non configuré » retirée", file: "src/app/api/admin/upload/route.ts", find: "!process.env.ADMIN_UPLOAD_SECRET || ", replace: "", tests: [UPLOAD] },
   { name: "upload : type de fichier non contrôlé", file: "src/app/api/admin/upload/route.ts", find: "!ALLOWED_TYPES.has(file.type)", replace: "false", tests: [UPLOAD] },
   { name: "upload : taille non contrôlée", file: "src/app/api/admin/upload/route.ts", find: "file.size > MAX_BYTES", replace: "false", tests: [UPLOAD] },
   { name: "upload : fichier public sans suffixe aléatoire", file: "src/app/api/admin/upload/route.ts", find: "addRandomSuffix: true", replace: "addRandomSuffix: false", tests: [UPLOAD] },
   // --- Contenu Notion / repli ---
-  { name: "drift : coordonnées non critiques", file: "src/lib/content/drift.ts", find: "booking|contact", replace: "booking", tests: ["src/lib/content/drift.test.ts"] },
-  { name: "drift : tout écart devient critique", file: "src/lib/content/drift.ts", find: 'CRITICAL.test(line.split(" : ")[0]!)', replace: "true", tests: ["src/lib/content/drift.test.ts"] },
-  { name: "getSiteContent : repli servi en production", file: "src/lib/content/get-site-content.ts", find: 'process.env.VERCEL_ENV === "production"', replace: "false", tests: ["src/lib/content/get-site-content.test.ts"] },
   { name: "getGoogleRating : appel sans clé", file: "src/lib/google/get-google-rating.ts", find: "if (!apiKey || placeIds.length === 0) return null;", replace: "", tests: ["src/lib/google/get-google-rating.test.ts"] },
   { name: "combineRatings : moyenne simple au lieu de pondérée", file: "src/lib/google/get-google-rating.ts", find: "sum + r.value * r.count!, 0) / count", replace: "sum + r.value, 0) / rated.length", tests: ["src/lib/google/get-google-rating.test.ts"] },
   { name: "combineRatings : total d'avis inventé quand un nombre manque", file: "src/lib/google/get-google-rating.ts", find: "if (rated.some((r) => r.count === null)) {", replace: "if (false) {", tests: ["src/lib/google/get-google-rating.test.ts"] },
-  { name: "fallback-sync : URL de la photo d'un cabinet recopiée dans le dépôt", file: "src/lib/content/fallback-sync.ts", find: "image: { ...location.image, src: null }", replace: "image: location.image", tests: ["src/lib/content/fallback-sync.test.ts"] },
   { name: "langues : nom du cabinet resté en français", file: "src/lib/i18n/localize-content.ts", find: "name: copy.locationName(placeName(l))", replace: "name: l.name", tests: [LOCALIZE] },
   { name: "Plus Code : 11e chiffre ignoré", file: "src/lib/content/parse.ts", find: "if (digits.length === 11) {", replace: "if (false) {", tests: ["src/lib/content/parse.test.ts"] },
   { name: "Plus Code : bornes de latitude non vérifiées", file: "src/lib/content/parse.ts", find: "PLUS_CODE_ALPHABET.indexOf(digits[0]!) > 8 || ", replace: "", tests: ["src/lib/content/parse.test.ts"] },
@@ -93,13 +85,7 @@ const MUTANTS: Mutant[] = [
   { name: "sitemap : /articles daté de la plus ancienne page", file: "src/app/sitemap.ts", find: "Math.max(...edited", replace: "Math.min(...edited", tests: ["src/app/sitemap.test.ts"] },
   { name: "pied de page : lien /articles affiché sans page publiée", file: "src/components/layout/site-footer.tsx", find: "publishedPages(content).length > 0", replace: "true", tests: [LAYOUT] },
   // --- Synchronisation du contenu de secours (tampon, périmètre) ---
-  { name: "fallback-sync : une ligne modifiée il y a exactement N jours compte comme récente", file: "src/lib/content/fallback-sync.ts", find: "!(new Date(row.lastEdited).getTime() <= limit)", replace: "!(new Date(row.lastEdited).getTime() < limit)", tests: [SYNC] },
-  { name: "fallback-sync : une date illisible compte comme ancienne", file: "src/lib/content/fallback-sync.ts", find: "!(new Date(row.lastEdited).getTime() <= limit)", replace: "new Date(row.lastEdited).getTime() > limit", tests: [SYNC] },
-  { name: "fallback-sync : URL des photos gardées dans le secours", file: "src/lib/content/fallback-sync.ts", find: "{ ...image, src: null }", replace: "{ ...image }", tests: [SYNC] },
-  { name: "fallback-sync : pages d'information gardées dans le secours", file: "src/lib/content/fallback-sync.ts", find: "    guides: [],\n", replace: "", tests: [SYNC] },
   // --- Cache du contenu Notion ---
-  { name: "getSiteContent : cache sans étiquette (revalidate ne purge plus)", file: "src/lib/content/get-site-content.ts", find: "{ revalidate: 60, tags: [SITE_CONTENT_TAG] }", replace: "{ revalidate: 60 }", tests: ["src/lib/content/get-site-content.test.ts"] },
-  { name: "/api/revalidate : cache du contenu non purgé", file: "src/app/api/revalidate/route.ts", find: "revalidateTag(SITE_CONTENT_TAG, { expire: 0 });", replace: "", tests: [REVALIDATE] },
   // --- Page /paiement ---
   { name: "paiement : encart affiché même vide", file: "src/app/[locale]/paiement/page.tsx", find: "{page.caution && (", replace: "{true && (", tests: [PAIEMENT] },
   { name: "paiement : étapes affichées même sans ligne Notion", file: "src/app/[locale]/paiement/page.tsx", find: "{page.steps && (", replace: "{true && (", tests: [PAIEMENT] },
@@ -159,57 +145,45 @@ const MUTANTS: Mutant[] = [
   { name: "langues : /fr/… servi au lieu d'être redirigé (deux URL par page)", file: "src/lib/i18n/routing.ts", find: 'return { type: "redirect", location: `${rest}${search}`, status: 308 };', replace: 'return { type: "next" };', tests: [ROUTING] },
   { name: "langues : langue non publiée servie (français sous /en)", file: "src/lib/i18n/routing.ts", find: "if (!enabled.includes(locale)) return", replace: "if (false) return", tests: [ROUTING] },
   { name: "langues : cookie d'une langue non publiée suivi", file: "src/lib/i18n/routing.ts", find: "isLocale(req.cookie) && enabled.includes(req.cookie)", replace: "isLocale(req.cookie)", tests: [ROUTING] },
-  { name: "langues : mode identity permis en production (faux anglais publié)", file: "src/config/i18n.ts", find: ' && env.VERCEL_ENV !== "production"', replace: "", tests: [I18N] },
   { name: "langues : hreflang sans x-default", file: "src/config/i18n.ts", find: 'languages["x-default"] = localePath(DEFAULT_LOCALE, pathIn(path, DEFAULT_LOCALE));', replace: "", tests: [I18N] },
-  { name: "langues : traduction qui présente l'ostéopathe comme médecin acceptée (règle 10)", file: "src/lib/i18n/translate.ts", find: "if (added.length > 0) {", replace: "if (false) {", tests: [TRANSLATE] },
-  { name: "langues : refus non expliqué au modèle lors du nouvel essai", file: "src/lib/i18n/translate.ts", find: "${JSON.stringify(sub, null, 2)}${feedback}`", replace: "${JSON.stringify(sub, null, 2)}`", tests: [TRANSLATE] },
-  { name: "langues : texte refusé 3 fois publié tel que traduit (au lieu du français)", file: "src/lib/i18n/translate.ts", find: "for (const k of pending) if (!rejected.has(k)) accepted[k]", replace: "for (const k of pending) accepted[k]", tests: [TRANSLATE] },
-  { name: "langues : nouvel essai qui refacture tout le lot (textes acceptés redemandés)", file: "src/lib/i18n/translate.ts", find: "pending = pending.filter((k) => rejected.has(k));", replace: "pending = problems.length > 0 ? pending : [];", tests: [TRANSLATE] },
-  { name: "langues : effort élevé (réflexion facturée, coût multiplié)", file: "src/lib/i18n/translate.ts", find: 'effort: "low"', replace: 'effort: "high"', tests: [TRANSLATE] },
-  { name: "langues : mémoire de traduction ignorée (tout retraduit à chaque build)", file: "src/lib/i18n/localize.ts", find: "if (found === undefined) missing[key] = text;\n    else hits[key] = found;", replace: "missing[key] = text;", tests: ["src/lib/i18n/localize-memory.test.ts"] },
-  { name: "langues : traductions non enregistrées dans la mémoire", file: "src/lib/i18n/localize.ts", find: "  await mem.store.save(entries);\n  for", replace: "  for", tests: ["src/lib/i18n/localize-memory.test.ts"] },
-  { name: "langues : API appelée sur une lecture périmée de la mémoire (pas de relecture sans cache)", file: "src/lib/i18n/localize.ts", find: "if (Object.keys(missing).length > 0) ({ hits, missing } = split(batch, locale, [...(await mem.store.load())]));", replace: "", tests: ["src/lib/i18n/localize-memory.test.ts"] },
-  { name: "langues : traductions des caches jamais recopiées dans la mémoire (production retraduit tout)", file: "src/lib/i18n/localize.ts", find: "await backfillMemory(batch, locale, result);", replace: "", tests: ["src/lib/i18n/localize-memory.test.ts"] },
-  { name: "langues : texte laissé en français recopié comme traduction", file: "src/lib/i18n/localize.ts", find: "text !== batch[key] ?", replace: "true ?", tests: ["src/lib/i18n/localize-memory.test.ts"] },
-  { name: "langues : mémoire relue toutes les 5 min (quota Blob Hobby dépassé)", file: "src/lib/i18n/localize.ts", find: "{ revalidate: false, tags: [TRANSLATION_MEMORY_TAG] }", replace: "{ revalidate: 300, tags: [TRANSLATION_MEMORY_TAG] }", tests: ["src/lib/i18n/localize-memory.test.ts"] },
-  { name: "langues : recopie dans la mémoire à l'exécution (liste Blob à chaque instance)", file: "src/lib/i18n/localize.ts", find: "  if (!isBuild()) return;", replace: "", tests: ["src/lib/i18n/localize-memory.test.ts"] },
-  { name: "langues : recopie sur lecture en cache périmée (réécrit ce qui est déjà en mémoire)", file: "src/lib/i18n/localize.ts", find: "if (candidates.some(([hash]) => !inMemory.has(hash))) for", replace: "if (false) for", tests: ["src/lib/i18n/localize-memory.test.ts"] },
-  { name: "Blob : appels simultanés jamais regroupés (une liste par page au build)", file: "src/lib/i18n/in-flight.ts", find: "    if (!promise) {", replace: "    if (true) {", tests: ["src/lib/i18n/in-flight.test.ts"] },
-  { name: "Blob : mémoire relue sans regroupement (une liste par lecture simultanée)", file: "src/lib/i18n/memory.ts", find: "    load: shareInFlight(async () => {", replace: "    load: (async () => {", tests: ["src/lib/i18n/memory.test.ts"] },
-  { name: "Blob : mémoire relue par chaque lot du build", file: "src/lib/i18n/localize.ts", find: "        { keep: isBuild },", replace: "        {},", tests: ["src/lib/i18n/localize-memory.test.ts"] },
-  { name: "Blob : table des slugs recalculée par chaque page rendue en même temps", file: "src/lib/content/get-site-content.ts", find: "  { key: (pages) => JSON.stringify(pages), keep: isBuild },", replace: "  { key: () => String(Math.random()), keep: isBuild },", tests: ["src/lib/content/get-site-content.test.ts"] },
-  { name: "slugs : table relue toutes les 5 min (quota Blob Hobby dépassé)", file: "src/lib/content/get-site-content.ts", find: "{ revalidate: false, tags: [TRANSLATED_SLUGS_TAG] }", replace: "{ revalidate: 300, tags: [TRANSLATED_SLUGS_TAG] }", tests: ["src/lib/content/get-site-content.test.ts"] },
-  { name: "langues : fichiers de mémoire écrasables (perte entre processus)", file: "src/lib/i18n/memory.ts", find: "addRandomSuffix: false", replace: "addRandomSuffix: true", tests: ["src/lib/i18n/memory.test.ts"] },
-  { name: "slugs : slug non traduit figé en français", file: "src/lib/i18n/slugs.ts", find: "if (translatedSlug === undefined) continue;", replace: "", tests: ["src/lib/i18n/slugs.test.ts"] },
-  { name: "langues : « Dr Tchikaya » accepté dans une traduction (règle 10)", file: "src/lib/i18n/translate.ts", find: "if (hasTitleBeforeName(value, names) && !hasTitleBeforeName(text, names))", replace: "if (false)", tests: [TRANSLATE] },
+  { name: "langues : traduction qui présente l'ostéopathe comme médecin acceptée (règle 10)", file: "src/lib/i18n/validate.ts", find: "if (added.length > 0) {", replace: "if (false) {", tests: [TRANSLATE] },
+  { name: "langues : « Dr Tchikaya » accepté dans une traduction (règle 10)", file: "src/lib/i18n/validate.ts", find: "if (hasTitleBeforeName(value, names) && !hasTitleBeforeName(text, names))", replace: "if (false)", tests: [TRANSLATE] },
   { name: "langues : adjectif « médico » compté comme un médecin (traduction bloquée)", file: "src/lib/i18n/rules.ts", find: "|(?<=(?<!\\\\p{L})(?:${PT_DETERMINERS})\\\\s+)médic[oa]s?", replace: "|médic[oa]s?", tests: ["src/lib/i18n/rules.test.ts"] },
-  { name: "langues : traduction acceptée avec des balises perdues", file: "src/lib/i18n/translate.ts", find: "if (tagsOf(value).join() !== tagsOf(text).join())", replace: "if (false)", tests: [TRANSLATE] },
-  { name: "langues : refus de traduction ignoré", file: "src/lib/i18n/translate.ts", find: 'if (message.stop_reason === "refusal") throw', replace: 'if (false) throw', tests: [TRANSLATE] },
+  { name: "langues : traduction acceptée avec des balises perdues", file: "src/lib/i18n/validate.ts", find: "if (tagsOf(value).join() !== tagsOf(text).join())", replace: "if (false)", tests: [TRANSLATE] },
   { name: "langues : avis traduit sans la mention « traduit »", file: "src/lib/i18n/localize-content.ts", find: "{ ...r, text, translated: true as const }", replace: "{ ...r, text }", tests: [LOCALIZE] },
   { name: "langues : mention « traduit » absente de l'avis affiché", file: "src/components/sections/reviews.tsx", find: "{review.translated && <> · {copy.reviews.translated}</>}", replace: "", tests: [LOCALIZED] },
   { name: "langues : lien Doctena laissé dans la langue de Notion", file: "src/lib/i18n/localize-content.ts", find: "  parts[1] = lang;", replace: "", tests: [LOCALIZE] },
   { name: "langues : luxembourgeois envoyé vers une page Doctena inexistante", file: "src/config/i18n.ts", find: 'englishName: "Luxembourgish", bookingLang: "fr"', replace: 'englishName: "Luxembourgish", bookingLang: "lb"', tests: [LOCALIZE] },
   { name: "langues : liens internes du corps des pages restés en français", file: "src/lib/i18n/localize-content.ts", find: 'href: localePath(locale, t.href)', replace: "href: t.href", tests: [LOCALIZE] },
-  { name: "langues : langue non publiée servie avec le texte français", file: "src/lib/content/get-site-content.ts", find: "if (locale !== DEFAULT_LOCALE && !ENABLED_LOCALES.includes(locale)) {", replace: "if (false) {", tests: ["src/lib/content/get-site-content.test.ts"] },
   { name: "langues : lien des mentions légales resté en français", file: "src/components/layout/site-footer.tsx", find: '<Link href={localePath(locale, "/mentions-legales")}', replace: '<Link href="/mentions-legales"', tests: [LOCALIZED] },
   { name: "langues : pages juridiques sans la mention « la version française fait foi »", file: "src/app/[locale]/mentions-legales/page.tsx", find: "{t.translationNote && <p", replace: "{false && <p", tests: [PAGES] },
   { name: "langues : <html lang> figé en français", file: "src/app/[locale]/layout.tsx", find: "<html lang={LOCALE_META[c.locale].htmlLang}", replace: '<html lang="fr-LU"', tests: [LAYOUT_ROOT] },
   { name: "langues : slug « en » accepté (masqué par la langue)", file: "src/config/site.ts", find: "  ...LOCALES, // préfixes de langue", replace: "  // préfixes de langue", tests: ["src/config/site.test.ts"] },
   // --- Slugs traduits figés (Vercel Blob) ---
   { name: "slugs : le plus récent de deux enregistrements retenu (adresse instable)", file: "src/lib/i18n/slugs.ts", find: "a.createdAt - b.createdAt", replace: "b.createdAt - a.createdAt", tests: ["src/lib/i18n/slugs.test.ts"] },
-  { name: "slugs : deux pages avec le même slug traduit", file: "src/lib/i18n/slugs.ts", find: "        taken.add(slug);\n", replace: "", tests: ["src/lib/i18n/slugs.test.ts"] },
-  { name: "slugs : création sans relecture préalable sans cache (doublons possibles)", file: "src/lib/i18n/slugs.ts", find: "    records = await store.list({ fresh: true });\n    const todo", replace: "    const todo", tests: ["src/lib/i18n/slugs.test.ts"] },
   { name: "slugs : ancienne adresse en 404 au lieu d'une redirection", file: "src/app/[locale]/[slug]/page.tsx", find: "if (moved) permanentRedirect(moved);", replace: "", tests: [PAGES] },
   { name: "slugs : liens du corps des pages vers l'ancien slug", file: "src/lib/i18n/localize-content.ts", find: "const to = target.get(path!);", replace: "const to = undefined as string | undefined;", tests: [LOCALIZE] },
   { name: "LanguageSwitcher : clic extérieur sans effet", file: "src/components/layout/language-switcher.tsx", find: "details.open && !details.contains(e.target as Node)", replace: "false", tests: ["src/components/layout/language-switcher.test.tsx"] },
   { name: "LanguageSwitcher : Échap sans effet", file: "src/components/layout/language-switcher.tsx", find: 'e.key !== "Escape" || ', replace: "true || ", tests: ["src/components/layout/language-switcher.test.tsx"] },
   { name: "LanguageSwitcher : toutes les langues cochées", file: "src/components/layout/language-switcher.tsx", find: "{option.locale === current && <Check", replace: "{true && <Check", tests: ["src/components/layout/language-switcher.test.tsx"] },
   { name: "slugs : sélecteur de langue vers le slug de la langue courante", file: "src/components/layout/language-switcher.tsx", find: "(page?.[locale] ? `/${page[locale]}` : path)", replace: "path", tests: ["src/components/layout/language-switcher.test.tsx"] },
-  { name: "slugs : écriture en échec ignorée (slug non enregistré)", file: "src/lib/i18n/slug-store.ts", find: "if (!(await listAll()).some((r) => slugPath(r) === pathname)) throw error;", replace: "", tests: ["src/lib/i18n/slug-store.test.ts"] },
-  { name: "slugs : jamais appliqués même avec un stockage", file: "src/lib/content/get-site-content.ts", find: "if (!blobSlugStore() || ENABLED_LOCALES.length < 2) return null;", replace: "return null;", tests: ["src/lib/content/get-site-content.test.ts"] },
   // --- Suivi Vercel Blob (workflow blob-usage.yml) ---
   { name: "blob : seuil sans déploiement ignoré", file: "src/lib/monitoring/blob-usage.ts", find: "deployments > 0 ? DAILY_LIMIT.withDeployment : DAILY_LIMIT.withoutDeployment", replace: "DAILY_LIMIT.withDeployment", tests: ["src/lib/monitoring/blob-usage.test.ts"] },
   { name: "blob : autres services comptés", file: "src/lib/monitoring/blob-usage.ts", find: "const advanced = row.ServiceName === BLOB_ADVANCED_SERVICE;", replace: "const advanced = true;", tests: ["src/lib/monitoring/blob-usage.test.ts"] },
+  // Contenu et traductions dans le dépôt (issue #52).
+  { name: "dépôt : texte non traduit affiché vide (au lieu du français)", file: "src/lib/i18n/localize.ts", find: "if (translated !== undefined) (groups[group] ??= {})[key] = translated;", replace: '(groups[group] ??= {})[key] = translated ?? "";', tests: ["src/lib/i18n/localize.test.ts"] },
+  { name: "dépôt : traductions jamais appliquées (français sous chaque langue)", file: "src/lib/content/get-site-content.ts", find: "return applySlugs(localizeContent(content, locale as TranslatedLocale), slugMap, locale);", replace: "return applySlugs(content, slugMap, locale);", tests: ["src/lib/content/get-site-content.test.ts"] },
+  { name: "dépôt : page Doctena française non forcée sous /fr", file: "src/lib/content/get-site-content.ts", find: "const booking = localizeBooking(content.booking, DEFAULT_LOCALE);", replace: "const booking = content.booking;", tests: ["src/lib/content/get-site-content.test.ts"] },
+  { name: "dépôt : slug d'une page nouvelle vide (au lieu du slug français)", file: "src/lib/i18n/slugs.ts", find: "(currentSlug(records, page, l)?.slug ?? page.frSlug)", replace: '(currentSlug(records, page, l)?.slug ?? "")', tests: ["src/lib/i18n/slugs.test.ts"] },
+  { name: "dépôt : deux pages avec le même slug traduit acceptées", file: "src/lib/i18n/slugs.ts", find: "if (previous && previous !== r.pageKey)", replace: "if (false)", tests: ["src/lib/i18n/slugs.test.ts"] },
+  { name: "dépôt : slug traduit égal à une route du site accepté", file: "src/lib/i18n/slugs.ts", find: "if (reserved.has(r.slug))", replace: "if (false)", tests: ["src/lib/i18n/slugs.test.ts"] },
+  { name: "dépôt : texte manquant dans une seule langue non signalé", file: "src/lib/i18n/todo.ts", find: "if (missing.length === 0) continue;", replace: "if (missing.length < 4) continue;", tests: ["src/lib/i18n/todo.test.ts"] },
+  { name: "dépôt : ancienne version du champ non donnée au traducteur", file: "src/lib/i18n/todo.ts", find: "if (old !== undefined && old !== fr) {", replace: "if (false) {", tests: ["src/lib/i18n/todo.test.ts"] },
+  { name: "dépôt : nettoyage qui garde les traductions inutilisées", file: "src/lib/i18n/todo.ts", find: "      .filter(([fr]) => used.has(fr))\n", replace: "", tests: ["src/lib/i18n/todo.test.ts"] },
+  { name: "dépôt : page publiée sans slug traduit non signalée", file: "src/lib/i18n/todo.ts", find: "return missing.length === 0 ? [] : [{ ...page, title: m.title, missing }];", replace: "return [];", tests: ["src/lib/i18n/todo.test.ts"] },
+  { name: "dépôt : ajout dans Notion (absent de l'instantané) non signalé", file: "src/lib/content/drift.ts", find: "new Set([...Object.keys(snapshot), ...Object.keys(live)])", replace: "new Set(Object.keys(snapshot))", tests: ["src/lib/content/drift.test.ts"] },
+  { name: "dépôt : /llms.txt exécuté à chaque visite (plus statique)", file: "src/app/llms.txt/route.ts", find: 'export const dynamic = "force-static";', replace: "", tests: ["src/app/routes-and-images.test.tsx"] },
+  { name: "dépôt : instantané dont l'ordre des clés dépend de Notion (diffs illisibles)", file: "src/lib/content/snapshot-file.ts", find: "      .sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0));", replace: "      ;", tests: ["src/lib/content/snapshot-file.test.ts"] },
 ];
 
 const filter = process.argv[2] ?? "";

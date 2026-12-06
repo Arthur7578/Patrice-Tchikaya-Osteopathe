@@ -4,8 +4,6 @@ import { SITE_URL } from "@/config/site";
 import { getSiteContent } from "@/lib/content/get-site-content";
 import { publishedPages } from "@/lib/content/published";
 
-export const revalidate = 3600;
-
 /**
  * Une entrée par page et par langue publiée, chacune avec ses équivalents (hreflang, dont x-default = français) :
  * c'est ainsi que Google montre à chacun la version dans sa langue.

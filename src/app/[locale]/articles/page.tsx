@@ -35,7 +35,7 @@ export default async function ArticlesPage({ params }: PageProps<"/[locale]/arti
     <main id="contenu">
       <JsonLd data={buildArticlesGraph(content.locale, pages, meta)} />
       <div className="mx-auto max-w-6xl px-4 py-16 sm:px-6 md:py-24 lg:px-8">
-        <h1 className="text-4xl font-extrabold tracking-tight text-balance text-ink sm:text-5xl">{copy.articles.title}</h1>
+        <h1 className="text-4xl font-extrabold tracking-tight text-balance hyphens-auto wrap-break-word text-ink sm:text-5xl">{copy.articles.title}</h1>
         <p className="mt-5 max-w-3xl text-lg text-pretty text-slate-600">{copy.articles.intro(placeNames(content))}</p>
         <div className="mt-10">
           <PageCards locale={content.locale} entries={pages} />

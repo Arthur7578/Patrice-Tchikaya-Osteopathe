@@ -119,7 +119,7 @@ describe("architecture (règles non négociables vérifiables sur le code)", () 
   });
 
   it("règle 10 : ni « médecin » ni « Dr » (ni leurs équivalents traduits) dans les textes du site", () => {
-    const files = ["src/content/ui-copy.ts", "src/content/ui-copy.en.ts", "src/content/ui-copy.lb.ts", "src/content/ui-copy.pt.ts", "src/lib/content/fallback.ts"];
+    const files = ["src/content/ui-copy.ts", "src/content/ui-copy.en.ts", "src/content/ui-copy.lb.ts", "src/content/ui-copy.pt.ts", "src/content/notion/snapshot.ts"];
     for (const file of files) {
       const lines = read(file)
         .split("\n")

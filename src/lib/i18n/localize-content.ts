@@ -174,7 +174,7 @@ export function applyTranslations(c: SiteContent, locale: Locale, translations: 
   return {
     ...withBookings,
     locale,
-    // Nom de chaque cabinet : modèle écrit à la main par langue (« Praxis Dudelange »), jamais traduit par l'API. Le
+    // Nom de chaque cabinet : modèle écrit à la main par langue (« Praxis Dudelange »), absent des fichiers de traduction. Le
     // nom saisi dans Notion (colonne Nom) ne vaut que pour le français (DECISIONS 06/12/2026).
     locations: withBookings.locations.map((l) => ({ ...l, name: copy.locationName(placeName(l)) })),
     motifs: localized.motifs.map(withLinks),

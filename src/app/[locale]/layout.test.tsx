@@ -30,7 +30,7 @@ afterEach(() => vi.unstubAllEnvs());
 
 describe("layout racine : métadonnées", () => {
   it("valeurs communes à tout le site (titre, description, Open Graph, pas de détection auto des numéros)", async () => {
-    const { generateMetadata, revalidate, viewport } = await loadLayout();
+    const { generateMetadata, viewport } = await loadLayout();
     const meta = await generateMetadata(routeProps() as never);
     const { title, description } = homeMeta(C);
     expect(meta.metadataBase?.toString()).toBe(`${SITE_URL}/`);
@@ -44,7 +44,6 @@ describe("layout racine : métadonnées", () => {
     expect(meta.twitter).toEqual({ card: "summary_large_image" });
     expect(meta.formatDetection).toEqual({ telephone: false });
     expect(meta.alternates, "règle 9 : jamais de canonical dans le layout").toBeUndefined();
-    expect(revalidate).toBe(3600);
     expect(viewport).toEqual({ themeColor: "#2d5a4c", colorScheme: "light", viewportFit: "cover" }); // cover : zones sûres de l'iPhone
   });
 

@@ -23,9 +23,6 @@ export const NOTION_DATABASES = {
   locations: "42a4bf3fc7288144965ff47b9de2e79d", // Cabinets (une ligne par lieu de consultation, 02/12/2026)
 } as const;
 
-/** Étiquette du cache de données du contenu Notion : `/api/revalidate` la purge pour publier tout de suite. */
-export const SITE_CONTENT_TAG = "site-content";
-
 export type NotionDatabaseKey = keyof typeof NOTION_DATABASES;
 
 /**
