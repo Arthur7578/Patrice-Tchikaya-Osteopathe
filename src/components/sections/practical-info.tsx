@@ -119,7 +119,7 @@ export function PracticalInfo({ content }: { content: SiteContent }) {
   return (
     <Section id="infos" labelledBy="infos-title">
       <div className="grid gap-8 lg:grid-cols-2">
-        <div className="rounded-2xl border border-slate-200/80 bg-white p-6 md:p-8">
+        <div className="min-w-0 rounded-2xl border border-slate-200/80 bg-white p-6 md:p-8">
           {images.cabinet.src && (
             <div className="mb-6 aspect-[3/2] overflow-hidden rounded-2xl bg-sage-100">
               <SiteImage
@@ -191,7 +191,7 @@ export function PracticalInfo({ content }: { content: SiteContent }) {
           </div>
         </div>
 
-        <div id="rendez-vous">
+        <div id="rendez-vous" className="min-w-0">
           <h3 className="text-lg font-semibold text-ink">{copy.infos.bookingTitle}</h3>
           {perLocationBooking ? (
             // Un lien de RDV par cabinet : un bouton par lieu, toujours un vrai lien (règle 6), sans agenda intégré.
@@ -348,7 +348,8 @@ function LocationPanel({ content, location, n, anchor }: { content: SiteContent;
         </div>
         {/* Cabinet sans ligne propre : ni numéro ni bouton (jamais le numéro d'un autre cabinet) ; le mobile suit. */}
         {phone && (
-          <div className={line}>
+          // Retour à la ligne du bouton si l'écran est trop étroit (320 px, libellés longs).
+          <div className={cn(line, "flex-wrap")}>
             <Phone aria-hidden="true" className={icon} />
             <span className="sr-only">{copy.infos.labels.phone}</span>
             <span className="tabular-nums">{phone.display}</span>
