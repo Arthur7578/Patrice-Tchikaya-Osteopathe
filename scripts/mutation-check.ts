@@ -31,6 +31,7 @@ const SECTIONS = "src/components/sections/sections.test.tsx";
 const LAYOUT = "src/components/layout/layout-components.test.tsx";
 const LAYOUT_ROOT = "src/app/[locale]/layout.test.tsx";
 const COOKIES = "src/components/analytics/cookie-consent.test.tsx";
+const SYNC = "src/lib/content/fallback-sync.test.ts";
 const ROUTING = "src/lib/i18n/routing.test.ts";
 const TRANSLATE = "src/lib/i18n/translate.test.ts";
 const LOCALIZE = "src/lib/i18n/localize-content.test.ts";
@@ -67,6 +68,7 @@ const MUTANTS: Mutant[] = [
   { name: "getGoogleRating : appel sans clé", file: "src/lib/google/get-google-rating.ts", find: "if (!apiKey || placeIds.length === 0) return null;", replace: "", tests: ["src/lib/google/get-google-rating.test.ts"] },
   { name: "combineRatings : moyenne simple au lieu de pondérée", file: "src/lib/google/get-google-rating.ts", find: "sum + r.value * r.count!, 0) / count", replace: "sum + r.value, 0) / rated.length", tests: ["src/lib/google/get-google-rating.test.ts"] },
   { name: "combineRatings : total d'avis inventé quand un nombre manque", file: "src/lib/google/get-google-rating.ts", find: "if (rated.some((r) => r.count === null)) {", replace: "if (false) {", tests: ["src/lib/google/get-google-rating.test.ts"] },
+  { name: "fallback-sync : URL de la photo d'un cabinet recopiée dans le dépôt", file: "src/lib/content/fallback-sync.ts", find: "image: { ...location.image, src: null }", replace: "image: location.image", tests: ["src/lib/content/fallback-sync.test.ts"] },
   { name: "Plus Code : 11e chiffre ignoré", file: "src/lib/content/parse.ts", find: "if (digits.length === 11) {", replace: "if (false) {", tests: ["src/lib/content/parse.test.ts"] },
   { name: "Plus Code : bornes de latitude non vérifiées", file: "src/lib/content/parse.ts", find: "PLUS_CODE_ALPHABET.indexOf(digits[0]!) > 8 || ", replace: "", tests: ["src/lib/content/parse.test.ts"] },
   { name: "Cabinets : lignes non publiées lues", file: "src/lib/notion/fetch-content.ts", find: "sortRows(rows.filter(isPublished))", replace: "sortRows(rows)", tests: ["src/lib/notion/fetch-content.general.test.ts"] },
@@ -89,6 +91,11 @@ const MUTANTS: Mutant[] = [
   { name: "/articles : rendue même sans page publiée", file: "src/app/[locale]/articles/page.tsx", find: "if (pages.length === 0) notFound();", replace: "", tests: ["src/app/[locale]/articles/page.test.tsx"] },
   { name: "sitemap : /articles daté de la plus ancienne page", file: "src/app/sitemap.ts", find: "Math.max(...edited", replace: "Math.min(...edited", tests: ["src/app/sitemap.test.ts"] },
   { name: "pied de page : lien /articles affiché sans page publiée", file: "src/components/layout/site-footer.tsx", find: "publishedPages(content).length > 0", replace: "true", tests: [LAYOUT] },
+  // --- Synchronisation du contenu de secours (tampon, périmètre) ---
+  { name: "fallback-sync : une ligne modifiée il y a exactement N jours compte comme récente", file: "src/lib/content/fallback-sync.ts", find: "!(new Date(row.lastEdited).getTime() <= limit)", replace: "!(new Date(row.lastEdited).getTime() < limit)", tests: [SYNC] },
+  { name: "fallback-sync : une date illisible compte comme ancienne", file: "src/lib/content/fallback-sync.ts", find: "!(new Date(row.lastEdited).getTime() <= limit)", replace: "new Date(row.lastEdited).getTime() > limit", tests: [SYNC] },
+  { name: "fallback-sync : URL des photos gardées dans le secours", file: "src/lib/content/fallback-sync.ts", find: "{ ...image, src: null }", replace: "{ ...image }", tests: [SYNC] },
+  { name: "fallback-sync : pages d'information gardées dans le secours", file: "src/lib/content/fallback-sync.ts", find: "    guides: [],\n", replace: "", tests: [SYNC] },
   // --- Cache du contenu Notion ---
   { name: "getSiteContent : cache sans étiquette (revalidate ne purge plus)", file: "src/lib/content/get-site-content.ts", find: "{ revalidate: 60, tags: [SITE_CONTENT_TAG] }", replace: "{ revalidate: 60 }", tests: ["src/lib/content/get-site-content.test.ts"] },
   { name: "/api/revalidate : cache du contenu non purgé", file: "src/app/api/revalidate/route.ts", find: "revalidateTag(SITE_CONTENT_TAG, { expire: 0 });", replace: "", tests: [REVALIDATE] },
@@ -163,10 +170,13 @@ const MUTANTS: Mutant[] = [
   { name: "langues : API appelée sur une lecture périmée de la mémoire (pas de relecture sans cache)", file: "src/lib/i18n/localize.ts", find: "if (Object.keys(missing).length > 0) ({ hits, missing } = split(batch, locale, [...(await mem.store.load())]));", replace: "", tests: ["src/lib/i18n/localize-memory.test.ts"] },
   { name: "langues : traductions des caches jamais recopiées dans la mémoire (production retraduit tout)", file: "src/lib/i18n/localize.ts", find: "await backfillMemory(batch, locale, result);", replace: "", tests: ["src/lib/i18n/localize-memory.test.ts"] },
   { name: "langues : texte laissé en français recopié comme traduction", file: "src/lib/i18n/localize.ts", find: "text !== batch[key] ?", replace: "true ?", tests: ["src/lib/i18n/localize-memory.test.ts"] },
-  { name: "langues : recopie en double après chaque traduction", file: "src/lib/i18n/localize.ts", find: "if (candidates.every(([hash]) => inMemory.has(hash))) return;", replace: "", tests: ["src/lib/i18n/localize-memory.test.ts"] },
   { name: "langues : mémoire relue toutes les 5 min (quota Blob Hobby dépassé)", file: "src/lib/i18n/localize.ts", find: "{ revalidate: false, tags: [TRANSLATION_MEMORY_TAG] }", replace: "{ revalidate: 300, tags: [TRANSLATION_MEMORY_TAG] }", tests: ["src/lib/i18n/localize-memory.test.ts"] },
-  { name: "langues : recopie dans la mémoire à l'exécution (liste Blob à chaque instance)", file: "src/lib/i18n/localize.ts", find: "if (process.env.NEXT_PHASE !== PHASE_PRODUCTION_BUILD) return;", replace: "", tests: ["src/lib/i18n/localize-memory.test.ts"] },
+  { name: "langues : recopie dans la mémoire à l'exécution (liste Blob à chaque instance)", file: "src/lib/i18n/localize.ts", find: "  if (!isBuild()) return;", replace: "", tests: ["src/lib/i18n/localize-memory.test.ts"] },
   { name: "langues : recopie sur lecture en cache périmée (réécrit ce qui est déjà en mémoire)", file: "src/lib/i18n/localize.ts", find: "if (candidates.some(([hash]) => !inMemory.has(hash))) for", replace: "if (false) for", tests: ["src/lib/i18n/localize-memory.test.ts"] },
+  { name: "Blob : appels simultanés jamais regroupés (une liste par page au build)", file: "src/lib/i18n/in-flight.ts", find: "    if (!promise) {", replace: "    if (true) {", tests: ["src/lib/i18n/in-flight.test.ts"] },
+  { name: "Blob : mémoire relue sans regroupement (une liste par lecture simultanée)", file: "src/lib/i18n/memory.ts", find: "    load: shareInFlight(async () => {", replace: "    load: (async () => {", tests: ["src/lib/i18n/memory.test.ts"] },
+  { name: "Blob : mémoire relue par chaque lot du build", file: "src/lib/i18n/localize.ts", find: "        { keep: isBuild },", replace: "        {},", tests: ["src/lib/i18n/localize-memory.test.ts"] },
+  { name: "Blob : table des slugs recalculée par chaque page rendue en même temps", file: "src/lib/content/get-site-content.ts", find: "  { key: (pages) => JSON.stringify(pages), keep: isBuild },", replace: "  { key: () => String(Math.random()), keep: isBuild },", tests: ["src/lib/content/get-site-content.test.ts"] },
   { name: "slugs : table relue toutes les 5 min (quota Blob Hobby dépassé)", file: "src/lib/content/get-site-content.ts", find: "{ revalidate: false, tags: [TRANSLATED_SLUGS_TAG] }", replace: "{ revalidate: 300, tags: [TRANSLATED_SLUGS_TAG] }", tests: ["src/lib/content/get-site-content.test.ts"] },
   { name: "langues : fichiers de mémoire écrasables (perte entre processus)", file: "src/lib/i18n/memory.ts", find: "addRandomSuffix: false", replace: "addRandomSuffix: true", tests: ["src/lib/i18n/memory.test.ts"] },
   { name: "slugs : slug non traduit figé en français", file: "src/lib/i18n/slugs.ts", find: "if (translatedSlug === undefined) continue;", replace: "", tests: ["src/lib/i18n/slugs.test.ts"] },

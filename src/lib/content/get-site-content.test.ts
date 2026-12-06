@@ -32,6 +32,18 @@ const { getSiteContent } = await import("./get-site-content");
 const cacheArgs = unstableCache.mock.calls[0]!.slice(1);
 const slugCacheArgs = unstableCache.mock.calls.find((c) => (c[1] as string[] | undefined)?.[0] === "translated-slugs-v2")?.slice(1);
 
+/**
+ * Le contenu de secours en français, tel que le sert `getSiteContent` : seul le lien de RDV peut changer (page Doctena
+ * forcée en français, même si Notion, donc le secours, garde l'URL d'une autre langue). Comparer le reste évite de
+ * dépendre de la langue de l'URL saisie dans Notion.
+ */
+function expectFallbackContent(content: typeof FALLBACK_CONTENT) {
+  const { booking, ...rest } = content;
+  const { booking: fallbackBooking, ...fallbackRest } = FALLBACK_CONTENT;
+  expect(rest).toEqual(fallbackRest);
+  expect(booking.provider).toBe(fallbackBooking.provider);
+}
+
 describe("getSiteContent", () => {
   beforeEach(() => {
     fetchSiteContent.mockReset();
@@ -45,7 +57,7 @@ describe("getSiteContent", () => {
   });
 
   it("sans NOTION_TOKEN (dev/CI) : renvoie le contenu de secours", async () => {
-    expect(await getSiteContent()).toBe(FALLBACK_CONTENT);
+    expectFallbackContent(await getSiteContent());
     expect(fetchSiteContent).not.toHaveBeenCalled();
     expect(console.warn).toHaveBeenCalledWith("[content] NOTION_TOKEN absent → contenu de secours (src/lib/content/fallback.ts)");
   });
@@ -107,6 +119,19 @@ describe("getSiteContent", () => {
     blobSlugStore.mockReturnValue(null);
   });
 
+  it("table des slugs : un seul calcul pour les pages rendues en même temps (unstable_cache ne regroupe pas)", async () => {
+    blobSlugStore.mockReturnValue({ list: vi.fn(async () => []), create: vi.fn() });
+    resolveSlugs.mockReset();
+    let release!: () => void;
+    resolveSlugs.mockImplementation(() => new Promise((resolve) => (release = () => resolve(new Map()))));
+    const pages = Promise.all([getSiteContent("en"), getSiteContent(), getSiteContent("en")]);
+    await vi.waitFor(() => expect(resolveSlugs).toHaveBeenCalled());
+    release();
+    await pages;
+    expect(resolveSlugs).toHaveBeenCalledTimes(1);
+    blobSlugStore.mockReturnValue(null);
+  });
+
   it("table des slugs en cache sans expiration, sous la liste des pages (store relu seulement quand elle change)", () => {
     expect(slugCacheArgs).toBeDefined();
     expect(slugCacheArgs![1]).toEqual({ revalidate: false, tags: ["translated-slugs"] });
@@ -116,7 +141,7 @@ describe("getSiteContent", () => {
 
   it("sans stockage : aucun slug traduit (contenu de secours renvoyé tel quel)", async () => {
     resolveSlugs.mockClear();
-    expect(await getSiteContent()).toBe(FALLBACK_CONTENT);
+    expectFallbackContent(await getSiteContent());
     expect(resolveSlugs).not.toHaveBeenCalled();
   });
 });
