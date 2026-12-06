@@ -10,11 +10,13 @@ export const INFO_ROW_IDS = ["acces", "telephone", "duree", "tarif", "horaires",
 export const ACCESS_ROW_IDS = ["adresse", "train", "bus", "parking", "pmr"] as const;
 
 /**
- * Points rassurants sous les boutons du hero. Contrairement aux infos pratiques, Patrice **choisit** les points affichés
- * (clé `Hero_Points` de `Informations_generales`) : seuls ceux listés apparaissent, dans cet ordre. `duree` et `tarif`
- * viennent de `Duree_Consultation` / `Tarif_Consultation` ; `tarif` est masqué tant que le tarif n'est pas renseigné.
+ * Points rassurants sous les boutons du hero, dans l'ordre d'affichage. Patrice **choisit** les points affichés (clé
+ * `Hero_Points` de `Informations_generales`) : seuls ceux listés apparaissent ; leur ordre est fixé ici, comme celui des
+ * infos pratiques (DECISIONS 06/12/2026) : ce qu'on vit (durée), ce que ça coûte (tarif, remboursement), puis les
+ * formalités. `duree` et `tarif` viennent de `Duree_Consultation` / `Tarif_Consultation` ; `tarif` est masqué tant que
+ * le tarif n'est pas renseigné.
  */
-export const HERO_POINT_IDS = ["ordonnance", "duree", "mutuelle", "tarif", "confirmation"] as const;
+export const HERO_POINT_IDS = ["duree", "tarif", "mutuelle", "ordonnance", "confirmation"] as const;
 /** Sans clé `Hero_Points` (ou sans identifiant reconnu) : la sélection saisie dans Notion au 02/10/2026. */
 export const DEFAULT_HERO_POINTS = ["duree", "tarif", "ordonnance", "confirmation"] as const;
 
@@ -48,7 +50,8 @@ function parseIds<T extends string>(
 }
 
 /**
- * Sélection saisie dans Notion -> uniquement les éléments listés, dans cet ordre : identifiants insensibles à la casse et aux accents ;
+ * Sélection saisie dans Notion -> uniquement les éléments listés, dans l'ordre de `allowed` (jamais l'ordre saisi) :
+ * identifiants insensibles à la casse et aux accents ;
  * séparateurs : virgule, point-virgule, retour à la ligne ; inconnus signalés puis ignorés.
  * Liste vide ou sans identifiant reconnu : `defaults`.
  */
@@ -59,5 +62,5 @@ export function resolveRowSelection<T extends string>(
   onUnknown?: (unknown: string) => void,
 ): T[] {
   const chosen = parseIds(value, allowed, onUnknown);
-  return chosen.length > 0 ? chosen : [...defaults];
+  return allowed.filter((id) => (chosen.length > 0 ? chosen : defaults).includes(id));
 }

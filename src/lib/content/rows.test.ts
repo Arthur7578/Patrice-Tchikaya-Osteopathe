@@ -15,10 +15,11 @@ describe("resolveRowSelection", () => {
     expect(resolveRowSelection("oups", HERO_POINT_IDS, DEFAULT_HERO_POINTS)).toEqual([...DEFAULT_HERO_POINTS]);
   });
 
-  it("n'affiche que les points listés, dans l'ordre saisi", () => {
-    expect(resolveRowSelection("Durée, tarif; ordonnance\nconfirmation", HERO_POINT_IDS, DEFAULT_HERO_POINTS)).toEqual([
+  it("n'affiche que les points listés, dans l'ordre du code (jamais l'ordre saisi dans Notion)", () => {
+    expect(resolveRowSelection("confirmation; ordonnance\nTarif, durée", HERO_POINT_IDS, DEFAULT_HERO_POINTS)).toEqual([
       "duree", "tarif", "ordonnance", "confirmation",
     ]);
+    expect(HERO_POINT_IDS).toEqual(["duree", "tarif", "mutuelle", "ordonnance", "confirmation"]);
   });
 
   it("signale les identifiants inconnus et ignore les doublons", () => {
@@ -36,7 +37,7 @@ describe("resolveRowSelection : cas limites", () => {
 
   it("ponctuation autour d'un identifiant tolérée (« tarif. », « durée! »)", () => {
     const unknown: string[] = [];
-    expect(resolveRowSelection("tarif., durée!", HERO_POINT_IDS, DEFAULT_HERO_POINTS, (u) => unknown.push(u))).toEqual(["tarif", "duree"]);
+    expect(resolveRowSelection("tarif., durée!", HERO_POINT_IDS, DEFAULT_HERO_POINTS, (u) => unknown.push(u))).toEqual(["duree", "tarif"]);
     expect(unknown).toEqual([]);
   });
 

@@ -35,7 +35,7 @@ export const COPY_FR = {
   },
   hero: {
     location: (places: Places) => `${places.length > 1 ? "Cabinets" : "Cabinet"} à ${all(places)}`,
-    // Points sous les boutons (choix et ordre : clé Notion Hero_Points) ; `duree` et `tarif` viennent de Notion.
+    // Points sous les boutons (choix : clé Notion Hero_Points ; ordre : HERO_POINT_IDS) ; `duree` et `tarif` viennent de Notion.
     points: {
       ordonnance: "Sans ordonnance",
       duree: (duration: string) => `Séance de ${duration}`,

@@ -210,7 +210,7 @@ export type SiteContent = {
   payment: Payment;
   rating: Rating | null;
   /**
-   * `hero` : points choisis sous les boutons du hero (Hero_Points), seuls ceux listés sont affichés. L'ordre des lignes
+   * `hero` : points choisis sous les boutons du hero (Hero_Points), seuls ceux listés sont affichés, dans l'ordre de `HERO_POINT_IDS`. L'ordre des lignes
    * des infos pratiques est fixé dans le code (DECISIONS 06/12/2026), plus dans Notion.
    */
   rowOrder: { hero: HeroPointId[] };
