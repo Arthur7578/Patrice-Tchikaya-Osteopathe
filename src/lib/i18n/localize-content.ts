@@ -29,7 +29,8 @@ type Visit = (group: string, key: string, text: string) => string;
  */
 function mapContent(c: SiteContent, visit: Visit): SiteContent {
   const s = (key: string, text: string) => (text.trim() ? visit(groupOf(key), key, text) : text);
-  const opt = (key: string, text: string | null) => (text === null ? null : s(key, text));
+  // `== null` : un instantané plus ancien (lu dans git par `i18n:todo`) peut ne pas avoir un champ ajouté depuis.
+  const opt = (key: string, text: string | null) => (text == null ? null : s(key, text));
   const section = (key: string, sec: PaymentSection | null): PaymentSection | null =>
     sec && {
       title: s(`${key}.title`, sec.title),
@@ -60,6 +61,7 @@ function mapContent(c: SiteContent, visit: Visit): SiteContent {
       return {
         ...l,
         countryName: s(`${k}.countryName`, l.countryName),
+        hint: opt(`${k}.hint`, l.hint),
         openingHoursLines: l.openingHoursLines.map((line, i) => s(`${k}.openingHours.${i}`, line)),
         access: {
           train: opt(`${k}.access.train`, l.access.train),

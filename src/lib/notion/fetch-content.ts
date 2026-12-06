@@ -182,6 +182,7 @@ function parseLocation(
   return {
     id: meta.id,
     name: meta.name ?? COPY_FR.locationName(district ? `${postal.locality}-${district}` : postal.locality),
+    hint: cleanOptional(f.text("Conseil_Choix")),
     street,
     postalCode: postal.postalCode,
     locality: postal.locality,

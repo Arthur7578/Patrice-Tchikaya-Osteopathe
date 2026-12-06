@@ -154,6 +154,11 @@ export type PracticeLocation = {
   /** Identifiant stable (slug normalisé de la ligne, ex. « osteopathe-dudelange ») : ancre et @id JSON-LD. */
   id: string;
   name: string; // Nom : « Cabinet de Dudelange »
+  /**
+   * Pourquoi choisir ce cabinet (colonne Conseil_Choix, une phrase : « Pratique en train… ») : aide le visiteur à
+   * choisir entre plusieurs cabinets. null = pas de conseil (rien d'affiché).
+   */
+  hint: string | null;
   street: string; // en toutes lettres
   postalCode: string;
   locality: string; // « Luxembourg »

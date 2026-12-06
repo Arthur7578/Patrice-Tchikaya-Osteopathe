@@ -309,11 +309,11 @@ describe("PracticalInfo : téléphones, tarif, horaires et structure des listes"
   const mobile = { display: "+352 691 044 147", e164: "+352691044147" };
   const labelsOf = (root: ReturnType<typeof render>) => root.querySelectorAll("dd > p.font-semibold").map((p) => p.text);
 
-  it("« Cabinet : » puis le numéro ; « Mobile : » puis le mobile, en lien tel:", () => {
+  it("« Cabinet : » puis le numéro ; le mobile ensuite, présenté comme recours, en lien tel:", () => {
     const root = render(<PracticalInfo content={{ ...ONE, contact: { ...C.contact, mobilePhone: mobile } }} />);
     const text = visibleText(root);
     expect(text).toContain(`Cabinet : ${C.contact.phoneDisplay}`);
-    expect(text).toContain(`Mobile : ${mobile.display}`);
+    expect(text).toContain(`${COPY.infos.mobileFallback.replace(/\u00a0/g, " ")} ${mobile.display}`);
     expect(root.querySelector(`a[href="tel:${mobile.e164}"]`)?.text).toBe(mobile.display);
     const without = render(<PracticalInfo content={{ ...ONE, contact: { ...C.contact, mobilePhone: null } }} />);
     expect(visibleText(without)).not.toContain(COPY.infos.labels.phoneMobile);
@@ -423,10 +423,11 @@ describe("plusieurs cabinets", () => {
   const two = (patch: Partial<SiteContent["locations"][number]> = {}): SiteContent => ({ ...C, locations: [dudelange!, { ...gare!, ...patch }] });
 
   it("PracticalInfo : une section titrée par cabinet (adresse, horaires, transports repliés) ; #acces sur le premier", () => {
-    const root = render(<PracticalInfo content={two({ phone: { display: "+352 22 33 44", e164: "+35222334455" } })} />);
+    const noAccess = { train: null, bus: null, parking: null, accessibility: null };
+    const root = render(<PracticalInfo content={two({ phone: { display: "+352 22 33 44", e164: "+35222334455" }, access: noAccess })} />);
     const blocks = root.querySelectorAll("#infos section[id]");
     expect(blocks.map((b) => b.getAttribute("id"))).toEqual([dudelange!.id, gare!.id]);
-    expect(blocks.map((b) => b.querySelector("h3")?.text)).toEqual([dudelange!.name, gare!.name]);
+    expect(blocks.map((b) => b.querySelector("h3")?.text)).toEqual(["1" + dudelange!.name, "2" + gare!.name]); // pastille numérotée (aria-hidden) puis le nom
     expect(visibleText(blocks[0]!)).toContain(dudelange!.street);
     expect(visibleText(blocks[0]!)).toContain(dudelange!.openingHoursLines[0]!);
     expect(visibleText(blocks[1]!)).toContain(gare!.street);
@@ -438,6 +439,37 @@ describe("plusieurs cabinets", () => {
     expect(root.querySelector("#acces")?.closest("section")?.getAttribute("id")).toBe(dudelange!.id);
     expect(root.querySelectorAll("h1")).toHaveLength(0);
     expectSiteRules(root);
+  });
+
+  it("PracticalInfo : annonce le nombre de cabinets, une carte de choix par cabinet (conseil, lien vers son bloc), infos communes", () => {
+    const root = render(<PracticalInfo content={two({ hint: null })} />);
+    const text = visibleText(root);
+    expect(text).toContain(COPY.infos.locationsIntro(2));
+    const nav = root.querySelector(`nav[aria-label="${COPY.infos.chooseLabel}"]`)!;
+    expect(nav.querySelectorAll("a").map((a) => a.getAttribute("href"))).toEqual([`#${dudelange!.id}`, `#${gare!.id}`]);
+    expect(visibleText(nav)).toContain(dudelange!.hint!);
+    expect(nav.querySelectorAll("li")[1]!.querySelectorAll("span").length).toBe(3); // sans conseil : pastille, nom, lien (pas de texte vide)
+    // Durée et tarif une seule fois, sous « Dans les deux cabinets », avant les blocs des cabinets.
+    expect(text).toContain(COPY.infos.sharedTitle(2));
+    expect(text.indexOf(COPY.infos.sharedTitle(2))).toBeLessThan(text.indexOf(dudelange!.street));
+    expect(text.split(C.consultation.durationLabel)).toHaveLength(2);
+  });
+
+  it("PracticalInfo : mobile après les cabinets, en dernier recours ; cabinet sans ligne : aucun numéro d'un autre cabinet", () => {
+    const root = render(<PracticalInfo content={two({ phone: null })} />);
+    const text = visibleText(root);
+    const mobile = C.contact.mobilePhone!;
+    expect(text).toContain(`${COPY.infos.mobileFallback.replace(/\u00a0/g, " ")} ${mobile.display}`);
+    expect(text.indexOf(mobile.display)).toBeGreaterThan(text.indexOf(gare!.street));
+    const gareBlock = root.querySelector(`section#${gare!.id}`)!;
+    expect(gareBlock.querySelectorAll('a[href^="tel:"]')).toHaveLength(0);
+    expect(root.querySelectorAll(`a[href="tel:${mobile.e164}"]`)).toHaveLength(1);
+  });
+
+  it("PracticalInfo : un seul cabinet, ni carte de choix ni annonce", () => {
+    const root = render(<PracticalInfo content={{ ...C, locations: [dudelange!] }} />);
+    expect(root.querySelector(`nav[aria-label="${COPY.infos.chooseLabel}"]`)).toBeNull();
+    expect(visibleText(root)).not.toContain(COPY.infos.locationsIntro(1));
   });
 
   it("PracticalInfo : un bouton de RDV par cabinet, seulement si leurs liens diffèrent (vrais liens, règle 6)", () => {

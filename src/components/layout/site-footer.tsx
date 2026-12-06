@@ -64,7 +64,7 @@ export function SiteFooter({ content }: Props) {
             })}
             {contact.mobilePhone && (
               <p className="mt-4 text-sm text-sage-100/80">
-                {copy.infos.labels.phoneMobile}{" "}
+                {copy.infos.mobileFallback}{" "}
                 <a href={`tel:${contact.mobilePhone.e164}`} className="whitespace-nowrap hover:underline">
                   {contact.mobilePhone.display}
                 </a>

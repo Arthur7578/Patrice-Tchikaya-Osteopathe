@@ -88,6 +88,11 @@ export const COPY_DE: UiCopy = {
     bookingText: "Wählen Sie einen Termin: Die Bestätigung erhalten Sie per E-Mail.",
     bookingFallback: "Den Kalender in einem neuen Tab öffnen",
     bookingExternalText: "Sehen Sie die freien Termine ein und buchen Sie Ihre Sitzung im Online-Kalender der Praxis.",
+    locationsIntro: (count: number) => `${count} Praxen, gleiche Behandlung und gleicher Preis: Wählen Sie die für Sie praktischste.`,
+    chooseLabel: "Praxis wählen",
+    chooseLink: "Adresse, Öffnungszeiten und Anfahrt",
+    sharedTitle: (count: number) => (count === 2 ? "In beiden Praxen" : "In allen Praxen"),
+    mobileFallback: "Mobil, falls die Praxis nicht erreichbar ist:",
   },
   bookingInline: {
     loading: "Kalender wird geladen…",

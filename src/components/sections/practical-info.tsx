@@ -49,9 +49,10 @@ const isLocationRow = (id: InfoRowId): id is LocationRowId => (LOCATION_IDS as r
  * Infos pratiques : l'essentiel (adresse, téléphone, durée, tarif, horaires) reste visible ; transports et
  * « bon à savoir » sont repliés dans des <details> (présents dans le HTML, sans JS). Dans chaque groupe, l'ordre
  * suit Notion (Infos_Ordre pour les blocs, Acces_Ordre pour les lignes de transport).
- * Un seul cabinet : adresse, téléphone et horaires sont des lignes comme les autres. Plusieurs cabinets : un bloc par
- * cabinet (nom, adresse, téléphone, horaires, puis « Venir au cabinet » replié) ; la ligne Téléphone générale ne garde
- * que le mobile du praticien.
+ * Un seul cabinet : adresse, téléphone et horaires sont des lignes comme les autres. Plusieurs cabinets (DECISIONS
+ * 06/12/2026) : annonce du nombre de cabinets, une carte de choix par cabinet (conseil Notion, lien vers son bloc), les
+ * infos communes (durée, tarif), un bloc numéroté par cabinet (adresse, téléphone, horaires, « Venir au cabinet »
+ * replié), puis le mobile du praticien en dernier recours.
  */
 export function PracticalInfo({ content }: { content: SiteContent }) {
   const copy = getCopy(content.locale);
@@ -68,15 +69,9 @@ export function PracticalInfo({ content }: { content: SiteContent }) {
   // Chaque bloc vaut false/null tant qu'il n'a rien à afficher.
   const blocks: Record<InfoRowId, ReactNode> = {
     acces: !multi && accessRow("adresse", content, locations[0]!, "acces"),
-    // Un cabinet : son numéro (sinon le numéro principal), puis le mobile. Plusieurs : chaque bloc de cabinet a son
-    // numéro, cette ligne ne garde que le mobile du praticien (masquée sans mobile).
-    telephone: multi ? (
-      contact.mobilePhone && (
-        <InfoRow icon={Phone} label={labels.phone}>
-          <MobileLine content={content} />
-        </InfoRow>
-      )
-    ) : (
+    // Un cabinet : son numéro (sinon le numéro principal), puis le mobile, présenté comme recours. Plusieurs : chaque
+    // bloc de cabinet a son numéro, le mobile vient après les cabinets (MobileLine).
+    telephone: multi ? null : (
       <InfoRow icon={Phone} label={labels.phone}>
         <p className="text-slate-500">
           {labels.phoneOffice}{" "}
@@ -138,27 +133,72 @@ export function PracticalInfo({ content }: { content: SiteContent }) {
           <h2 id="infos-title" className="mt-3 text-3xl font-bold tracking-tight text-balance text-ink md:text-4xl">
             {copy.infos.title}
           </h2>
-          <dl className={`mt-8 ${DL}`}>
-            {rowOrder.infos.filter(isEssential).map((id) => (
-              <Fragment key={id}>{blocks[id]}</Fragment>
-            ))}
-          </dl>
-          {multi &&
-            locations.map((location, i) => (
-              <section key={location.id} id={location.id} aria-labelledby={`${location.id}-title`} className="mt-8 border-t border-slate-200/80 pt-8">
-                <h3 id={`${location.id}-title`} className="text-xl font-semibold text-ink">
-                  {location.name}
-                </h3>
-                <dl className={`mt-5 ${DL}`}>
-                  {rowOrder.infos.filter(isLocationRow).map((id) => (
-                    <Fragment key={id}>{locationRow(id, content, location, i === 0)}</Fragment>
+          {multi ? (
+            <>
+              <p className="mt-4 text-pretty text-slate-600">{copy.infos.locationsIntro(locations.length)}</p>
+              {/* Aide au choix : un lien par cabinet vers son bloc, avec le conseil Notion (Conseil_Choix). */}
+              <nav aria-label={copy.infos.chooseLabel} className="mt-6">
+                <ol className="grid gap-3 sm:grid-cols-2">
+                  {locations.map((location, i) => (
+                    <li key={location.id}>
+                      <a
+                        href={`#${location.id}`}
+                        className="flex h-full flex-col rounded-xl border border-sage-200 bg-sage-50 p-4 hover:border-sage-400 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sage-700"
+                      >
+                        <span className="flex items-center gap-2 font-semibold text-ink">
+                          <LocationNumber n={i + 1} />
+                          {placeName(location)}
+                        </span>
+                        {location.hint && <span className="mt-2 text-sm text-pretty text-slate-600">{location.hint}</span>}
+                        <span className="mt-auto inline-flex items-center gap-1 pt-3 text-sm font-semibold text-sage-700">
+                          {copy.infos.chooseLink}
+                          <ChevronDown aria-hidden="true" className="size-4" />
+                        </span>
+                      </a>
+                    </li>
                   ))}
-                </dl>
-                <div className="mt-6 border-y border-slate-200/80">
-                  <Folded title={copy.infos.transportTitle} headingLevel={4} rows={transportRows(content, location)} />
+                </ol>
+              </nav>
+              <h3 className="mt-8 font-semibold text-ink">{copy.infos.sharedTitle(locations.length)}</h3>
+              <dl className={`mt-5 ${DL}`}>
+                {rowOrder.infos.filter(isEssential).map((id) => (
+                  <Fragment key={id}>{blocks[id]}</Fragment>
+                ))}
+              </dl>
+              {locations.map((location, i) => (
+                <section
+                  key={location.id}
+                  id={location.id}
+                  aria-labelledby={`${location.id}-title`}
+                  className="mt-6 scroll-mt-20 rounded-xl border border-slate-200/80 p-5 md:p-6"
+                >
+                  <h3 id={`${location.id}-title`} className="flex items-center gap-2 text-xl font-semibold text-ink">
+                    <LocationNumber n={i + 1} />
+                    {location.name}
+                  </h3>
+                  <dl className={`mt-5 ${DL}`}>
+                    {rowOrder.infos.filter(isLocationRow).map((id) => (
+                      <Fragment key={id}>{locationRow(id, content, location, i === 0)}</Fragment>
+                    ))}
+                  </dl>
+                  <div className="mt-6 border-t border-slate-200/80">
+                    <Folded title={copy.infos.transportTitle} headingLevel={4} rows={transportRows(content, location)} />
+                  </div>
+                </section>
+              ))}
+              {contact.mobilePhone && (
+                <div className="mt-6 text-sm">
+                  <MobileLine content={content} />
                 </div>
-              </section>
-            ))}
+              )}
+            </>
+          ) : (
+            <dl className={`mt-8 ${DL}`}>
+              {rowOrder.infos.filter(isEssential).map((id) => (
+                <Fragment key={id}>{blocks[id]}</Fragment>
+              ))}
+            </dl>
+          )}
           <div className="mt-8 divide-y divide-slate-200/80 border-y border-slate-200/80">
             {!multi && <Folded title={copy.infos.transportTitle} rows={transportRows(content, locations[0]!)} />}
             <Folded
@@ -280,17 +320,29 @@ function CallButton({ content }: { content: SiteContent }) {
   );
 }
 
-/** « Mobile : +352 … » (ligne directe du praticien) ; rien sans mobile. */
+/**
+ * « Mobile, si le cabinet ne répond pas : +352 … » : ligne directe du praticien, présentée comme dernier recours (il
+ * préfère être appelé au cabinet) ; rien sans mobile.
+ */
 function MobileLine({ content }: { content: SiteContent }) {
   const { mobilePhone } = content.contact;
   if (!mobilePhone) return null;
   return (
     <p className="text-slate-500">
-      {getCopy(content.locale).infos.labels.phoneMobile}{" "}
+      {getCopy(content.locale).infos.mobileFallback}{" "}
       <a href={`tel:${mobilePhone.e164}`} className="whitespace-nowrap text-slate-600 hover:text-sage-700">
         {mobilePhone.display}
       </a>
     </p>
+  );
+}
+
+/** Pastille numérotée d'un cabinet (1, 2…) : relie la carte de choix au bloc du cabinet. */
+function LocationNumber({ n }: { n: number }) {
+  return (
+    <span aria-hidden="true" className="inline-flex size-6 shrink-0 items-center justify-center rounded-full bg-sage-700 text-xs font-bold text-white">
+      {n}
+    </span>
   );
 }
 
@@ -316,6 +368,7 @@ function locationRow(id: LocationRowId, content: SiteContent, location: Practice
     case "horaires":
       return hoursRow(content, location);
     case "telephone":
+      // Cabinet sans ligne propre : pas de ligne (jamais le numéro d'un autre cabinet) ; le mobile suit les cabinets.
       return (
         location.phone && (
           <InfoRow icon={Phone} label={getCopy(content.locale).infos.labels.phone}>

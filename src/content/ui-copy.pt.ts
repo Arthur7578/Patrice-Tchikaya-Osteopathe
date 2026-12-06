@@ -88,6 +88,11 @@ export const COPY_PT: UiCopy = {
     bookingText: "Escolha um horário: receberá a confirmação por e-mail.",
     bookingFallback: "Abrir a agenda num novo separador",
     bookingExternalText: "Consulte as vagas disponíveis e marque a sua sessão na agenda online do consultório.",
+    locationsIntro: (count: number) => `${count} consultórios, as mesmas sessões e o mesmo preço: escolha o mais prático para si.`,
+    chooseLabel: "Escolher um consultório",
+    chooseLink: "Morada, horário e acesso",
+    sharedTitle: (count: number) => (count === 2 ? "Nos dois consultórios" : "Em todos os consultórios"),
+    mobileFallback: "Telemóvel, se o consultório não atender:",
   },
   bookingInline: {
     loading: "A carregar a agenda…",

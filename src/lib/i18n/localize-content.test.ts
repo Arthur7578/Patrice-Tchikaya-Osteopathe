@@ -75,6 +75,7 @@ describe("applyTranslations", () => {
     expect(dudelange).toEqual({
       ...C.locations[0]!,
       name: "Dudelange practice",
+      hint: `[EN]${C.locations[0]!.hint}`,
       countryName: `[EN]${C.locations[0]!.countryName}`,
       openingHoursLines: C.locations[0]!.openingHoursLines.map((l) => `[EN]${l}`),
       access: Object.fromEntries(Object.entries(C.locations[0]!.access).map(([k, v]) => [k, `[EN]${v}`])),

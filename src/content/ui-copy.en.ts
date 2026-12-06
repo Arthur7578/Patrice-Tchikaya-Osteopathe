@@ -88,6 +88,11 @@ export const COPY_EN: UiCopy = {
     bookingText: "Choose a time slot: you will receive a confirmation by email.",
     bookingFallback: "Open the calendar in a new tab",
     bookingExternalText: "See the available slots and book your session in the practice's online calendar.",
+    locationsIntro: (count: number) => `${count} practices, same sessions and same fee: choose the most convenient one for you.`,
+    chooseLabel: "Choose a practice",
+    chooseLink: "Address, opening hours and access",
+    sharedTitle: (count: number) => (count === 2 ? "At both practices" : "At all practices"),
+    mobileFallback: "Mobile, if the practice doesn't answer:",
   },
   bookingInline: {
     loading: "Loading the calendar…",

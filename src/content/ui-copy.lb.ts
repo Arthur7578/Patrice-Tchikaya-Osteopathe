@@ -91,6 +91,11 @@ export const COPY_LB: UiCopy = {
     bookingText: "Wielt en Termin: d'Confirmatioun kritt Dir per E-Mail.",
     bookingFallback: "Den Agenda an engem neien Tab opmaachen",
     bookingExternalText: "Kuckt déi fräi Terminer a reservéiert Är Sëtzung am Online-Agenda vum Cabinet.",
+    locationsIntro: (count: number) => `${count} Cabineten, déiselwecht Sëtzungen an deeselwechte Präis: Wielt deen, deen fir Iech am prakteschsten ass.`,
+    chooseLabel: "E Cabinet wielen",
+    chooseLink: "Adress, Ëffnungszäiten an Ureess",
+    sharedTitle: (count: number) => (count === 2 ? "An deenen zwee Cabineten" : "An alle Cabineten"),
+    mobileFallback: "Handy, wann de Cabinet net äntwert:",
   },
   bookingInline: {
     loading: "Den Agenda gëtt gelueden…",

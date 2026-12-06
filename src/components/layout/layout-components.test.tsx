@@ -143,7 +143,7 @@ describe("SiteFooter : contenu", () => {
     const root = render(<SiteFooter content={{ ...withLocation({ phone: null, googleBusinessUrl: "https://g.page/r/ABC" }), contact: { ...C.contact, mobilePhone: mobile } }} />);
     const text = visibleText(root);
     expect(text).toContain(`Cabinet : ${C.contact.phoneDisplay}`);
-    expect(text).toContain(`Mobile : ${mobile.display}`);
+    expect(text).toContain(`${COPY.infos.mobileFallback.replace(/\u00a0/g, " ")} ${mobile.display}`);
     for (const item of NAV) expect(root.querySelector(`footer a[href="${item.href}"]`)?.text, item.href).toBe(item.label);
     const google = root.querySelector('a[href="https://g.page/r/ABC"]');
     expect(google?.getAttribute("target")).toBe("_blank");

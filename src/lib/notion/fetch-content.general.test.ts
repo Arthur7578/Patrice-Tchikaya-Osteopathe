@@ -259,6 +259,7 @@ const DUDELANGE = {
   Telephone_Display: "+352 51 92 92",
   Horaires: "Mo-Fr 08:30-19:00",
   Acces_Train: "Gare à 280 m",
+  Conseil_Choix: "  Pratique en voiture.  ",
   Url_Google_My_Business: "https://g.page/r/ABC",
   Ordre: 1,
 };
@@ -281,6 +282,7 @@ describe("fetchSiteContent : base Cabinets", () => {
     expect(content.locations[1]).toEqual({
       id: "osteopathe-luxembourg-gare",
       name: "Cabinet de Luxembourg-Gare",
+      hint: null,
       street: "5 Rue Caspar-Mathias Spoo",
       postalCode: "2546",
       locality: "Luxembourg",
@@ -296,6 +298,7 @@ describe("fetchSiteContent : base Cabinets", () => {
       googleBusinessUrl: null,
       image: null,
     });
+    expect(content.locations[0]!.hint).toBe("Pratique en voiture."); // conseil de choix (Conseil_Choix), nettoyé
     expect(content.sameAs).toEqual(["https://g.page/r/ABC", "https://www.linkedin.com/in/jeanne"]);
     // Anciennes clés encore remplies dans Informations_generales : à supprimer, ignorées.
     expect(warnings).toContain(

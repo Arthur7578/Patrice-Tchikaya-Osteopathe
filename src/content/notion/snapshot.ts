@@ -822,6 +822,7 @@ export const NOTION_SNAPSHOT: SiteContent = {
         longitude: 6.084361,
       },
       googleBusinessUrl: "https://g.page/r/CY0QxWkj7WfJEBM",
+      hint: "Le plus pratique depuis le sud du pays ou la frontière française : parking à 150 m, gare de Dudelange-Ville à 4 min à pied.",
       id: "osteopathe-dudelange",
       image: null,
       locality: "Dudelange",
@@ -890,8 +891,8 @@ export const NOTION_SNAPSHOT: SiteContent = {
       access: {
         accessibility: null,
         bus: null,
-        parking: null,
-        train: null,
+        parking: "Stationnement payant dans les rues voisines.",
+        train: "Gare centrale de Luxembourg à environ 800 m (10 min à pied). Tram T1 : arrêt « Place de Metz », à quelques minutes à pied.",
       },
       booking: null,
       countryCode: "LU",
@@ -902,12 +903,64 @@ export const NOTION_SNAPSHOT: SiteContent = {
         longitude: 6.125813,
       },
       googleBusinessUrl: null,
+      hint: "Le plus pratique si vous travaillez à Luxembourg-Ville ou venez en train : à 10 min à pied de la gare centrale, tram à proximité.",
       id: "osteopathe-luxembourg-gare",
       image: null,
       locality: "Luxembourg",
       name: "Cabinet de Luxembourg-Gare",
-      openingHours: null,
-      openingHoursLines: [],
+      openingHours: [
+        {
+          closes: "19:00",
+          days: [
+            "Mo",
+          ],
+          opens: "08:30",
+        },
+        {
+          closes: "16:45",
+          days: [
+            "Tu",
+          ],
+          opens: "07:00",
+        },
+        {
+          closes: "19:00",
+          days: [
+            "We",
+          ],
+          opens: "08:30",
+        },
+        {
+          closes: "19:00",
+          days: [
+            "Th",
+          ],
+          opens: "08:30",
+        },
+        {
+          closes: "17:45",
+          days: [
+            "Fr",
+          ],
+          opens: "08:30",
+        },
+        {
+          closes: "12:30",
+          days: [
+            "Sa",
+          ],
+          opens: "08:30",
+        },
+      ],
+      openingHoursLines: [
+        "Lundi : 08:30–19:00",
+        "Mardi : 07:00–16:45",
+        "Mercredi : 08:30–19:00",
+        "Jeudi : 08:30–19:00",
+        "Vendredi : 08:30–17:45",
+        "Samedi : 08:30–12:30",
+        "Dimanche : fermé",
+      ],
       phone: null,
       postalCode: "2546",
       street: "5 Rue Caspar-Mathias Spoo",

@@ -104,6 +104,12 @@ export const COPY_FR = {
     bookingFallback: "Ouvrir l'agenda dans un nouvel onglet",
     // Prestataire sans agenda intégré (ex. Doctena) : les boutons mènent à sa page de réservation.
     bookingExternalText: "Consultez les créneaux disponibles et réservez votre séance sur l'agenda en ligne du cabinet.",
+    // Plusieurs cabinets : aide au choix en tête de section, infos communes, puis le mobile en dernier recours.
+    locationsIntro: (count: number) => `${count} cabinets, mêmes séances et même tarif : choisissez le plus pratique pour vous.`,
+    chooseLabel: "Choisir un cabinet",
+    chooseLink: "Adresse, horaires et accès",
+    sharedTitle: (count: number): string => (count === 2 ? "Dans les deux cabinets" : "Dans tous les cabinets"),
+    mobileFallback: "Mobile, si le cabinet ne répond pas\u00a0:",
   },
   // Agenda intégré (BookingInline) : pendant le chargement, puis si Cal.com ne répond pas.
   bookingInline: {
