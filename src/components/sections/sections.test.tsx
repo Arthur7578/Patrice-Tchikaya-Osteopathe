@@ -425,7 +425,7 @@ describe("plusieurs cabinets", () => {
     // Luxembourg-Gare (au nord) d'abord : ordre de lecture de la carte.
     const blocks = root.querySelectorAll(`#${dudelange!.id}, #${gare!.id}`);
     expect(blocks.map((b) => b.getAttribute("id"))).toEqual([gare!.id, dudelange!.id]);
-    expect(blocks.map((b) => b.querySelector("h3")?.text)).toEqual(["1" + gare!.name, "2" + dudelange!.name]); // pastille numérotée (aria-hidden) puis le nom
+    expect(blocks.map((b) => b.querySelector("h3")?.text)).toEqual([gare!.name, dudelange!.name]); // sans numéro : pas de carte du pays
     const [gareBlock, dudelangeBlock] = blocks;
     expect(visibleText(dudelangeBlock!)).not.toContain(dudelange!.hint!); // conseil de choix masqué pour l'instant
     expect(visibleText(dudelangeBlock!)).toContain(dudelange!.street);
@@ -472,28 +472,27 @@ describe("plusieurs cabinets", () => {
     expect(text).toContain(COPY.infos.locationsIntro(2));
     const nav = root.querySelector(`nav[aria-label="${COPY.infos.chooseLabel}"]`)!;
     expect(nav.querySelectorAll("a").map((a) => a.getAttribute("href"))).toEqual([`#${gare!.id}`, `#${dudelange!.id}`]);
-    expect(nav.querySelectorAll("a").map((a) => a.text)).toEqual(["1Luxembourg-Gare", "2Dudelange"]);
+    expect(nav.querySelectorAll("a").map((a) => a.text)).toEqual(["Luxembourg-Gare", "Dudelange"]);
     // Durée et tarif une seule fois, sous « Dans les deux cabinets », après les fiches des cabinets.
     expect(text).toContain(COPY.infos.sharedTitle(2));
     expect(text.indexOf(COPY.infos.sharedTitle(2))).toBeGreaterThan(text.indexOf(dudelange!.street));
     expect(text.split(C.consultation.durationLabel)).toHaveLength(2);
   });
 
-  it("PracticalInfo : carte du pays avec un repère numéroté par cabinet ; absente si un cabinet n'a pas de GPS", () => {
-    const svg = render(<PracticalInfo content={two()} />).querySelector('#infos svg[role="img"]')!;
-    expect(svg.getAttribute("aria-label")).toBe(COPY.infos.mapLabel(["Dudelange", "Luxembourg-Gare"]));
-    expect(svg.querySelectorAll("text").map((t) => t.text)).toEqual(
-      expect.arrayContaining(["1", "2", COPY.infos.countries.france, COPY.infos.countries.belgium, COPY.infos.countries.germany]),
-    );
-    expect(render(<PracticalInfo content={two({ geo: null })} />).querySelector('#infos svg[role="img"]')).toBeNull();
+  it("PracticalInfo : carte du pays gardée en réserve (pas affichée) ; sans plan de quartier généré, pas de plan", () => {
+    const root = render(<PracticalInfo content={two({ id: "cabinet-sans-plan" })} />);
+    expect(root.querySelector('#infos svg[role="img"]')).toBeNull();
+    expect(root.querySelector("#cabinet-sans-plan figure")).toBeNull();
   });
 
-  it("PracticalInfo : mobile après les cabinets, en dernier recours ; cabinet sans ligne : aucun numéro d'un autre cabinet", () => {
+  it("PracticalInfo : mobile rangé dans « Bon à savoir », en dernier recours ; cabinet sans ligne : aucun numéro d'un autre cabinet", () => {
     const root = render(<PracticalInfo content={two({ phone: null })} />);
-    const text = visibleText(root);
     const mobile = C.contact.mobilePhone!;
-    expect(text).toContain(`${COPY.infos.mobileFallback.replace(/\u00a0/g, " ")} ${mobile.display}`);
-    expect(text.indexOf(mobile.display)).toBeGreaterThan(text.indexOf(dudelange!.street));
+    const more = root.querySelectorAll("details").find((d) => d.querySelector("summary h3")?.text === COPY.infos.moreTitle)!;
+    expect(visibleText(more.querySelector("summary")!)).toContain(COPY.infos.mobileLabel);
+    const row = more.querySelector(`a[href="tel:${mobile.e164}"]`)!.closest("dd")!;
+    expect(visibleText(row)).toBe(`${COPY.infos.mobileLabel}${mobile.display}${COPY.infos.mobileHint}`);
+    expect(visibleText(root)).not.toContain(COPY.infos.mobileFallback.replace(/\u00a0/g, " "));
     const gareBlock = root.querySelector(`#${gare!.id}`)!;
     expect(gareBlock.querySelectorAll('a[href^="tel:"]')).toHaveLength(0);
     expect(root.querySelectorAll(`a[href="tel:${mobile.e164}"]`)).toHaveLength(1);

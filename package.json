@@ -15,6 +15,7 @@
     "notion:check": "tsx --env-file-if-exists=.env.local scripts/notion-check.ts",
     "content:pull": "tsx --env-file-if-exists=.env.local scripts/content-pull.ts",
     "i18n:todo": "tsx scripts/i18n-todo.ts",
+    "maps:build": "tsx scripts/street-maps.ts",
     "i18n:check": "tsx scripts/i18n-check.ts",
     "seo:smoke": "tsx scripts/seo-smoke.ts",
     "blob:check": "tsx scripts/blob-usage-check.ts",

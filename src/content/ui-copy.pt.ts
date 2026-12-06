@@ -104,6 +104,10 @@ export const COPY_PT: UiCopy = {
     locatePrivacy: "A sua localização fica no seu dispositivo: não é enviada para lado nenhum.",
     mapLabel: (places: Places) => `Mapa do Luxemburgo: localização dos consultórios de ${all(places)}`,
     countries: { belgium: "Bélgica", germany: "Alemanha", france: "França" },
+    mobileLabel: "Telemóvel",
+    mobileHint: "Se o consultório não atender, linha direta do osteopata.",
+    streetMapAlt: (place: string) => `Mapa da zona do consultório de ${place}`,
+    mapCredit: "© colaboradores do OpenStreetMap",
   },
   bookingInline: {
     loading: "A carregar a agenda…",

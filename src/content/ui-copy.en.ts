@@ -104,6 +104,10 @@ export const COPY_EN: UiCopy = {
     locatePrivacy: "Your location stays on your device: it is not sent anywhere.",
     mapLabel: (places: Places) => `Map of Luxembourg: location of the practices in ${all(places)}`,
     countries: { belgium: "Belgium", germany: "Germany", france: "France" },
+    mobileLabel: "Mobile",
+    mobileHint: "If the practice doesn't answer, the practitioner's direct line.",
+    streetMapAlt: (place: string) => `Street map around the ${place} practice`,
+    mapCredit: "© OpenStreetMap contributors",
   },
   bookingInline: {
     loading: "Loading the calendar…",

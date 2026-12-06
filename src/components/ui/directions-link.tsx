@@ -26,18 +26,21 @@ export function DirectionsLink({
   urls,
   newTab,
   className,
+  icon = true,
   children,
 }: {
   urls: Record<Platform, string>;
   newTab: string;
   className?: string;
+  /** Icône de navigation avant le libellé (sans : le plan du quartier, qui est lui-même le lien). */
+  icon?: boolean;
   children: ReactNode;
 }) {
   const platform = useSyncExternalStore(noSubscribe, clientPlatform, serverPlatform);
   const web = platform === "web";
   return (
     <a href={urls[platform]} target={web ? "_blank" : undefined} rel={web ? "noopener" : undefined} className={className}>
-      <Navigation aria-hidden="true" />
+      {icon && <Navigation aria-hidden="true" />}
       {children}
       {web && <span className="sr-only">{newTab}</span>}
     </a>

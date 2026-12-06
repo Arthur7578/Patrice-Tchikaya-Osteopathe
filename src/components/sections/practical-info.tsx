@@ -9,6 +9,7 @@ import {
   MapPin,
   Phone,
   Receipt,
+  Smartphone,
   SquareParking,
   TrainFront,
   Wallet,
@@ -34,6 +35,8 @@ import type { PracticeLocation, SiteContent } from "@/lib/content/types";
 import { appleMapsDirectionsUrl, geoDirectionsUri, googleMapsDirectionsUrl } from "@/lib/maps";
 import { DirectionsLink } from "@/components/ui/directions-link";
 import { cn } from "@/lib/utils";
+import Image from "next/image";
+import { streetMap, type StreetMapImage } from "@/lib/street-map";
 import { CallAction } from "@/components/ui/call-action";
 
 const DL = "grid grid-cols-[auto_1fr] gap-x-4 gap-y-5";
@@ -151,12 +154,11 @@ export function PracticalInfo({ content }: { content: SiteContent }) {
                   mapLabel: copy.infos.mapLabel(locations.filter((l) => l.geo).map(placeName)),
                   countries: copy.infos.countries,
                 }}
-                panels={ordered.map((location, i) => (
+                panels={ordered.map((location) => (
                   <LocationPanel
                     key={location.id}
                     content={content}
                     location={location}
-                    n={i + 1}
                     anchor={location === locations[0] ? "acces" : undefined}
                   />
                 ))}
@@ -167,11 +169,6 @@ export function PracticalInfo({ content }: { content: SiteContent }) {
                   <Fragment key={id}>{blocks[id]}</Fragment>
                 ))}
               </dl>
-              {contact.mobilePhone && (
-                <div className="mt-6 text-sm">
-                  <MobileLine content={content} />
-                </div>
-              )}
             </>
           ) : (
             <dl className={`mt-8 ${DL}`}>
@@ -184,9 +181,11 @@ export function PracticalInfo({ content }: { content: SiteContent }) {
             {!multi && <Folded title={copy.infos.transportTitle} rows={transportRows(content, locations[0]!)} />}
             <Folded
               title={copy.infos.moreTitle}
-              rows={INFO_ROW_IDS
-                .filter((id) => !isEssential(id))
-                .map((id) => ({ id, label: foldedLabels[id as FoldedId], node: blocks[id] }))}
+              rows={[
+                ...INFO_ROW_IDS.filter((id) => !isEssential(id)).map((id) => ({ id, label: foldedLabels[id as FoldedId], node: blocks[id] })),
+                // Plusieurs cabinets : le mobile du praticien, dernier recours, rangé ici plutôt qu'entre les cabinets.
+                ...(multi ? [{ id: "mobile", label: copy.infos.mobileLabel, node: mobileRow(content) }] : []),
+              ]}
             />
           </div>
         </div>
@@ -294,6 +293,24 @@ function CallButton({ content }: { content: SiteContent }) {
   );
 }
 
+/** Ligne « Mobile » du bloc « Bon à savoir » (plusieurs cabinets) ; null sans mobile. */
+function mobileRow(content: SiteContent): ReactNode {
+  const { mobilePhone } = content.contact;
+  if (!mobilePhone) return null;
+  const copy = getCopy(content.locale);
+  return (
+    <InfoRow icon={Smartphone} label={copy.infos.mobileLabel}>
+      <p className="text-slate-600">
+        {/* Souligné : lien dans un texte, à distinguer autrement que par la couleur (axe link-in-text-block). */}
+        <a href={`tel:${mobilePhone.e164}`} className="whitespace-nowrap underline underline-offset-4 hover:text-sage-700">
+          {mobilePhone.display}
+        </a>
+      </p>
+      <p className="text-sm text-slate-500">{copy.infos.mobileHint}</p>
+    </InfoRow>
+  );
+}
+
 /**
  * « Mobile, si le cabinet ne répond pas : +352 … » : ligne directe du praticien, présentée comme dernier recours (il
  * préfère être appelé au cabinet) ; rien sans mobile.
@@ -314,28 +331,30 @@ function MobileLine({ content }: { content: SiteContent }) {
 
 /**
  * Fiche d'un cabinet (plusieurs cabinets), affichée par LocationChooser. Le titre ne sert qu'aux lecteurs d'écran et
- * au rendu sans JS (l'onglet nomme déjà le cabinet). Puis l'adresse avec, à côté, « Itinéraire », le numéro avec, à
- * côté, « Appeler » (chaque geste près de l'information qu'il utilise), les horaires de la semaine et « Venir au
- * cabinet » replié. `n` : numéro du cabinet (ordre nord-sud de la carte) ; `anchor` : ancre #acces (liens des guides),
- * sur le cabinet principal. Le conseil de choix (Notion) n'est pas affiché pour l'instant (DECISIONS 06/12/2026).
+ * au rendu sans JS (l'onglet nomme déjà le cabinet). Puis le plan du quartier (s'il a été généré), l'adresse et, juste
+ * dessous, « Itinéraire », le numéro et, juste dessous, « Appeler » : même règle pour les deux, boutons de même taille
+ * alignés sur le texte (DECISIONS 07/12/2026). Puis les horaires de la semaine et « Venir au cabinet » replié.
+ * `n` : numéro du cabinet (carte du pays seulement) ; `anchor` : ancre #acces (liens des guides), sur le cabinet
+ * principal. Le conseil de choix (Notion) n'est pas affiché pour l'instant (DECISIONS 06/12/2026).
  */
-function LocationPanel({ content, location, n, anchor }: { content: SiteContent; location: PracticeLocation; n: number; anchor?: string }) {
+function LocationPanel({ content, location, n, anchor }: { content: SiteContent; location: PracticeLocation; n?: number; anchor?: string }) {
   const copy = getCopy(content.locale);
   const { phone } = location;
-  const line = "flex items-center gap-3 text-slate-700";
-  const icon = "size-5 shrink-0 text-sage-700";
-  const call = cn(buttonVariants({ variant: "secondary", size: "md" }), "ml-auto shrink-0 px-4");
+  const line = "grid grid-cols-[auto_1fr] items-start gap-x-3 text-slate-700";
+  const icon = "mt-0.5 size-5 shrink-0 text-sage-700";
+  const action = "mt-2 min-w-36 px-4";
+  const map = streetMap(location.id, location.geo);
   return (
     <>
       <h3 className="flex items-center gap-2 text-xl font-semibold text-ink">
-        <LocationNumber n={n} />
+        {n !== undefined && <LocationNumber n={n} />}
         {location.name}
       </h3>
-      <div id={anchor} className="mt-4 scroll-mt-20 space-y-3 in-[[role=tabpanel]]:mt-0">
+      {map && <StreetMap content={content} location={location} map={map} />}
+      <div id={anchor} className={cn("mt-4 scroll-mt-20 space-y-4", !map && "in-[[role=tabpanel]]:mt-0")}>
         {/* <div> et non <p> : <address> est un bloc, interdit dans un paragraphe (erreur d'hydratation). */}
-        {/* Adresse puis, juste dessous, « Itinéraire » : à côté, l'adresse serait coupée en morceaux sur mobile. */}
-        <div className="flex items-start gap-3 text-slate-700">
-          <MapPin aria-hidden="true" className={cn(icon, "mt-0.5")} />
+        <div className={line}>
+          <MapPin aria-hidden="true" className={icon} />
           <div className="min-w-0">
             <span className="sr-only">{copy.infos.labels.address}</span>
             <address className="not-italic">
@@ -343,20 +362,21 @@ function LocationPanel({ content, location, n, anchor }: { content: SiteContent;
               <br />
               {location.postalCode} {location.locality}
             </address>
-            <Directions content={content} location={location} className="mt-2 px-4" />
+            <Directions content={content} location={location} className={action} />
           </div>
         </div>
         {/* Cabinet sans ligne propre : ni numéro ni bouton (jamais le numéro d'un autre cabinet) ; le mobile suit. */}
         {phone && (
-          // Retour à la ligne du bouton si l'écran est trop étroit (320 px, libellés longs).
-          <div className={cn(line, "flex-wrap")}>
+          <div className={line}>
             <Phone aria-hidden="true" className={icon} />
-            <span className="sr-only">{copy.infos.labels.phone}</span>
-            <span className="tabular-nums">{phone.display}</span>
-            <a href={`tel:${phone.e164}`} className={call}>
-              <Phone aria-hidden="true" />
-              {copy.infos.callShort}
-            </a>
+            <div>
+              <span className="sr-only">{copy.infos.labels.phone}</span>
+              <p className="tabular-nums">{phone.display}</p>
+              <a href={`tel:${phone.e164}`} className={cn(buttonVariants({ variant: "secondary", size: "md" }), action)}>
+                <Phone aria-hidden="true" />
+                {copy.infos.callShort}
+              </a>
+            </div>
           </div>
         )}
       </div>
@@ -368,12 +388,52 @@ function LocationPanel({ content, location, n, anchor }: { content: SiteContent;
   );
 }
 
+/**
+ * Plan du quartier d'un cabinet (image fixe OpenStreetMap, `npm run maps:build`) avec son repère au centre ; un toucher
+ * ouvre l'itinéraire, comme le bouton. Crédit OpenStreetMap dessous (licence ODbL).
+ */
+function StreetMap({ content, location, map }: { content: SiteContent; location: PracticeLocation; map: StreetMapImage }) {
+  const copy = getCopy(content.locale);
+  return (
+    <figure>
+      <DirectionsLink
+        urls={directionsUrls(location)}
+        newTab={copy.newTab}
+        icon={false}
+        className="relative block overflow-hidden rounded-xl border border-slate-200/80 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sage-700"
+      >
+        <Image
+          src={map.src}
+          width={map.width}
+          height={map.height}
+          alt={copy.infos.streetMapAlt(placeName(location))}
+          sizes="(min-width: 1024px) 40vw, 90vw"
+          className="aspect-[2/1] h-auto w-full object-cover"
+        />
+        <MapPin
+          aria-hidden="true"
+          className="absolute top-1/2 left-1/2 size-9 -translate-x-1/2 -translate-y-full fill-sage-700 stroke-white drop-shadow"
+          strokeWidth={1.5}
+        />
+      </DirectionsLink>
+      <figcaption className="mt-1 text-right text-xs text-slate-500">{copy.infos.mapCredit}</figcaption>
+    </figure>
+  );
+}
+
+/** Liens d'itinéraire d'un cabinet, selon l'appareil (DirectionsLink). */
+const directionsUrls = (location: PracticeLocation) => ({
+  web: googleMapsDirectionsUrl(location),
+  apple: appleMapsDirectionsUrl(location),
+  android: geoDirectionsUri(location),
+});
+
 /** Bouton « Itinéraire » d'un cabinet : ouvre l'application de navigation du visiteur (DirectionsLink). */
 function Directions({ content, location, className }: { content: SiteContent; location: PracticeLocation; className?: string }) {
   const copy = getCopy(content.locale);
   return (
     <DirectionsLink
-      urls={{ web: googleMapsDirectionsUrl(location), apple: appleMapsDirectionsUrl(location), android: geoDirectionsUri(location) }}
+      urls={directionsUrls(location)}
       newTab={copy.newTab}
       className={cn(buttonVariants({ variant: "secondary", size: "md" }), className)}
     >

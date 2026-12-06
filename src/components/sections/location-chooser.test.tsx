@@ -28,8 +28,9 @@ function stubGeolocation() {
   vi.stubGlobal("navigator", { ...navigator, geolocation: { getCurrentPosition: (success: Success, error: () => void) => calls.push({ success, error }) } });
   return calls;
 }
-const renderChooser = (locations = LOCATIONS, locate = true) =>
-  render(<LocationChooser locations={locations} labels={LABELS} panels={PANELS} locate={locate} />);
+// Variante « carte du pays » (gardée en réserve) par défaut dans ces tests : elle couvre aussi les onglets numérotés.
+const renderChooser = (locations = LOCATIONS, locate = true, countryMap = true) =>
+  render(<LocationChooser locations={locations} labels={LABELS} panels={PANELS} locate={locate} countryMap={countryMap} />);
 const tabs = () => screen.getAllByRole("tab");
 const shown = () => screen.getAllByRole("tabpanel").map((panel) => panel.textContent); // les fiches masquées (hidden) sont hors arbre a11y
 
@@ -117,6 +118,17 @@ describe("LocationChooser", () => {
     );
     expect(shown()).toEqual(["Fiche Gare"]);
     expect(scrollIntoView.mock.contexts).toContain(document.getElementById("acces"));
+  });
+
+  it("par défaut : sélecteur segmenté horizontal, cabinets côte à côte sans numéro, sans carte du pays", () => {
+    renderChooser(LOCATIONS, false, false);
+    const list = screen.getByRole("tablist", { name: LABELS.nav });
+    expect(list).toHaveAttribute("aria-orientation", "horizontal");
+    expect(list.className).toContain("grid-flow-col");
+    expect(tabs().map((t) => t.textContent)).toEqual(["Dudelange", "Luxembourg-Gare"]);
+    expect(screen.queryByRole("img")).toBeNull();
+    fireEvent.keyDown(tabs()[0]!, { key: "ArrowRight" });
+    expect(shown()).toEqual(["Fiche Gare"]);
   });
 
   it("« Le plus proche de moi » masqué par défaut (DECISIONS 06/12/2026)", () => {

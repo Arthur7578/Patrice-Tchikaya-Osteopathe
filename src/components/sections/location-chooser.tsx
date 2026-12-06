@@ -46,9 +46,11 @@ const currentHash = () => window.location.hash;
 const noHash = () => "";
 
 /**
- * Choix du cabinet (plusieurs cabinets) : carte du pays avec un repère numéroté par cabinet, un onglet par cabinet,
- * puis la fiche du cabinet choisi (adresse et itinéraire, téléphone, horaires, accès), rendue par le serveur
- * (`panels`). Les deux cabinets restent visibles en permanence dans les onglets et sur la carte ; seule la fiche change.
+ * Choix du cabinet (plusieurs cabinets) : un onglet par cabinet, côte à côte dans un sélecteur segmenté (les options
+ * se voient d'un coup d'œil), puis la fiche du cabinet choisi (plan, adresse et itinéraire, téléphone, horaires,
+ * accès), rendue par le serveur (`panels`). Seule la fiche change.
+ * `countryMap` (gardée en réserve, DECISIONS 07/12/2026) : carte du pays avec un repère numéroté par cabinet, au-dessus
+ * d'onglets empilés et numérotés.
  * « Le plus proche de moi » (`locate`, masqué pour l'instant : DECISIONS 06/12/2026) : distance à vol d'oiseau de chaque
  * cabinet, et sélection du plus proche. La position ne quitte jamais l'appareil (calcul local, aucune requête) et n'est
  * demandée qu'au clic.
@@ -59,11 +61,13 @@ export function LocationChooser({
   labels,
   panels,
   locate: canOfferLocate = false,
+  countryMap = false,
 }: {
   locations: ChooserLocation[];
   labels: ChooserLabels;
   panels: ReactNode[];
   locate?: boolean;
+  countryMap?: boolean;
 }) {
   const interactive = useSyncExternalStore(noSubscribe, isClient, isServer);
   const supported = useSyncExternalStore(noSubscribe, canLocate, isServer);
@@ -125,8 +129,8 @@ export function LocationChooser({
     const active = interactive && i === selected;
     return (
       <>
-        <PinNumber n={i + 1} active={active || !interactive} />
-        <span className="flex min-w-0 flex-col">
+        {countryMap && <PinNumber n={i + 1} active={active || !interactive} />}
+        <span className={cn("flex min-w-0 flex-col", !countryMap && "items-center")}>
           <span className="font-semibold text-ink">{location.place}</span>
           {km !== undefined && (
             <span className="text-sm text-slate-600">
@@ -142,17 +146,20 @@ export function LocationChooser({
   };
   const tabClass = (active: boolean) =>
     cn(
-      "flex min-h-14 w-full items-center gap-3 rounded-xl border px-3 py-2 text-left transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sage-700 motion-reduce:transition-none",
+      "flex w-full items-center gap-3 rounded-xl border px-3 py-2 transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sage-700 motion-reduce:transition-none",
+      countryMap ? "min-h-14 text-left" : "min-h-12 justify-center text-center text-balance",
       active ? "border-sage-700 bg-white shadow-sm" : "border-transparent hover:border-sage-300 hover:bg-white/70",
     );
+  // Sélecteur segmenté : les cabinets côte à côte sur un rail teinté, le choisi en blanc et bordé.
+  const listClass = countryMap ? "flex flex-col gap-2" : "grid auto-cols-fr grid-flow-col gap-1 rounded-2xl bg-sage-100 p-1";
 
   const pins = located.map((l) => ({ id: l.id, n: locations.indexOf(l) + 1, place: l.place, ...projectLuxembourg(l.geo) }));
 
   return (
     <div className="mt-6 overflow-hidden rounded-2xl border border-sage-200">
-      <div className="bg-sage-50 p-4">
+      <div className={cn("bg-sage-50", countryMap ? "p-4" : "p-2")}>
         <div className="flex flex-col gap-3">
-          {pins.length > 1 && (
+          {countryMap && pins.length > 1 && (
             // Pays entier, et les frontières entre ses voisins pour situer les noms des pays.
             <svg viewBox={MAP_VIEWBOX} role="img" aria-label={labels.mapLabel} className="mx-auto block w-full max-w-[260px]">
               <path d={NEIGHBOUR_BORDERS} fill="none" className="stroke-slate-400" strokeWidth={1} strokeDasharray="3 3" strokeLinejoin="round" />
@@ -189,7 +196,7 @@ export function LocationChooser({
             </svg>
           )}
           {interactive ? (
-            <div role="tablist" aria-label={labels.nav} aria-orientation="vertical" className="flex flex-col gap-2">
+            <div role="tablist" aria-label={labels.nav} aria-orientation={countryMap ? "vertical" : "horizontal"} className={listClass}>
               {locations.map((location, i) => (
                 <button
                   key={location.id}
@@ -212,7 +219,7 @@ export function LocationChooser({
             </div>
           ) : (
             <nav aria-label={labels.nav}>
-              <ul className="flex flex-col gap-2">
+              <ul className={listClass}>
                 {locations.map((location, i) => (
                   <li key={location.id}>
                     <a href={`#${location.id}`} className={tabClass(false)}>

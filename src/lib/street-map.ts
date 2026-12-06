@@ -1,0 +1,42 @@
+import type { Geo } from "@/lib/content/types";
+import manifest from "@/content/street-maps.json";
+
+/**
+ * Plan du quartier de chaque cabinet (fiche du cabinet) : image fixe générée une fois par `npm run maps:build` à partir
+ * des tuiles OpenStreetMap, commitée dans `public/maps/` (DECISIONS 07/12/2026). Aucune requête vers un service de
+ * cartes au chargement de la page (règle 5) ; le repère du cabinet est posé au centre par le site.
+ */
+export const TILE_SIZE = 256;
+export const STREET_MAP = { zoom: 16, width: 800, height: 400 } as const;
+
+/** Position en pixels dans le monde (projection Web Mercator des tuiles) au niveau de zoom donné. */
+export function worldPixel({ latitude, longitude }: Geo, zoom: number): { x: number; y: number } {
+  const size = TILE_SIZE * 2 ** zoom;
+  const sin = Math.sin((latitude * Math.PI) / 180);
+  return { x: ((longitude + 180) / 360) * size, y: (0.5 - Math.log((1 + sin) / (1 - sin)) / (4 * Math.PI)) * size };
+}
+
+/** Tuiles à assembler pour une image `width`×`height` centrée sur `geo`, avec la position de chacune dans l'image. */
+export function tilePlan(geo: Geo, zoom: number, width: number, height: number) {
+  const center = worldPixel(geo, zoom);
+  const left = Math.round(center.x - width / 2);
+  const top = Math.round(center.y - height / 2);
+  const tiles: { x: number; y: number; left: number; top: number }[] = [];
+  for (let y = Math.floor(top / TILE_SIZE); y <= Math.floor((top + height - 1) / TILE_SIZE); y++)
+    for (let x = Math.floor(left / TILE_SIZE); x <= Math.floor((left + width - 1) / TILE_SIZE); x++)
+      tiles.push({ x, y, left: x * TILE_SIZE - left, top: y * TILE_SIZE - top });
+  return tiles;
+}
+
+export type StreetMapImage = { src: string; width: number; height: number; geo: Geo };
+
+/**
+ * Plan d'un cabinet, seulement s'il a été généré pour sa position actuelle (coordonnées déplacées dans Notion :
+ * plus de plan, plutôt qu'un repère au mauvais endroit, jusqu'au prochain `maps:build`).
+ */
+export function streetMap(id: string, geo: Geo | null, maps: Record<string, StreetMapImage> = manifest): StreetMapImage | null {
+  const map = maps[id];
+  if (!map || !geo) return null;
+  const same = Math.abs(map.geo.latitude - geo.latitude) < 1e-6 && Math.abs(map.geo.longitude - geo.longitude) < 1e-6;
+  return same ? map : null;
+}
