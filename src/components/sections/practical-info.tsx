@@ -407,7 +407,8 @@ function StreetMap({ content, location, map }: { content: SiteContent; location:
           width={map.width}
           height={map.height}
           alt={copy.infos.streetMapAlt(placeName(location))}
-          sizes="(min-width: 1024px) 40vw, 90vw"
+          // Déjà compressée (webp) ; pas de ré-encodage par l'optimiseur, qui rendait les noms de rues flous.
+          unoptimized
           className="aspect-[2/1] h-auto w-full object-cover"
         />
         <MapPin

@@ -21,7 +21,7 @@ describe("PracticalInfo : plan du quartier", () => {
     expect(link.getAttribute("href")).toContain("google.com/maps/dir");
     const img = link.querySelector("img")!;
     expect(img.getAttribute("alt")).toBe(COPY.infos.streetMapAlt("Dudelange"));
-    expect(img.getAttribute("src")).toContain(encodeURIComponent(`/maps/${dudelange!.id}.webp`));
+    expect(img.getAttribute("src")).toBe(`/maps/${dudelange!.id}.webp`); // image déjà compressée, servie telle quelle
     expect(link.querySelectorAll("svg")).toHaveLength(1); // le repère, pas l'icône de navigation
     expect(visibleText(figure.querySelector("figcaption")!)).toBe(COPY.infos.mapCredit);
     expect(root.querySelector(`#${gare!.id} figure`)).toBeNull();

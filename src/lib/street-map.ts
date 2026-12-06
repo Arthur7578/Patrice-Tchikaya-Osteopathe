@@ -7,7 +7,11 @@ import manifest from "@/content/street-maps.json";
  * cartes au chargement de la page (règle 5) ; le repère du cabinet est posé au centre par le site.
  */
 export const TILE_SIZE = 256;
-export const STREET_MAP = { zoom: 16, width: 800, height: 400 } as const;
+/**
+ * Zoom 16 (environ 750 m de large) et image petite : affichée presque à sa taille réelle sur mobile (~330 px), les
+ * noms de rues restent lisibles. À 800 px de large, réduits de moitié, ils faisaient 5 px.
+ */
+export const STREET_MAP = { zoom: 16, width: 480, height: 240 } as const;
 
 /** Position en pixels dans le monde (projection Web Mercator des tuiles) au niveau de zoom donné. */
 export function worldPixel({ latitude, longitude }: Geo, zoom: number): { x: number; y: number } {
