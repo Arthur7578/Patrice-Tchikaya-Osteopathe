@@ -31,6 +31,9 @@ export const COPY_FR = {
     bookMobile: "Prendre rendez-vous",
     call: (phone: string) => `Appeler le ${phone}`,
     callCabinet: (phone: string) => `Appeler le cabinet au ${phone}`, // bouton icône de la barre mobile
+    callChoose: "Appeler un cabinet",
+    callSheetTitle: "Quel cabinet appeler\u00a0?",
+    callSheetClose: "Fermer",
     bookAt: (place: string) => `Prendre RDV à ${place}`, // un bouton par cabinet quand leurs liens de RDV diffèrent
   },
   hero: {

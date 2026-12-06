@@ -65,10 +65,11 @@ describe("/paiement : rendu", () => {
     expect(steps[0]!.querySelector(".sr-only")?.text).toBe(COPY.payment.step(1));
   });
 
-  it("l'aide affiche le téléphone du cabinet en lien tel: et la phrase de remboursement", async () => {
+  it("l'aide affiche le téléphone de chaque cabinet en lien tel: (jamais le mobile) et la phrase de remboursement", async () => {
     getSiteContent.mockResolvedValue(C);
     const root = await renderPage(Paiement);
-    expect(root.querySelector(`#aide-title ~ a[href="tel:${C.contact.phoneE164}"]`)).not.toBeNull();
+    const phones = C.locations.map((l) => l.phone!.e164);
+    expect(root.querySelectorAll('#aide-title ~ span a[href^="tel:"]').map((a) => a.getAttribute("href")).sort()).toEqual(phones.map((p) => `tel:${p}`).sort());
     expect(visibleText(root)).toContain(C.consultation.reimbursement.slice(0, 30));
   });
 });

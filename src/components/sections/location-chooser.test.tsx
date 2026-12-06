@@ -28,7 +28,8 @@ function stubGeolocation() {
   vi.stubGlobal("navigator", { ...navigator, geolocation: { getCurrentPosition: (success: Success, error: () => void) => calls.push({ success, error }) } });
   return calls;
 }
-const renderChooser = (locations = LOCATIONS) => render(<LocationChooser locations={locations} labels={LABELS} panels={PANELS} />);
+const renderChooser = (locations = LOCATIONS, locate = true) =>
+  render(<LocationChooser locations={locations} labels={LABELS} panels={PANELS} locate={locate} />);
 const tabs = () => screen.getAllByRole("tab");
 const shown = () => screen.getAllByRole("tabpanel").map((panel) => panel.textContent); // les fiches masquées (hidden) sont hors arbre a11y
 
@@ -102,6 +103,26 @@ describe("LocationChooser", () => {
       window.dispatchEvent(new HashChangeEvent("hashchange"));
     });
     expect(shown()).toEqual(["Fiche Gare"]);
+  });
+
+  it("ancre d'une fiche (#acces) : la fiche qui la porte est affichée et l'ancre ramenée à l'écran", () => {
+    const withAnchor = [LOCATIONS[0]!, { ...LOCATIONS[1]!, anchors: ["acces"] }];
+    window.location.hash = "#acces";
+    render(
+      <LocationChooser
+        locations={withAnchor}
+        labels={LABELS}
+        panels={[<p key="d">Fiche Dudelange</p>, <p key="g" id="acces">Fiche Gare</p>]}
+      />,
+    );
+    expect(shown()).toEqual(["Fiche Gare"]);
+    expect(scrollIntoView.mock.contexts).toContain(document.getElementById("acces"));
+  });
+
+  it("« Le plus proche de moi » masqué par défaut (DECISIONS 06/12/2026)", () => {
+    stubGeolocation();
+    renderChooser(LOCATIONS, false);
+    expect(screen.queryByRole("button", { name: LABELS.locate })).toBeNull();
   });
 
   it("sans ancre de cabinet : pas de défilement forcé", () => {

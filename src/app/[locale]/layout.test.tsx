@@ -99,7 +99,8 @@ describe("layout racine : rendu", () => {
     const body = (await renderLayout()).querySelector("body")!;
     const first = body.childNodes.find((n) => n.nodeType === 1) as unknown as { getAttribute(n: string): string };
     expect(first.getAttribute("href")).toBe("#contenu");
-    const order = ["header", "main#contenu", "footer", 'a[aria-label^="Appeler le cabinet"]'].map((selector) =>
+    // Barre mobile : plusieurs cabinets, son bouton d'appel ouvre le choix du cabinet (fenêtre rendue juste après).
+    const order = ["header", "main#contenu", "footer", `button[popovertarget="choix-appel"][aria-label]`, "#choix-appel"].map((selector) =>
       body.innerHTML.indexOf(body.querySelector(selector)!.outerHTML),
     );
     expect(order).toEqual([...order].sort((a, b) => a - b));

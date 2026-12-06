@@ -22,6 +22,9 @@ export const COPY_LB: UiCopy = {
     bookMobile: "Rendez-vous huelen",
     call: (phone) => `${phone} uruffen`,
     callCabinet: (phone) => `De Cabinet um ${phone} uruffen`,
+    callChoose: "E Cabinet uruffen",
+    callSheetTitle: "Wéi ee Cabinet wëllt Dir uruffen?",
+    callSheetClose: "Zoumaachen",
     bookAt: (place) => `Rendez-vous zu ${place}`,
   },
   hero: {

@@ -19,6 +19,9 @@ export const COPY_PT: UiCopy = {
     bookMobile: "Marcar consulta",
     call: (phone) => `Ligar para ${phone}`,
     callCabinet: (phone) => `Ligar para o consultório: ${phone}`,
+    callChoose: "Ligar para um consultório",
+    callSheetTitle: "Para que consultório quer ligar?",
+    callSheetClose: "Fechar",
     bookAt: (place) => `Marcar em ${place}`,
   },
   hero: {

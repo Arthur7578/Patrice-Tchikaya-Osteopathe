@@ -1,4 +1,4 @@
-import type { Booking, PracticeLocation, SiteContent } from "./types";
+import type { Booking, Phone, PracticeLocation, SiteContent } from "./types";
 
 /**
  * Nom de lieu d'un cabinet, tel qu'on le cherche : « Dudelange », « Luxembourg-Gare » (ville + quartier). Nom propre :
@@ -29,3 +29,15 @@ export const googleBusinessUrls = (content: SiteContent): string[] => [
 /** Adresse postale sur une ligne : « 46 Avenue Grande-Duchesse Charlotte, 3440 Dudelange, Luxembourg ». */
 export const fullAddress = (location: PracticeLocation) =>
   `${location.street}, ${location.postalCode} ${location.locality}, ${location.countryName}`;
+
+/**
+ * Cabinets dans l'ordre d'affichage du site (infos pratiques, numéros) : du nord au sud, l'ordre de lecture de la carte
+ * (DECISIONS 06/12/2026). Un cabinet sans GPS vient après ; à égalité, l'ordre de Notion. Le cabinet principal reste
+ * `locations[0]` (pages juridiques, JSON-LD).
+ */
+export const northToSouth = (locations: PracticeLocation[]): PracticeLocation[] =>
+  [...locations].sort((a, b) => (b.geo?.latitude ?? -90) - (a.geo?.latitude ?? -90));
+
+/** Numéros des cabinets qui en ont un (jamais le mobile du praticien), du nord au sud. */
+export const cabinetPhones = (content: SiteContent): { id: string; place: string; phone: Phone }[] =>
+  northToSouth(content.locations).flatMap((l) => (l.phone ? [{ id: l.id, place: placeName(l), phone: l.phone }] : []));

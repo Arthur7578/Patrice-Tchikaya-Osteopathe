@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import type { LucideIcon } from "lucide-react";
-import { Building2, Fingerprint, Info, Landmark, Lock, Phone, Receipt, Smartphone, UserCheck } from "lucide-react";
+import { Building2, Fingerprint, Info, Landmark, Lock, Receipt, Smartphone, UserCheck } from "lucide-react";
 import { BackToHome } from "@/components/layout/back-to-home";
 import { Eyebrow } from "@/components/ui/eyebrow";
 import { localeAlternates } from "@/config/i18n";
@@ -10,6 +10,7 @@ import { getSiteContent } from "@/lib/content/get-site-content";
 import { routeLocale } from "@/lib/i18n/route-locale";
 import { cn } from "@/lib/utils";
 import { placeNames } from "@/lib/content/locations";
+import { CallNumbers } from "@/components/ui/call-action";
 
 const REASSURANCE_ICONS: LucideIcon[] = [Landmark, Lock, Fingerprint, UserCheck];
 const FIRST_TIME_ICONS: LucideIcon[] = [Smartphone, Building2];
@@ -45,7 +46,8 @@ export async function generateMetadata({ params }: PageProps<"/[locale]/paiement
  * Ce qui n'est pas renseigné n'est pas affiché ; une section sans ligne dans Notion est masquée.
  */
 export default async function PaiementPage({ params }: PageProps<"/[locale]/paiement">) {
-  const { payment, consultation, contact, locale } = await getSiteContent(await routeLocale(params));
+  const content = await getSiteContent(await routeLocale(params));
+  const { payment, consultation, locale } = content;
   const copy = getCopy(locale);
   const t = typography(locale);
   const { wero, page } = payment;
@@ -204,13 +206,7 @@ export default async function PaiementPage({ params }: PageProps<"/[locale]/paie
             </p>
           )}
           {page.help.text && <p className="mt-4 text-slate-600">{t(page.help.text)}</p>}
-          <a
-            href={`tel:${contact.phoneE164}`}
-            className="mt-2 inline-flex items-center gap-2 font-semibold text-sage-700 underline underline-offset-4"
-          >
-            <Phone aria-hidden="true" className="size-4 shrink-0" />
-            {contact.phoneDisplay}
-          </a>
+          <CallNumbers content={content} icon linkClassName="inline-flex items-center gap-2 font-semibold text-sage-700 underline underline-offset-4" />
           <p className="mt-6 flex gap-3 border-t border-slate-200/80 pt-6 text-sm text-slate-600">
             <Receipt aria-hidden="true" className="mt-0.5 size-4 shrink-0 text-sage-700" />
             {consultation.reimbursement}

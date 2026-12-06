@@ -1,4 +1,4 @@
-import { CalendarDays, CircleCheck, Clock, Phone, Star } from "lucide-react";
+import { CalendarDays, CircleCheck, Clock, Star } from "lucide-react";
 import { BookingLink } from "@/components/booking/booking-link";
 import { ImagePlaceholder } from "@/components/ui/image-placeholder";
 import { GoogleMapsAttribution } from "@/components/ui/google-maps-attribution";
@@ -10,10 +10,11 @@ import type { HeroPointId } from "@/lib/content/rows";
 import type { SiteContent } from "@/lib/content/types";
 import { cn } from "@/lib/utils";
 import { placeNames } from "@/lib/content/locations";
+import { CallAction } from "@/components/ui/call-action";
 
 export function Hero({ content }: { content: SiteContent }) {
   const copy = getCopy(content.locale);
-  const { seo, contact, consultation, booking, rating, images, rowOrder } = content;
+  const { seo, consultation, booking, rating, images, rowOrder } = content;
   const heroImage = images.hero.src ? images.hero : images.portrait;
 
   return (
@@ -47,10 +48,7 @@ export function Hero({ content }: { content: SiteContent }) {
               <CalendarDays aria-hidden="true" />
               {copy.cta.book}
             </BookingLink>
-            <a href={`tel:${contact.phoneE164}`} className={buttonVariants({ variant: "secondary", size: "lg" })}>
-              <Phone aria-hidden="true" />
-              {copy.cta.call(contact.phoneDisplay)}
-            </a>
+            <CallAction content={content} className={buttonVariants({ variant: "secondary", size: "lg" })} />
           </div>
 
           <ul className="mt-8 flex flex-wrap gap-x-5 gap-y-2 text-sm text-slate-600">

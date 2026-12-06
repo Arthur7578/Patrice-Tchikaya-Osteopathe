@@ -19,6 +19,9 @@ export const COPY_DE: UiCopy = {
     bookMobile: "Termin buchen",
     call: (phone) => `${phone} anrufen`,
     callCabinet: (phone) => `Die Praxis unter ${phone} anrufen`,
+    callChoose: "Praxis anrufen",
+    callSheetTitle: "Welche Praxis möchten Sie anrufen?",
+    callSheetClose: "Schließen",
     bookAt: (place) => `Termin in ${place} buchen`,
   },
   hero: {

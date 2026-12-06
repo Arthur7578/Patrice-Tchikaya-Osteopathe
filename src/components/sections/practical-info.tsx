@@ -27,13 +27,14 @@ import { SiteImage } from "@/components/ui/site-image";
 import { localePath } from "@/config/i18n";
 import { getCopy } from "@/content/ui-copy";
 import { ACCESS_ROW_IDS, INFO_ROW_IDS, type AccessRowId, type InfoRowId } from "@/lib/content/rows";
-import { hasPerLocationBooking, locationBooking, placeName } from "@/lib/content/locations";
+import { hasPerLocationBooking, locationBooking, northToSouth, placeName } from "@/lib/content/locations";
 import { LocationChooser } from "@/components/sections/location-chooser";
 import { LocationNumber } from "@/components/ui/location-number";
 import type { PracticeLocation, SiteContent } from "@/lib/content/types";
 import { appleMapsDirectionsUrl, geoDirectionsUri, googleMapsDirectionsUrl } from "@/lib/maps";
 import { DirectionsLink } from "@/components/ui/directions-link";
 import { cn } from "@/lib/utils";
+import { CallAction } from "@/components/ui/call-action";
 
 const DL = "grid grid-cols-[auto_1fr] gap-x-4 gap-y-5";
 
@@ -55,6 +56,8 @@ export function PracticalInfo({ content }: { content: SiteContent }) {
   const copy = getCopy(content.locale);
   const { contact, consultation, payment, languages, images, booking, locations } = content;
   const multi = locations.length > 1;
+  // Ordre de lecture de la carte : du nord au sud.
+  const ordered = northToSouth(locations);
   const perLocationBooking = hasPerLocationBooking(content);
   const { labels } = copy.infos;
   const foldedLabels: Record<FoldedId, string> = {
@@ -135,7 +138,7 @@ export function PracticalInfo({ content }: { content: SiteContent }) {
               <p className="mt-4 text-pretty text-slate-600">{copy.infos.locationsIntro(locations.length)}</p>
               {/* Les cabinets restent visibles ensemble (carte et onglets) ; la fiche du cabinet choisi s'affiche dessous. */}
               <LocationChooser
-                locations={locations.map((l) => ({ id: l.id, place: placeName(l), geo: l.geo }))}
+                locations={ordered.map((l) => ({ id: l.id, place: placeName(l), geo: l.geo, anchors: l === locations[0] ? ["acces"] : [] }))}
                 labels={{
                   nav: copy.infos.chooseLabel,
                   locate: copy.infos.locate,
@@ -148,8 +151,14 @@ export function PracticalInfo({ content }: { content: SiteContent }) {
                   mapLabel: copy.infos.mapLabel(locations.filter((l) => l.geo).map(placeName)),
                   countries: copy.infos.countries,
                 }}
-                panels={locations.map((location, i) => (
-                  <LocationPanel key={location.id} content={content} location={location} index={i} />
+                panels={ordered.map((location, i) => (
+                  <LocationPanel
+                    key={location.id}
+                    content={content}
+                    location={location}
+                    n={i + 1}
+                    anchor={location === locations[0] ? "acces" : undefined}
+                  />
                 ))}
               />
               <h3 className="mt-8 font-semibold text-ink">{copy.infos.sharedTitle(locations.length)}</h3>
@@ -189,7 +198,7 @@ export function PracticalInfo({ content }: { content: SiteContent }) {
             <div className="mt-4 rounded-2xl border border-slate-200/80 bg-white p-6 md:p-8">
               <p className="text-slate-600">{copy.infos.bookingExternalText}</p>
               <div className="mt-6 flex flex-col gap-3">
-                {locations.map((location) => (
+                {ordered.map((location) => (
                   <BookingLink
                     key={location.id}
                     booking={locationBooking(content, location)}
@@ -278,17 +287,10 @@ function Folded({
   );
 }
 
-/** Bouton « Appeler » du bloc de réservation : numéro principal du praticien. */
+/** Bouton « Appeler » du bloc de réservation : numéro principal, ou choix du cabinet (CallAction). */
 function CallButton({ content }: { content: SiteContent }) {
-  const { contact } = content;
   return (
-    <a
-      href={`tel:${contact.phoneE164}`}
-      className={cn(buttonVariants({ variant: "secondary", size: "lg" }), "max-sm:whitespace-normal max-sm:text-center")}
-    >
-      <Phone aria-hidden="true" />
-      {getCopy(content.locale).cta.call(contact.phoneDisplay)}
-    </a>
+    <CallAction content={content} className={cn(buttonVariants({ variant: "secondary", size: "lg" }), "max-sm:whitespace-normal max-sm:text-center")} />
   );
 }
 
@@ -312,49 +314,49 @@ function MobileLine({ content }: { content: SiteContent }) {
 
 /**
  * Fiche d'un cabinet (plusieurs cabinets), affichée par LocationChooser. Le titre ne sert qu'aux lecteurs d'écran et
- * au rendu sans JS (l'onglet nomme déjà le cabinet). Puis le conseil de choix (Notion), l'adresse et le numéro, deux
- * gros boutons « Itinéraire » et « Appeler » (les deux gestes attendus ici), les horaires et « Venir au cabinet » replié.
- * L'ancre #acces (liens des guides) vise le premier cabinet.
+ * au rendu sans JS (l'onglet nomme déjà le cabinet). Puis l'adresse avec, à côté, « Itinéraire », le numéro avec, à
+ * côté, « Appeler » (chaque geste près de l'information qu'il utilise), les horaires de la semaine et « Venir au
+ * cabinet » replié. `n` : numéro du cabinet (ordre nord-sud de la carte) ; `anchor` : ancre #acces (liens des guides),
+ * sur le cabinet principal. Le conseil de choix (Notion) n'est pas affiché pour l'instant (DECISIONS 06/12/2026).
  */
-function LocationPanel({ content, location, index }: { content: SiteContent; location: PracticeLocation; index: number }) {
+function LocationPanel({ content, location, n, anchor }: { content: SiteContent; location: PracticeLocation; n: number; anchor?: string }) {
   const copy = getCopy(content.locale);
   const { phone } = location;
-  const line = "flex items-start gap-3 text-slate-700";
-  const icon = "mt-0.5 size-5 shrink-0 text-sage-700";
+  const line = "flex items-center gap-3 text-slate-700";
+  const icon = "size-5 shrink-0 text-sage-700";
+  const call = cn(buttonVariants({ variant: "secondary", size: "md" }), "ml-auto shrink-0 px-4");
   return (
     <>
       <h3 className="flex items-center gap-2 text-xl font-semibold text-ink">
-        <LocationNumber n={index + 1} />
+        <LocationNumber n={n} />
         {location.name}
       </h3>
-      {location.hint && <p className="mt-2 text-sm text-pretty text-slate-600">{location.hint}</p>}
-      <div id={index === 0 ? "acces" : undefined} className="mt-4 scroll-mt-20 space-y-2">
+      <div id={anchor} className="mt-4 scroll-mt-20 space-y-3 in-[[role=tabpanel]]:mt-0">
         {/* <div> et non <p> : <address> est un bloc, interdit dans un paragraphe (erreur d'hydratation). */}
-        <div className={line}>
-          <MapPin aria-hidden="true" className={icon} />
-          <span className="sr-only">{copy.infos.labels.address}</span>
-          <address className="not-italic">
-            {location.street}
-            <br />
-            {location.postalCode} {location.locality}
-          </address>
+        {/* Adresse puis, juste dessous, « Itinéraire » : à côté, l'adresse serait coupée en morceaux sur mobile. */}
+        <div className="flex items-start gap-3 text-slate-700">
+          <MapPin aria-hidden="true" className={cn(icon, "mt-0.5")} />
+          <div className="min-w-0">
+            <span className="sr-only">{copy.infos.labels.address}</span>
+            <address className="not-italic">
+              {location.street}
+              <br />
+              {location.postalCode} {location.locality}
+            </address>
+            <Directions content={content} location={location} className="mt-2 px-4" />
+          </div>
         </div>
         {/* Cabinet sans ligne propre : ni numéro ni bouton (jamais le numéro d'un autre cabinet) ; le mobile suit. */}
         {phone && (
-          <p className={line}>
+          <div className={line}>
             <Phone aria-hidden="true" className={icon} />
             <span className="sr-only">{copy.infos.labels.phone}</span>
-            <span>{phone.display}</span>
-          </p>
-        )}
-      </div>
-      <div className={cn("mt-4 grid gap-3", phone && "grid-cols-2")}>
-        <Directions content={content} location={location} className="w-full" />
-        {phone && (
-          <a href={`tel:${phone.e164}`} className={cn(buttonVariants({ variant: "secondary", size: "md" }), "w-full")}>
-            <Phone aria-hidden="true" />
-            {copy.infos.callShort}
-          </a>
+            <span className="tabular-nums">{phone.display}</span>
+            <a href={`tel:${phone.e164}`} className={call}>
+              <Phone aria-hidden="true" />
+              {copy.infos.callShort}
+            </a>
+          </div>
         )}
       </div>
       <dl className={`mt-6 ${DL}`}>{hoursRow(content, location)}</dl>
@@ -379,16 +381,36 @@ function Directions({ content, location, className }: { content: SiteContent; lo
   );
 }
 
-/** Horaires d'un cabinet ; null s'il n'en a pas. */
+/** « Lundi : 08:30–19:00 » → jour et horaires ; null si la ligne n'a pas cette forme (« Fermé les jours fériés »). */
+export const splitHoursLine = (line: string): { day: string; hours: string } | null => {
+  const match = /^([^:]+?)\s?:\s+(.+)$/.exec(line);
+  return match ? { day: match[1]!, hours: match[2]! } : null;
+};
+
+/**
+ * Horaires d'un cabinet, toute la semaine (on réserve souvent pour dans quelques jours) : jours et horaires en deux
+ * colonnes alignées, chiffres à chasse fixe. Une ligne sans « jour : horaires » occupe les deux colonnes. Null sans
+ * horaires.
+ */
 function hoursRow(content: SiteContent, location: PracticeLocation): ReactNode {
   if (location.openingHoursLines.length === 0) return null;
   return (
     <InfoRow icon={CalendarDays} label={getCopy(content.locale).infos.labels.hours}>
-      {location.openingHoursLines.map((line) => (
-        <p key={line} className="text-slate-600">
-          {line}
-        </p>
-      ))}
+      <div className="mt-1 grid grid-cols-[auto_1fr] gap-x-4 gap-y-0.5 text-slate-600">
+        {location.openingHoursLines.map((line) => {
+          const parts = splitHoursLine(line);
+          return parts ? (
+            <p key={line} className="col-span-2 grid grid-cols-subgrid">
+              <span>{parts.day}</span>{" "}
+              <span className="tabular-nums">{parts.hours}</span>
+            </p>
+          ) : (
+            <p key={line} className="col-span-2">
+              {line}
+            </p>
+          );
+        })}
+      </div>
     </InfoRow>
   );
 }

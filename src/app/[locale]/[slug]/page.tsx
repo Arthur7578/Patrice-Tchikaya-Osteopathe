@@ -1,4 +1,4 @@
-import { CalendarDays, ChevronRight, Phone } from "lucide-react";
+import { CalendarDays, ChevronRight } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound, permanentRedirect } from "next/navigation";
@@ -19,6 +19,7 @@ import { buildGuideGraph, buildMotifGraph } from "@/lib/seo/json-ld";
 import { guideMeta, motifMeta } from "@/lib/seo/metadata";
 import { cn } from "@/lib/utils";
 import { placeNames } from "@/lib/content/locations";
+import { CallAction } from "@/components/ui/call-action";
 
 /**
  * Adresse inconnue au build : rendue à la demande, puis 404 (notFound ci-dessous) avec la page « Page introuvable »
@@ -96,7 +97,7 @@ export default async function MotifPage({ params }: PageProps<"/[locale]/[slug]"
   }
   const { content, motif, page, kind } = found;
   const copy = getCopy(content.locale);
-  const { contact, booking, consultation } = content;
+  const { booking, consultation } = content;
   const meta = (kind === "motif" ? motifMeta : guideMeta)(content, motif);
   // Maillage interne : une seule liste, toutes les autres pages publiées (motifs puis pages d'information).
   const related = publishedPages(content).filter((entry) => entry.slug !== motif.slug);
@@ -141,10 +142,7 @@ export default async function MotifPage({ params }: PageProps<"/[locale]/[slug]"
               <CalendarDays aria-hidden="true" />
               {copy.cta.book}
             </BookingLink>
-            <a href={`tel:${contact.phoneE164}`} className={buttonVariants({ variant: "secondary", size: "lg" })}>
-              <Phone aria-hidden="true" />
-              {copy.cta.call(contact.phoneDisplay)}
-            </a>
+            <CallAction content={content} className={buttonVariants({ variant: "secondary", size: "lg" })} />
           </div>
         </header>
 
@@ -168,13 +166,11 @@ export default async function MotifPage({ params }: PageProps<"/[locale]/[slug]"
               <span className="sm:hidden">{copy.cta.bookMobile}</span>
               <span className="hidden sm:inline">{copy.cta.book}</span>
             </BookingLink>
-            <a
-              href={`tel:${contact.phoneE164}`}
-              className="inline-flex items-center gap-2 font-semibold text-white underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
-            >
-              <Phone aria-hidden="true" className="size-4" />
-              {copy.cta.call(contact.phoneDisplay)}
-            </a>
+            <CallAction
+              content={content}
+              iconClassName="size-4"
+              className="inline-flex cursor-pointer items-center gap-2 font-semibold text-white underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
+            />
           </div>
         </section>
 

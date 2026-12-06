@@ -2,7 +2,7 @@ import Link from "next/link";
 import { localePath } from "@/config/i18n";
 import { getCopy, navLinks } from "@/content/ui-copy";
 import { publishedPages } from "@/lib/content/published";
-import { placeName } from "@/lib/content/locations";
+import { northToSouth, placeName } from "@/lib/content/locations";
 import type { SiteContent } from "@/lib/content/types";
 
 type Props = { content: SiteContent };
@@ -27,7 +27,7 @@ export function SiteFooter({ content }: Props) {
             <h3 className="text-sm font-semibold uppercase tracking-wide text-white">
               {multi ? copy.footer.cabinets : copy.footer.cabinet}
             </h3>
-            {locations.map((location, i) => {
+            {northToSouth(locations).map((location, i) => {
               // Un seul cabinet sans téléphone propre : le numéro principal, comme avant la base Cabinets.
               const phone = location.phone ?? (multi ? null : { display: contact.phoneDisplay, e164: contact.phoneE164 });
               return (

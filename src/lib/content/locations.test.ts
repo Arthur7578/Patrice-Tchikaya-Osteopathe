@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { joinPlaces } from "@/content/places";
 import { FALLBACK_CONTENT as C } from "./fallback";
-import { fullAddress, googleBusinessUrls, hasPerLocationBooking, locationBooking, mainLocation, placeName, placeNames } from "./locations";
+import { cabinetPhones, fullAddress, googleBusinessUrls, northToSouth, hasPerLocationBooking, locationBooking, mainLocation, placeName, placeNames } from "./locations";
 import type { SiteContent } from "./types";
 
 const [dudelange, gare] = C.locations;
@@ -12,6 +12,23 @@ describe("lieux des cabinets", () => {
     expect(placeName(gare!)).toBe("Luxembourg-Gare");
     expect(placeNames(C)).toEqual(["Dudelange", "Luxembourg-Gare"]);
     expect(placeNames({ ...C, locations: [dudelange!, { ...dudelange!, id: "bis" }] })).toEqual(["Dudelange"]);
+  });
+
+  it("ordre d'affichage du nord au sud ; sans GPS en dernier ; à égalité, ordre de Notion", () => {
+    expect(northToSouth([dudelange!, gare!])).toEqual([gare, dudelange]);
+    expect(northToSouth([gare!, dudelange!])).toEqual([gare, dudelange]);
+    const noGeo = { ...gare!, id: "x", geo: null };
+    expect(northToSouth([noGeo, dudelange!]).map((l) => l.id)).toEqual([dudelange!.id, "x"]);
+    const twin = { ...dudelange!, id: "twin" };
+    expect(northToSouth([dudelange!, twin]).map((l) => l.id)).toEqual([dudelange!.id, "twin"]);
+  });
+
+  it("numéros des cabinets : du nord au sud, jamais le mobile ; cabinet sans ligne ignoré", () => {
+    expect(cabinetPhones(C).map((p) => [p.place, p.phone.e164])).toEqual([
+      ["Luxembourg-Gare", gare!.phone!.e164],
+      ["Dudelange", dudelange!.phone!.e164],
+    ]);
+    expect(cabinetPhones({ ...C, locations: [dudelange!, { ...gare!, phone: null }] }).map((p) => p.id)).toEqual([dudelange!.id]);
   });
 
   it("cabinet principal : le premier ; adresse complète sur une ligne", () => {

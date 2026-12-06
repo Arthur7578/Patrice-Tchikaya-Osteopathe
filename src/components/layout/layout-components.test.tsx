@@ -76,6 +76,18 @@ describe("SiteFooter", () => {
   });
 });
 
+describe("MobileActionBar : plusieurs cabinets", () => {
+  it("le bouton d'appel ouvre le choix du cabinet (popover), sans lien tel: direct", () => {
+    const root = render(
+      <MobileActionBar booking={C.booking} phoneE164={C.contact.phoneE164} bookLabel={COPY.cta.bookMobile} callLabel={COPY.cta.callChoose} callChoiceId="choix-appel" />,
+    );
+    const button = root.querySelector("button[popovertarget]")!;
+    expect(button.getAttribute("popovertarget")).toBe("choix-appel");
+    expect(button.getAttribute("aria-label")).toBe(COPY.cta.callChoose);
+    expect(root.querySelector('a[href^="tel:"]')).toBeNull();
+  });
+});
+
 describe("MobileActionBar", () => {
   const root = render(<MobileActionBar booking={C.booking} phoneE164={C.contact.phoneE164} bookLabel={COPY.cta.bookMobile} callLabel={COPY.cta.callCabinet(C.contact.phoneDisplay)} />);
 
@@ -163,10 +175,11 @@ describe("SiteFooter : contenu", () => {
     const text = visibleText(root);
     expect(text).toContain(COPY.footer.cabinets);
     const addresses = root.querySelectorAll("footer address");
-    expect(addresses.map((a) => a.querySelector("span")?.text)).toEqual([dudelange!.name, gare!.name]);
-    expect(visibleText(addresses[1]!)).toContain(gare!.street);
-    expect(addresses[1]!.querySelector('a[href^="tel:"]')).toBeNull(); // pas de numéro propre : jamais celui d'un autre cabinet
-    expect(addresses[0]!.querySelector(`a[href="tel:${dudelange!.phone!.e164}"]`)).not.toBeNull();
+    // Du nord au sud, comme la carte des infos pratiques.
+    expect(addresses.map((a) => a.querySelector("span")?.text)).toEqual([gare!.name, dudelange!.name]);
+    expect(visibleText(addresses[0]!)).toContain(gare!.street);
+    expect(addresses[0]!.querySelector('a[href^="tel:"]')).toBeNull(); // pas de numéro propre : jamais celui d'un autre cabinet
+    expect(addresses[1]!.querySelector(`a[href="tel:${dudelange!.phone!.e164}"]`)).not.toBeNull();
     expect(root.querySelector('a[href="https://g.page/r/GARE"]')?.text).toContain("(Luxembourg-Gare)");
     expect(root.querySelector(`a[href="${dudelange!.googleBusinessUrl}"]`)?.text).toContain("(Dudelange)");
     expectSiteRules(root);

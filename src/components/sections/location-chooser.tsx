@@ -4,10 +4,11 @@ import { LocateFixed } from "lucide-react";
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import type { KeyboardEvent, ReactNode } from "react";
 import type { Geo } from "@/lib/content/types";
-import { distanceKm, LUXEMBOURG_OUTLINE, projectLuxembourg } from "@/lib/luxembourg-map";
+import { distanceKm, LUXEMBOURG_OUTLINE, NEIGHBOUR_BORDERS, projectLuxembourg } from "@/lib/luxembourg-map";
 import { cn } from "@/lib/utils";
 
-export type ChooserLocation = { id: string; place: string; geo: Geo | null };
+/** `anchors` : autres ancres de la fiche (ex. `acces`), qui l'affichent aussi quand l'adresse les vise. */
+export type ChooserLocation = { id: string; place: string; geo: Geo | null; anchors?: string[] };
 /** Textes déjà traduits (règle 1 : ni getCopy ni fonction) ; `distance` contient « {km} ». */
 export type ChooserLabels = {
   nav: string;
@@ -25,6 +26,10 @@ export type ChooserLabels = {
 /** Cabinet le plus proche (plus petite distance). */
 const closestId = (distances: Record<string, number>) => Object.entries(distances).sort((a, b) => a[1] - b[1])[0]?.[0];
 
+/** Le pays entier (contour : 0 0 132 192) et une marge pour les noms des voisins. */
+const MAP_VIEWBOX = "-34 -10 200 226";
+/** Nom du lieu à gauche du repère s'il dépasserait à droite de la carte (largeur estimée : 6,2 unités par lettre). */
+const labelLeft = ({ x, place }: { x: number; place: string }) => x + 12 + place.length * 6.2 > 166;
 const COUNTRY = "fill-slate-600 text-[9px] font-semibold uppercase tracking-wider";
 
 type State = { status: "idle" | "locating" | "error" } | { status: "done"; distances: Record<string, number> };
@@ -44,18 +49,21 @@ const noHash = () => "";
  * Choix du cabinet (plusieurs cabinets) : carte du pays avec un repère numéroté par cabinet, un onglet par cabinet,
  * puis la fiche du cabinet choisi (adresse et itinéraire, téléphone, horaires, accès), rendue par le serveur
  * (`panels`). Les deux cabinets restent visibles en permanence dans les onglets et sur la carte ; seule la fiche change.
- * « Le plus proche de moi » : distance à vol d'oiseau de chaque cabinet, et sélection du plus proche. La position ne
- * quitte jamais l'appareil (calcul local, aucune requête) et n'est demandée qu'au clic (DECISIONS 06/12/2026).
+ * « Le plus proche de moi » (`locate`, masqué pour l'instant : DECISIONS 06/12/2026) : distance à vol d'oiseau de chaque
+ * cabinet, et sélection du plus proche. La position ne quitte jamais l'appareil (calcul local, aucune requête) et n'est
+ * demandée qu'au clic.
  * Sans JS (et au rendu serveur) : liens vers chaque fiche, toutes affichées les unes sous les autres.
  */
 export function LocationChooser({
   locations,
   labels,
   panels,
+  locate: canOfferLocate = false,
 }: {
   locations: ChooserLocation[];
   labels: ChooserLabels;
   panels: ReactNode[];
+  locate?: boolean;
 }) {
   const interactive = useSyncExternalStore(noSubscribe, isClient, isServer);
   const supported = useSyncExternalStore(noSubscribe, canLocate, isServer);
@@ -66,7 +74,7 @@ export function LocationChooser({
   const tabs = useRef<(HTMLButtonElement | null)[]>([]);
   const located = locations.filter((l): l is ChooserLocation & { geo: Geo } => l.geo !== null);
 
-  const hashIndex = locations.findIndex((l) => `#${l.id}` === hash);
+  const hashIndex = locations.findIndex((l) => [l.id, ...(l.anchors ?? [])].some((id) => `#${id}` === hash));
   const selected = picked ?? Math.max(0, hashIndex);
   const select = (index: number) => setPicked(index);
 
@@ -76,10 +84,11 @@ export function LocationChooser({
     return () => window.removeEventListener("hashchange", reset);
   }, []);
 
-  // Arrivée par un lien vers un cabinet (#id) : sa fiche vient d'être affichée, on la ramène à l'écran.
+  // Arrivée par un lien vers un cabinet (#id ou une ancre de sa fiche) : sa fiche vient d'être affichée, on ramène la
+  // cible à l'écran (les fiches qui la précèdent viennent d'être masquées).
   useEffect(() => {
-    if (interactive && hashIndex > 0) document.getElementById(locations[hashIndex]!.id)?.scrollIntoView();
-  }, [interactive, hashIndex, locations]);
+    if (interactive && hashIndex > 0) document.getElementById(hash.slice(1))?.scrollIntoView();
+  }, [interactive, hashIndex, hash]);
 
   const distances = state.status === "done" ? state.distances : null;
   const nearest = distances ? closestId(distances) : undefined;
@@ -138,24 +147,23 @@ export function LocationChooser({
     );
 
   const pins = located.map((l) => ({ id: l.id, n: locations.indexOf(l) + 1, place: l.place, ...projectLuxembourg(l.geo) }));
-  // Carte recadrée au nord du cabinet le plus au nord (repères plus grands), sans couper le sud ni la frontière française.
-  const top = Math.max(-4, Math.min(...pins.map((pin) => pin.y)) - 55);
-  const mid = Math.round((top + 202) / 2);
 
   return (
     <div className="mt-6 overflow-hidden rounded-2xl border border-sage-200">
       <div className="bg-sage-50 p-4">
         <div className="flex flex-col gap-3">
           {pins.length > 1 && (
-            <svg viewBox={`-24 ${top} 206 ${202 - top}`} role="img" aria-label={labels.mapLabel} className="mx-auto block w-full max-w-[340px]">
+            // Pays entier, et les frontières entre ses voisins pour situer les noms des pays.
+            <svg viewBox={MAP_VIEWBOX} role="img" aria-label={labels.mapLabel} className="mx-auto block w-full max-w-[260px]">
+              <path d={NEIGHBOUR_BORDERS} fill="none" className="stroke-slate-400" strokeWidth={1} strokeDasharray="3 3" strokeLinejoin="round" />
               <path d={LUXEMBOURG_OUTLINE} className="fill-white stroke-sage-300" strokeWidth={1.2} strokeLinejoin="round" />
-              <text x={-12} y={mid} transform={`rotate(-90 -12 ${mid})`} textAnchor="middle" className={COUNTRY}>
+              <text x={-22} y={70} transform="rotate(-90 -22 70)" textAnchor="middle" className={COUNTRY}>
                 {labels.countries.belgium}
               </text>
-              <text x={174} y={mid} transform={`rotate(90 174 ${mid})`} textAnchor="middle" className={COUNTRY}>
+              <text x={154} y={70} transform="rotate(90 154 70)" textAnchor="middle" className={COUNTRY}>
                 {labels.countries.germany}
               </text>
-              <text x={40} y={199} textAnchor="middle" className={COUNTRY}>
+              <text x={48} y={208} textAnchor="middle" className={COUNTRY}>
                 {labels.countries.france}
               </text>
               {pins.map((pin) => {
@@ -168,7 +176,11 @@ export function LocationChooser({
                     <text x={pin.x} y={pin.y + 3.5} textAnchor="middle" className={cn("text-[10px] font-bold", active ? "fill-white" : "fill-sage-800")}>
                       {pin.n}
                     </text>
-                    <text x={pin.x + 12} y={pin.y + 3.5} strokeWidth={3} className="fill-ink stroke-sage-50 text-[10px] font-semibold [paint-order:stroke]">
+                    <text
+                      x={labelLeft(pin) ? pin.x - 12 : pin.x + 12}
+                      y={pin.y + 3.5}
+                      textAnchor={labelLeft(pin) ? "end" : "start"}
+                      strokeWidth={3} className="fill-ink stroke-sage-50 text-[10px] font-semibold [paint-order:stroke]">
                       {pin.place}
                     </text>
                   </g>
@@ -212,7 +224,7 @@ export function LocationChooser({
             </nav>
           )}
         </div>
-        {supported && located.length > 1 && (
+        {canOfferLocate && supported && located.length > 1 && (
           <div className="mt-2">
             <button
               type="button"

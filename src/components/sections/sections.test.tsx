@@ -3,6 +3,7 @@ import { COPY_FR as COPY } from "@/content/ui-copy";
 import { FALLBACK_CONTENT as C } from "@/lib/content/fallback";
 import type { SiteContent } from "@/lib/content/types";
 import { bookingAnchors, expectSiteRules, render, visibleText } from "@/test/render";
+import { CALL_CHOICE_ID } from "@/components/ui/call-action";
 import { About } from "./about";
 import { Faq } from "./faq";
 import { Hero } from "./hero";
@@ -147,8 +148,12 @@ describe("Hero : image, note et durée", () => {
     ]);
   });
 
-  it("téléphone du cabinet en lien tel:", () => {
-    expect(render(<Hero content={C} />).querySelector(`#hero-cta a[href="tel:${C.contact.phoneE164}"]`)).not.toBeNull();
+  it("appel : choix du cabinet (plusieurs numéros) ; un seul cabinet : lien tel: direct", () => {
+    const multi = render(<Hero content={C} />).querySelector("#hero-cta button[popovertarget]")!;
+    expect(multi.getAttribute("popovertarget")).toBe(CALL_CHOICE_ID);
+    expect(visibleText(multi)).toBe(COPY.cta.callChoose);
+    const one = { ...C, locations: [C.locations[0]!] };
+    expect(render(<Hero content={one} />).querySelector(`#hero-cta a[href="tel:${C.contact.phoneE164}"]`)).not.toBeNull();
   });
 });
 
@@ -233,7 +238,7 @@ describe("PracticalInfo : bloc de réservation selon le prestataire", () => {
     expect(links).toHaveLength(1);
     expect(links[0]!.getAttribute("target")).toBeUndefined(); // même onglet : le retour arrière ramène au site
     expect(links[0]!.text).toContain(COPY.cta.book);
-    expect(block.querySelectorAll(`a[href="tel:${C.contact.phoneE164}"]`)).toHaveLength(1);
+    expect(block.querySelectorAll(`button[popovertarget="${CALL_CHOICE_ID}"]`)).toHaveLength(1); // choix du cabinet à appeler
     expectSiteRules(root);
   });
 });
@@ -241,7 +246,7 @@ describe("PracticalInfo : bloc de réservation selon le prestataire", () => {
 describe("PracticalInfo : horaires", () => {
   it("affiche chaque ligne d'horaires seulement si elles existent", () => {
     const withHours = withLocation({ openingHoursLines: ["Lundi : 8h – 19h", "Samedi : 9h – 12h"] });
-    expect(visibleText(render(<PracticalInfo content={withHours} />))).toContain("Samedi : 9h – 12h");
+    expect(visibleText(render(<PracticalInfo content={withHours} />))).toContain("Samedi 9h – 12h"); // jour et horaires en colonnes
     expect(visibleText(render(<PracticalInfo content={withLocation({ openingHoursLines: [] })} />))).not.toContain("Lundi");
   });
 });
@@ -298,10 +303,16 @@ describe("Faq : accordéon et aide", () => {
 });
 
 describe("Motifs : ligne d'aide", () => {
-  it("phrase d'aide puis le numéro du cabinet, en lien tel:", () => {
+  it("phrase d'aide puis le numéro de chaque cabinet (nord-sud, sans le mobile), en liens tel: ; un seul cabinet : son numéro", () => {
     const root = render(<Motifs content={C} />);
-    expect(visibleText(root)).toContain(`${COPY.motifs.helpLine} ${C.contact.phoneDisplay}`);
-    expect(root.querySelector(`a[href="tel:${C.contact.phoneE164}"]`)?.text).toBe(C.contact.phoneDisplay);
+    const [dudelange, gare] = C.locations;
+    expect(visibleText(root)).toContain(
+      `${COPY.motifs.helpLine} Luxembourg-Gare ${gare!.phone!.display} · Dudelange ${dudelange!.phone!.display}`,
+    );
+    expect(root.querySelectorAll('a[href^="tel:"]').map((a) => a.getAttribute("href"))).toEqual([`tel:${gare!.phone!.e164}`, `tel:${dudelange!.phone!.e164}`]);
+    const one = render(<Motifs content={{ ...C, locations: [dudelange!] }} />);
+    expect(visibleText(one)).toContain(`${COPY.motifs.helpLine} ${C.contact.phoneDisplay}`);
+    expect(one.querySelector(`a[href="tel:${C.contact.phoneE164}"]`)?.text).toBe(C.contact.phoneDisplay);
   });
 });
 
@@ -407,38 +418,52 @@ describe("plusieurs cabinets", () => {
   const [dudelange, gare] = C.locations;
   const two = (patch: Partial<SiteContent["locations"][number]> = {}): SiteContent => ({ ...C, locations: [dudelange!, { ...gare!, ...patch }] });
 
-  it("PracticalInfo : une fiche titrée par cabinet (conseil, adresse et itinéraire, horaires, transports repliés) ; #acces sur la première", () => {
+  it("PracticalInfo : une fiche titrée par cabinet, du nord au sud (adresse et itinéraire, horaires, transports repliés) ; #acces sur le cabinet principal", () => {
     const noAccess = { train: null, bus: null, parking: null, accessibility: null };
-    const root = render(<PracticalInfo content={two({ phone: { display: "+352 22 33 44", e164: "+35222334455" }, access: noAccess, hint: null })} />);
+    const root = render(<PracticalInfo content={two({ phone: { display: "+352 22 33 44", e164: "+35222334455" }, access: noAccess })} />);
     // Rendu serveur (et sans JS) : toutes les fiches, les unes sous les autres ; les onglets n'apparaissent qu'avec JS.
+    // Luxembourg-Gare (au nord) d'abord : ordre de lecture de la carte.
     const blocks = root.querySelectorAll(`#${dudelange!.id}, #${gare!.id}`);
-    expect(blocks.map((b) => b.getAttribute("id"))).toEqual([dudelange!.id, gare!.id]);
-    expect(blocks.map((b) => b.querySelector("h3")?.text)).toEqual(["1" + dudelange!.name, "2" + gare!.name]); // pastille numérotée (aria-hidden) puis le nom
-    expect(visibleText(blocks[0]!)).toContain(dudelange!.hint!);
-    expect(blocks[1]!.querySelectorAll("h3 + p")).toHaveLength(0); // sans conseil : pas de paragraphe vide
-    expect(visibleText(blocks[0]!)).toContain(dudelange!.street);
-    expect(visibleText(blocks[0]!)).toContain(dudelange!.openingHoursLines[0]!);
-    expect(visibleText(blocks[1]!)).toContain(gare!.street);
-    expect(blocks[1]!.querySelector('a[href="tel:+35222334455"]')).not.toBeNull(); // numéro propre au cabinet
-    expect(blocks[1]!.querySelector(`a[href="tel:${C.contact.phoneE164}"]`)).toBeNull(); // jamais le numéro d'un autre cabinet
-    expect(blocks[0]!.querySelectorAll("details summary h4").map((h) => h.text)).toEqual([COPY.infos.transportTitle]);
-    expect(blocks[1]!.querySelectorAll("details")).toHaveLength(0); // aucun transport renseigné : pas de bloc vide
+    expect(blocks.map((b) => b.getAttribute("id"))).toEqual([gare!.id, dudelange!.id]);
+    expect(blocks.map((b) => b.querySelector("h3")?.text)).toEqual(["1" + gare!.name, "2" + dudelange!.name]); // pastille numérotée (aria-hidden) puis le nom
+    const [gareBlock, dudelangeBlock] = blocks;
+    expect(visibleText(dudelangeBlock!)).not.toContain(dudelange!.hint!); // conseil de choix masqué pour l'instant
+    expect(visibleText(dudelangeBlock!)).toContain(dudelange!.street);
+    expect(visibleText(gareBlock!)).toContain(gare!.street);
+    expect(gareBlock!.querySelector('a[href="tel:+35222334455"]')).not.toBeNull(); // numéro propre au cabinet
+    expect(gareBlock!.querySelector(`a[href="tel:${C.contact.phoneE164}"]`)).toBeNull(); // jamais le numéro d'un autre cabinet
+    expect(dudelangeBlock!.querySelectorAll("details summary h4").map((h) => h.text)).toEqual([COPY.infos.transportTitle]);
+    expect(gareBlock!.querySelectorAll("details")).toHaveLength(0); // aucun transport renseigné : pas de bloc vide
     expect(root.querySelectorAll("#acces")).toHaveLength(1);
     expect(root.querySelector("#acces")?.closest(`#${dudelange!.id}`)).not.toBeNull();
     expect(root.querySelectorAll("h1")).toHaveLength(0);
     expectSiteRules(root);
   });
 
-  it("PracticalInfo : fiche d'un cabinet, adresse et numéro puis deux boutons, « Itinéraire » et « Appeler » ; sans numéro : itinéraire seul", () => {
+  it("PracticalInfo : fiche d'un cabinet, « Itinéraire » à côté de l'adresse, « Appeler » à côté du numéro ; sans numéro : itinéraire seul", () => {
     const withPhone = render(<PracticalInfo content={two({ phone: { display: "+352 22 33 44", e164: "+35222334455" } })} />).querySelector(`#${gare!.id}`)!;
-    const buttons = withPhone.querySelectorAll("a.w-full");
-    expect(buttons.map((a) => visibleText(a))).toEqual([COPY.infos.directions + COPY.newTab, COPY.infos.callShort]);
-    expect(buttons[0]!.getAttribute("href")).toContain(encodeURIComponent(gare!.street));
-    expect(buttons[1]!.getAttribute("href")).toBe("tel:+35222334455");
-    expect(visibleText(withPhone)).toContain("+352 22 33 44");
+    const address = withPhone.querySelector("address")!.parentNode!;
+    expect(address.querySelectorAll("a").map((a) => visibleText(a))).toEqual([COPY.infos.directions + COPY.newTab]);
+    expect(address.querySelector("a")!.getAttribute("href")).toContain(encodeURIComponent(gare!.street));
+    const call = withPhone.querySelector('a[href="tel:+35222334455"]')!;
+    expect(visibleText(call)).toBe(COPY.infos.callShort);
+    expect(visibleText(call.parentNode!)).toContain("+352 22 33 44"); // même ligne que le numéro
     expect(withPhone.querySelectorAll("p address, p div")).toHaveLength(0); // bloc dans un <p> : erreur d'hydratation React
     const noPhone = render(<PracticalInfo content={two({ phone: null })} />).querySelector(`#${gare!.id}`)!;
-    expect(noPhone.querySelectorAll("a.w-full").map((a) => visibleText(a))).toEqual([COPY.infos.directions + COPY.newTab]);
+    expect(noPhone.querySelectorAll('a[href^="tel:"]')).toHaveLength(0);
+    expect(noPhone.querySelectorAll("a").map((a) => visibleText(a))).toContain(COPY.infos.directions + COPY.newTab);
+  });
+
+  it("PracticalInfo : horaires de la semaine en deux colonnes (jour, heures) ; ligne libre sur toute la largeur", () => {
+    const lines = ["Lundi : 08:30–19:00", "Montag: 08:30–19:00", "Fermé les jours fériés"];
+    const block = render(<PracticalInfo content={two({ openingHoursLines: lines })} />).querySelector(`#${gare!.id}`)!;
+    const rows = block.querySelectorAll("dd p.col-span-2");
+    expect(rows.map((p) => p.querySelectorAll("span").map((s) => s.text))).toEqual([
+      ["Lundi", "08:30–19:00"],
+      ["Montag", "08:30–19:00"],
+      [],
+    ]);
+    expect(rows[2]!.text).toBe("Fermé les jours fériés");
   });
 
   it("PracticalInfo : annonce le nombre de cabinets, un lien par cabinet vers sa fiche, infos communes", () => {
@@ -446,11 +471,11 @@ describe("plusieurs cabinets", () => {
     const text = visibleText(root);
     expect(text).toContain(COPY.infos.locationsIntro(2));
     const nav = root.querySelector(`nav[aria-label="${COPY.infos.chooseLabel}"]`)!;
-    expect(nav.querySelectorAll("a").map((a) => a.getAttribute("href"))).toEqual([`#${dudelange!.id}`, `#${gare!.id}`]);
-    expect(nav.querySelectorAll("a").map((a) => a.text)).toEqual(["1Dudelange", "2Luxembourg-Gare"]);
+    expect(nav.querySelectorAll("a").map((a) => a.getAttribute("href"))).toEqual([`#${gare!.id}`, `#${dudelange!.id}`]);
+    expect(nav.querySelectorAll("a").map((a) => a.text)).toEqual(["1Luxembourg-Gare", "2Dudelange"]);
     // Durée et tarif une seule fois, sous « Dans les deux cabinets », après les fiches des cabinets.
     expect(text).toContain(COPY.infos.sharedTitle(2));
-    expect(text.indexOf(COPY.infos.sharedTitle(2))).toBeGreaterThan(text.indexOf(gare!.street));
+    expect(text.indexOf(COPY.infos.sharedTitle(2))).toBeGreaterThan(text.indexOf(dudelange!.street));
     expect(text.split(C.consultation.durationLabel)).toHaveLength(2);
   });
 
@@ -468,7 +493,7 @@ describe("plusieurs cabinets", () => {
     const text = visibleText(root);
     const mobile = C.contact.mobilePhone!;
     expect(text).toContain(`${COPY.infos.mobileFallback.replace(/\u00a0/g, " ")} ${mobile.display}`);
-    expect(text.indexOf(mobile.display)).toBeGreaterThan(text.indexOf(gare!.street));
+    expect(text.indexOf(mobile.display)).toBeGreaterThan(text.indexOf(dudelange!.street));
     const gareBlock = root.querySelector(`#${gare!.id}`)!;
     expect(gareBlock.querySelectorAll('a[href^="tel:"]')).toHaveLength(0);
     expect(root.querySelectorAll(`a[href="tel:${mobile.e164}"]`)).toHaveLength(1);

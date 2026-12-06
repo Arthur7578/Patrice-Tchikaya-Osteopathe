@@ -96,8 +96,9 @@ describe("pages motifs ([slug])", () => {
     expect(h1[0]!.text).toContain("Dudelange et Luxembourg-Gare");
     expect(jsonLdNodes(root).map((n) => n["@type"])).toEqual(["MedicalWebPage", "BreadcrumbList"]);
     expect(bookingAnchors(root, C.booking.url).length).toBeGreaterThanOrEqual(2);
-    // Un lien d'appel dans l'en-tête de page, un autre dans l'encart de rendez-vous final.
-    expect(root.querySelectorAll(`a[href="tel:${C.contact.phoneE164}"]`)).toHaveLength(2);
+    // Un bouton d'appel dans l'en-tête de page, un autre dans l'encart final : plusieurs cabinets, choix du numéro.
+    expect(root.querySelectorAll('button[popovertarget="choix-appel"]')).toHaveLength(2);
+    expect(root.querySelectorAll(`a[href="tel:${C.contact.phoneE164}"]`)).toHaveLength(0);
     expectSiteRules(root);
   });
 

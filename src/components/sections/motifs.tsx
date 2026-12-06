@@ -8,10 +8,11 @@ import { getCopy } from "@/content/ui-copy";
 import { MOTIF_ICONS, type MotifIconName } from "@/lib/icons";
 import type { SiteContent } from "@/lib/content/types";
 import { placeNames } from "@/lib/content/locations";
+import { CallNumbers } from "@/components/ui/call-action";
 
 export function Motifs({ content }: { content: SiteContent }) {
   const copy = getCopy(content.locale);
-  const { motifs, contact } = content;
+  const { motifs } = content;
 
   return (
     <Section id="motifs" labelledBy="motifs-title">
@@ -51,9 +52,7 @@ export function Motifs({ content }: { content: SiteContent }) {
 
       <p className="mt-8 text-slate-600">
         {copy.motifs.helpLine}{" "}
-        <a href={`tel:${contact.phoneE164}`} className="font-semibold text-sage-700 underline underline-offset-4">
-          {contact.phoneDisplay}
-        </a>
+        <CallNumbers content={content} inline linkClassName="font-semibold whitespace-nowrap text-sage-700 underline underline-offset-4" />
       </p>
     </Section>
   );
