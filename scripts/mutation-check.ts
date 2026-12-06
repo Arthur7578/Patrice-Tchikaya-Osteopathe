@@ -93,7 +93,7 @@ const MUTANTS: Mutant[] = [
   // --- Pages motifs ---
   { name: "[slug] : motif sans page publiée rendu au lieu d'un 404", file: "src/app/[locale]/[slug]/page.tsx", find: "    notFound();\n  }\n  const { content, motif, page, kind } = found;", replace: "    return null;\n  }\n  const { content, motif, page, kind } = found;", tests: [PAGES] },
   { name: "[slug] : slugs réservés générés", file: "src/app/[locale]/[slug]/page.tsx", find: "!RESERVED_SLUGS.has(m.slug)", replace: "true", tests: [PAGES] },
-  { name: "[slug] : lien tel: de l'en-tête cassé", file: "src/app/[locale]/[slug]/page.tsx", find: "{copy.cta.book}\n            </BookingLink>\n            <a href={`tel:", replace: "{copy.cta.book}\n            </BookingLink>\n            <a href={`tel-:", tests: [PAGES] },
+  { name: "[slug] : bouton d'appel de l'en-tête absent", file: "src/app/[locale]/[slug]/page.tsx", find: "<CallAction content={content} className={buttonVariants({ variant: \"secondary\", size: \"lg\" })} />", replace: "", tests: [PAGES] },
   // --- Pages d'information (colonne Type de Motifs_Consultation) ---
   { name: "[slug] : pages d'information absentes de generateStaticParams", file: "src/app/[locale]/[slug]/page.tsx", find: "[...motifs, ...guides].filter", replace: "[...motifs].filter", tests: [PAGES] },
   { name: "[slug] : guide rendu comme un motif (h1 + JSON-LD)", file: "src/app/[locale]/[slug]/page.tsx", find: 'kind: motif ? ("motif" as const)', replace: 'kind: true ? ("motif" as const)', tests: [PAGES] },
@@ -141,7 +141,7 @@ const MUTANTS: Mutant[] = [
   { name: "PracticalInfo : mobile affiché sans numéro", file: "src/components/sections/practical-info.tsx", find: "  if (!mobilePhone) return null;\n", replace: "", tests: [SECTIONS] },
   { name: "PracticalInfo : bloc repliable affiché sans aucune ligne (<dl> vide)", file: "src/components/sections/practical-info.tsx", find: "if (filled.length === 0) return null;", replace: "", tests: [SECTIONS] },
   { name: "PracticalInfo : ancre #acces des liens des guides supprimée", file: "src/components/sections/practical-info.tsx", find: 'accessRow("adresse", content, locations[0]!, "acces")', replace: 'accessRow("adresse", content, locations[0]!)', tests: [SECTIONS] },
-  { name: "PracticalInfo : ancre #acces absente avec plusieurs cabinets", file: "src/components/sections/practical-info.tsx", find: 'id={index === 0 ? "acces" : undefined}', replace: "", tests: [SECTIONS] },
+  { name: "PracticalInfo : ancre #acces absente avec plusieurs cabinets", file: "src/components/sections/practical-info.tsx", find: 'anchor={location === locations[0] ? "acces" : undefined}', replace: "", tests: [SECTIONS] },
   { name: "SiteHeader : ancres du menu passées à <Link> (retour en haut de page au 2e clic)", file: "src/components/layout/site-header.tsx", find: "<a href={item.href} className={NAV_LINK}>\n                  {item.label}\n                </a>", replace: "<Link href={item.href} className={NAV_LINK}>\n                  {item.label}\n                </Link>", tests: [LAYOUT] },
   { name: "MobileMenu : ancres du menu passées à <Link> (retour en haut de page au 2e clic)", file: "src/components/layout/mobile-menu.tsx", find: "<a href={item.href} onClick={() => setOpen(false)} className={ITEM_LINK}>\n                {item.label}\n              </a>", replace: "<Link href={item.href} onClick={() => setOpen(false)} className={ITEM_LINK}>\n                {item.label}\n              </Link>", tests: [MENU] },
   // --- Consentement cookies (RGPD) ---
