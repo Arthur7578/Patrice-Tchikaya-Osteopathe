@@ -22,6 +22,9 @@ export type ChooserLabels = {
   countries: { belgium: string; germany: string; france: string };
 };
 
+/** Cabinet le plus proche (plus petite distance). */
+const closestId = (distances: Record<string, number>) => Object.entries(distances).sort((a, b) => a[1] - b[1])[0]?.[0];
+
 const COUNTRY = "fill-slate-600 text-[9px] font-semibold uppercase tracking-wider";
 
 type State = { status: "idle" | "locating" | "error" } | { status: "done"; distances: Record<string, number> };
@@ -79,7 +82,7 @@ export function LocationChooser({
   }, [interactive, hashIndex, locations]);
 
   const distances = state.status === "done" ? state.distances : null;
-  const nearest = distances ? Object.entries(distances).sort((a, b) => a[1] - b[1])[0]?.[0] : undefined;
+  const nearest = distances ? closestId(distances) : undefined;
   const message = { idle: labels.privacy, locating: labels.locating, error: labels.error, done: labels.distanceNote }[state.status];
 
   const locate = () => {
@@ -89,8 +92,7 @@ export function LocationChooser({
         const here = { latitude: coords.latitude, longitude: coords.longitude };
         const found = Object.fromEntries(located.map((l) => [l.id, distanceKm(here, l.geo)]));
         setState({ status: "done", distances: found });
-        const closest = Object.entries(found).sort((a, b) => a[1] - b[1])[0]?.[0];
-        select(Math.max(0, locations.findIndex((l) => l.id === closest)));
+        select(Math.max(0, locations.findIndex((l) => l.id === closestId(found))));
       },
       () => setState({ status: "error" }),
       { maximumAge: 600_000, timeout: 15_000 },
