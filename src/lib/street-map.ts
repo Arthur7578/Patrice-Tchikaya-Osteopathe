@@ -1,4 +1,4 @@
-import type { Geo } from "@/lib/content/types";
+import type { Geo, PracticeLocation } from "@/lib/content/types";
 import manifest from "@/content/street-maps.json";
 
 /**
@@ -43,4 +43,17 @@ export function streetMap(id: string, geo: Geo | null, maps: Record<string, Stre
   if (!map || !geo) return null;
   const same = Math.abs(map.geo.latitude - geo.latitude) < 1e-6 && Math.abs(map.geo.longitude - geo.longitude) < 1e-6;
   return same ? map : null;
+}
+
+/**
+ * Plans à (re)générer (`npm run maps:check`) : cabinet géolocalisé sans plan, ou dont le plan a été fait pour une autre
+ * position (adresse changée dans Notion) ; plans de cabinets disparus (à supprimer).
+ */
+export function streetMapIssues(locations: PracticeLocation[], maps: Record<string, StreetMapImage> = manifest) {
+  const located = locations.filter((l) => l.geo);
+  return {
+    missing: located.filter((l) => !maps[l.id]).map((l) => l.id),
+    stale: located.filter((l) => maps[l.id] && !streetMap(l.id, l.geo, maps)).map((l) => l.id),
+    orphans: Object.keys(maps).filter((id) => !located.some((l) => l.id === id)),
+  };
 }

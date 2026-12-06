@@ -4,7 +4,7 @@ import { join } from "node:path";
 import sharp from "sharp";
 import { describe, expect, it } from "vitest";
 import { FALLBACK_CONTENT as C } from "@/lib/content/fallback";
-import { STREET_MAP, TILE_SIZE, streetMap, tilePlan, worldPixel } from "./street-map";
+import { STREET_MAP, TILE_SIZE, streetMap, streetMapIssues, tilePlan, worldPixel } from "./street-map";
 import { buildStreetMaps } from "./street-map-build";
 
 const [dudelange, gare] = C.locations;
@@ -37,6 +37,18 @@ describe("plan du quartier", () => {
     expect(streetMap("x", gare!.geo, { x: map })).toBeNull(); // cabinet déplacé
     expect(streetMap("x", null, { x: map })).toBeNull();
     expect(streetMap("y", dudelange!.geo, { x: map })).toBeNull();
+  });
+
+  it("maps:check : plan manquant, plan d'une ancienne position, plan d'un cabinet disparu ; cabinet sans GPS ignoré", () => {
+    const at = (geo: typeof dudelange.geo) => ({ src: "/maps/x.webp", width: 480, height: 240, geo: geo! });
+    const ok = { [dudelange!.id]: at(dudelange!.geo), [gare!.id]: at(gare!.geo) };
+    expect(streetMapIssues([dudelange!, gare!], ok)).toEqual({ missing: [], stale: [], orphans: [] });
+    expect(streetMapIssues([dudelange!, gare!], { [gare!.id]: at(dudelange!.geo), old: at(gare!.geo) })).toEqual({
+      missing: [dudelange!.id],
+      stale: [gare!.id],
+      orphans: ["old"],
+    });
+    expect(streetMapIssues([{ ...dudelange!, geo: null }], {})).toEqual({ missing: [], stale: [], orphans: [] });
   });
 
   it("maps:build : une image par cabinet géolocalisé, tuiles posées au bon endroit, manifeste", async () => {

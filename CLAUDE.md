@@ -25,6 +25,10 @@ Toute décision non couverte par le plan va dans `docs/DECISIONS.md` (date, déc
   injecté par le proxy : `NODE_USE_ENV_PROXY=1 NOTION_TOKEN=proxy`, sinon Node contourne le proxy et Notion répond 401). `npm run i18n:todo` : textes et slugs à traduire (`i18n-todo.json`).
   `npm run i18n:check [-- --strict] [-- --prune]` : traductions (balises, texte vide, règle 10) et slugs ; `--strict`
   échoue s'il manque une traduction, `--prune` retire les traductions inutilisées. Lancé en CI (sans `--strict`)
+- `npm run maps:build` : plans de quartier des cabinets (`public/maps/`, `src/content/street-maps.json`, à commiter) depuis
+  les tuiles OpenStreetMap (hôte autorisé dans l'environnement `Patrice-Tchikaya-Osteopathe`, bloqué ailleurs).
+  `npm run maps:check [-- --strict]` : plans manquants ou faits pour une ancienne position ; lancé en CI (avertissement)
+  et par `/publier-notion` (qui régénère les plans si besoin)
 - `npm run seo:smoke` : contrôles SEO sur un serveur lancé (`npm run build && npm start`), y compris chaque langue
   annoncée en hreflang (`<h1>` réellement traduit) ; signale aussi les textes
   d'attente « [À COMPLÉTER …] » visibles (avertissement). Avec `SMOKE_CHECK_BOOKING=1` (production seulement),
