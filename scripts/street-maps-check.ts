@@ -2,7 +2,9 @@
  * `npm run maps:check [-- --strict]` : plans de quartier à jour par rapport à l'instantané Notion (DECISIONS 07/12/2026).
  * Un cabinet dont l'adresse a changé n'a plus de plan sur le site tant que `npm run maps:build` n'a pas été relancé.
  * Sans `--strict` (CI) : avertissement seulement (annotation GitHub) ; avec (`/publier-notion`) : échec.
+ * `MAPS_ISSUES_FILE` (contrôle quotidien) : écrit les problèmes dans ce fichier, un par ligne, vide si tout va bien.
  */
+import { writeFileSync } from "node:fs";
 import { NOTION_SNAPSHOT } from "@/content/notion/snapshot";
 import { streetMapIssues } from "@/lib/street-map";
 
@@ -13,6 +15,7 @@ const problems = [
   ...stale.map((id) => `${id} : plan fait pour une ancienne position (adresse ou GPS changés dans Notion)`),
   ...orphans.map((id) => `${id} : plan d'un cabinet qui n'est plus publié (supprimer public/maps/${id}.webp)`),
 ];
+if (process.env.MAPS_ISSUES_FILE) writeFileSync(process.env.MAPS_ISSUES_FILE, problems.map((p) => `${p}\n`).join(""));
 if (problems.length === 0) {
   console.log("✓ Plans de quartier à jour.");
 } else {
