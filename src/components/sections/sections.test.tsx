@@ -406,12 +406,15 @@ describe("plusieurs cabinets", () => {
   const [dudelange, gare] = C.locations;
   const two = (patch: Partial<SiteContent["locations"][number]> = {}): SiteContent => ({ ...C, locations: [dudelange!, { ...gare!, ...patch }] });
 
-  it("PracticalInfo : une section titrée par cabinet (adresse, horaires, transports repliés) ; #acces sur le premier", () => {
+  it("PracticalInfo : une fiche titrée par cabinet (conseil, adresse et itinéraire, horaires, transports repliés) ; #acces sur la première", () => {
     const noAccess = { train: null, bus: null, parking: null, accessibility: null };
-    const root = render(<PracticalInfo content={two({ phone: { display: "+352 22 33 44", e164: "+35222334455" }, access: noAccess })} />);
-    const blocks = root.querySelectorAll("#infos section[id]");
+    const root = render(<PracticalInfo content={two({ phone: { display: "+352 22 33 44", e164: "+35222334455" }, access: noAccess, hint: null })} />);
+    // Rendu serveur (et sans JS) : toutes les fiches, les unes sous les autres ; les onglets n'apparaissent qu'avec JS.
+    const blocks = root.querySelectorAll(`#${dudelange!.id}, #${gare!.id}`);
     expect(blocks.map((b) => b.getAttribute("id"))).toEqual([dudelange!.id, gare!.id]);
     expect(blocks.map((b) => b.querySelector("h3")?.text)).toEqual(["1" + dudelange!.name, "2" + gare!.name]); // pastille numérotée (aria-hidden) puis le nom
+    expect(visibleText(blocks[0]!)).toContain(dudelange!.hint!);
+    expect(blocks[1]!.querySelectorAll("h3 + p")).toHaveLength(0); // sans conseil : pas de paragraphe vide
     expect(visibleText(blocks[0]!)).toContain(dudelange!.street);
     expect(visibleText(blocks[0]!)).toContain(dudelange!.openingHoursLines[0]!);
     expect(visibleText(blocks[1]!)).toContain(gare!.street);
@@ -420,31 +423,42 @@ describe("plusieurs cabinets", () => {
     expect(blocks[0]!.querySelectorAll("details summary h4").map((h) => h.text)).toEqual([COPY.infos.transportTitle]);
     expect(blocks[1]!.querySelectorAll("details")).toHaveLength(0); // aucun transport renseigné : pas de bloc vide
     expect(root.querySelectorAll("#acces")).toHaveLength(1);
-    expect(root.querySelector("#acces")?.closest("section")?.getAttribute("id")).toBe(dudelange!.id);
+    expect(root.querySelector("#acces")?.closest(`#${dudelange!.id}`)).not.toBeNull();
     expect(root.querySelectorAll("h1")).toHaveLength(0);
     expectSiteRules(root);
   });
 
-  it("PracticalInfo : annonce le nombre de cabinets, une carte de choix par cabinet (conseil, lien vers son bloc), infos communes", () => {
-    const root = render(<PracticalInfo content={two({ hint: null })} />);
+  it("PracticalInfo : itinéraire dans l'application de navigation (Google Maps, Plans, Waze), dans un nouvel onglet", () => {
+    const block = render(<PracticalInfo content={two()} />).querySelector(`#${gare!.id}`)!;
+    const hrefs = block.querySelectorAll("a[target=_blank]").map((a) => a.getAttribute("href")!);
+    expect(hrefs.find((h) => h.startsWith("https://www.google.com/maps/dir/?api=1&destination="))).toContain(encodeURIComponent(gare!.street));
+    expect(hrefs.find((h) => h.startsWith("https://maps.apple.com/?daddr="))).toContain(encodeURIComponent(gare!.street));
+    expect(hrefs).toContain(`https://waze.com/ul?ll=${gare!.geo!.latitude},${gare!.geo!.longitude}&navigate=yes`);
+    const noGeo = render(<PracticalInfo content={two({ geo: null })} />).querySelector(`#${gare!.id}`)!;
+    expect(noGeo.querySelector('a[href^="https://waze.com/ul?q="]')?.getAttribute("href")).toContain(encodeURIComponent(gare!.street));
+    const button = block.querySelector('a[href^="https://www.google.com/maps/dir/"]')!;
+    expect(visibleText(button)).toContain(COPY.infos.directions);
+    expect(visibleText(block)).toContain(COPY.infos.otherApps.replace(/\u00a0/g, " "));
+  });
+
+  it("PracticalInfo : annonce le nombre de cabinets, un lien par cabinet vers sa fiche, infos communes", () => {
+    const root = render(<PracticalInfo content={two()} />);
     const text = visibleText(root);
     expect(text).toContain(COPY.infos.locationsIntro(2));
     const nav = root.querySelector(`nav[aria-label="${COPY.infos.chooseLabel}"]`)!;
     expect(nav.querySelectorAll("a").map((a) => a.getAttribute("href"))).toEqual([`#${dudelange!.id}`, `#${gare!.id}`]);
-    expect(visibleText(nav)).toContain(dudelange!.hint!);
-    expect(nav.querySelectorAll("li")[1]!.querySelectorAll("span").length).toBe(3); // sans conseil : pastille, nom, lien (pas de texte vide)
-    // Durée et tarif une seule fois, sous « Dans les deux cabinets », avant les blocs des cabinets.
+    expect(nav.querySelectorAll("a").map((a) => a.text)).toEqual(["1Dudelange", "2Luxembourg-Gare"]);
+    // Durée et tarif une seule fois, sous « Dans les deux cabinets », après les fiches des cabinets.
     expect(text).toContain(COPY.infos.sharedTitle(2));
-    expect(text.indexOf(COPY.infos.sharedTitle(2))).toBeLessThan(text.indexOf(dudelange!.street));
+    expect(text.indexOf(COPY.infos.sharedTitle(2))).toBeGreaterThan(text.indexOf(gare!.street));
     expect(text.split(C.consultation.durationLabel)).toHaveLength(2);
   });
 
   it("PracticalInfo : carte du pays avec un repère numéroté par cabinet ; absente si un cabinet n'a pas de GPS", () => {
     const svg = render(<PracticalInfo content={two()} />).querySelector('#infos svg[role="img"]')!;
-    expect(svg.querySelector("title")?.text).toBe(COPY.infos.mapLabel(["Dudelange", "Luxembourg-Gare"]));
-    expect(svg.querySelectorAll("circle")).toHaveLength(2);
+    expect(svg.getAttribute("aria-label")).toBe(COPY.infos.mapLabel(["Dudelange", "Luxembourg-Gare"]));
     expect(svg.querySelectorAll("text").map((t) => t.text)).toEqual(
-      expect.arrayContaining(["1", "Dudelange", "2", "Luxembourg-Gare", COPY.infos.countries.france]),
+      expect.arrayContaining(["1", "2", COPY.infos.countries.france, COPY.infos.countries.belgium, COPY.infos.countries.germany]),
     );
     expect(render(<PracticalInfo content={two({ geo: null })} />).querySelector('#infos svg[role="img"]')).toBeNull();
   });
@@ -455,7 +469,7 @@ describe("plusieurs cabinets", () => {
     const mobile = C.contact.mobilePhone!;
     expect(text).toContain(`${COPY.infos.mobileFallback.replace(/\u00a0/g, " ")} ${mobile.display}`);
     expect(text.indexOf(mobile.display)).toBeGreaterThan(text.indexOf(gare!.street));
-    const gareBlock = root.querySelector(`section#${gare!.id}`)!;
+    const gareBlock = root.querySelector(`#${gare!.id}`)!;
     expect(gareBlock.querySelectorAll('a[href^="tel:"]')).toHaveLength(0);
     expect(root.querySelectorAll(`a[href="tel:${mobile.e164}"]`)).toHaveLength(1);
   });

@@ -29,14 +29,14 @@ import { localePath } from "@/config/i18n";
 import { getCopy } from "@/content/ui-copy";
 import { ACCESS_ROW_IDS, INFO_ROW_IDS, type AccessRowId, type InfoRowId } from "@/lib/content/rows";
 import { hasPerLocationBooking, locationBooking, placeName } from "@/lib/content/locations";
-import { LUXEMBOURG_OUTLINE, projectLuxembourg } from "@/lib/luxembourg-map";
 import { LocationChooser } from "@/components/sections/location-chooser";
 import { LocationNumber } from "@/components/ui/location-number";
 import type { PracticeLocation, SiteContent } from "@/lib/content/types";
-import { googleMapsDirectionsUrl, googleMapsSearchUrl } from "@/lib/maps";
+import { appleMapsDirectionsUrl, googleMapsDirectionsUrl, googleMapsSearchUrl, wazeDirectionsUrl } from "@/lib/maps";
 import { cn } from "@/lib/utils";
 
 const DL = "grid grid-cols-[auto_1fr] gap-x-4 gap-y-5";
+const APP_LINK = "font-semibold text-sage-700 underline underline-offset-4";
 
 /** Rubriques toujours visibles (`acces` = la ligne Adresse) ; les autres sont dans des blocs repliables (DECISIONS 2026-10-02). */
 const ESSENTIAL_IDS = ["acces", "telephone", "duree", "tarif", "horaires"] as const satisfies readonly InfoRowId[];
@@ -53,9 +53,9 @@ const isLocationRow = (id: InfoRowId): id is LocationRowId => (LOCATION_IDS as r
  * « bon à savoir » sont repliés dans des <details> (présents dans le HTML, sans JS). Ordre des lignes fixé dans le
  * code (`INFO_ROW_IDS`, `ACCESS_ROW_IDS`), jamais par Notion.
  * Un seul cabinet : adresse, téléphone et horaires sont des lignes comme les autres. Plusieurs cabinets (DECISIONS
- * 06/12/2026) : annonce du nombre de cabinets, une carte de choix par cabinet (conseil Notion, lien vers son bloc), les
- * infos communes (durée, tarif), un bloc numéroté par cabinet (adresse, téléphone, horaires, « Venir au cabinet »
- * replié), puis le mobile du praticien en dernier recours.
+ * 06/12/2026) : annonce du nombre de cabinets, puis un seul bloc de choix (LocationChooser : carte, un onglet par
+ * cabinet, fiche du cabinet choisi avec son itinéraire), les infos communes (durée, tarif), et le mobile du praticien
+ * en dernier recours.
  */
 export function PracticalInfo({ content }: { content: SiteContent }) {
   const copy = getCopy(content.locale);
@@ -139,21 +139,24 @@ export function PracticalInfo({ content }: { content: SiteContent }) {
           {multi ? (
             <>
               <p className="mt-4 text-pretty text-slate-600">{copy.infos.locationsIntro(locations.length)}</p>
-              {/* Aide au choix : carte du pays (où sont les cabinets), puis une carte par cabinet avec, à la demande, la
-                  distance depuis la position du visiteur (LocationChooser). */}
-              <LocationsMap content={content} />
+              {/* Les cabinets restent visibles ensemble (carte et onglets) ; la fiche du cabinet choisi s'affiche dessous. */}
               <LocationChooser
-                locations={locations.map((l) => ({ id: l.id, place: placeName(l), hint: l.hint, geo: l.geo }))}
+                locations={locations.map((l) => ({ id: l.id, place: placeName(l), geo: l.geo }))}
                 labels={{
                   nav: copy.infos.chooseLabel,
-                  link: copy.infos.chooseLink,
                   locate: copy.infos.locate,
                   locating: copy.infos.locating,
                   nearest: copy.infos.nearest,
                   distance: copy.infos.distance,
+                  distanceNote: copy.infos.distanceNote,
                   error: copy.infos.locateError,
                   privacy: copy.infos.locatePrivacy,
+                  mapLabel: copy.infos.mapLabel(locations.filter((l) => l.geo).map(placeName)),
+                  countries: copy.infos.countries,
                 }}
+                panels={locations.map((location, i) => (
+                  <LocationPanel key={location.id} content={content} location={location} index={i} />
+                ))}
               />
               <h3 className="mt-8 font-semibold text-ink">{copy.infos.sharedTitle(locations.length)}</h3>
               <dl className={`mt-5 ${DL}`}>
@@ -161,27 +164,6 @@ export function PracticalInfo({ content }: { content: SiteContent }) {
                   <Fragment key={id}>{blocks[id]}</Fragment>
                 ))}
               </dl>
-              {locations.map((location, i) => (
-                <section
-                  key={location.id}
-                  id={location.id}
-                  aria-labelledby={`${location.id}-title`}
-                  className="mt-6 scroll-mt-20 rounded-xl border border-slate-200/80 p-5 md:p-6"
-                >
-                  <h3 id={`${location.id}-title`} className="flex items-center gap-2 text-xl font-semibold text-ink">
-                    <LocationNumber n={i + 1} />
-                    {location.name}
-                  </h3>
-                  <dl className={`mt-5 ${DL}`}>
-                    {INFO_ROW_IDS.filter(isLocationRow).map((id) => (
-                      <Fragment key={id}>{locationRow(id, content, location, i === 0)}</Fragment>
-                    ))}
-                  </dl>
-                  <div className="mt-6 border-t border-slate-200/80">
-                    <Folded title={copy.infos.transportTitle} headingLevel={4} rows={transportRows(content, location)} />
-                  </div>
-                </section>
-              ))}
               {contact.mobilePhone && (
                 <div className="mt-6 text-sm">
                   <MobileLine content={content} />
@@ -335,35 +317,27 @@ function MobileLine({ content }: { content: SiteContent }) {
 }
 
 /**
- * Carte schématique du Luxembourg avec un repère numéroté par cabinet (même numéro que sa carte et son bloc) et les
- * pays voisins : situe chaque cabinet d'un coup d'œil (sud et frontière française, capitale). SVG dessiné au rendu
- * serveur, sans script ni service tiers. Rien sans au moins deux cabinets géolocalisés.
+ * Fiche d'un cabinet (plusieurs cabinets), affichée par LocationChooser : nom, conseil de choix (Notion), adresse et
+ * itinéraire, téléphone, horaires, puis « Venir au cabinet » replié. L'ancre #acces (liens des guides) vise le premier.
  */
-function LocationsMap({ content }: { content: SiteContent }) {
+function LocationPanel({ content, location, index }: { content: SiteContent; location: PracticeLocation; index: number }) {
   const copy = getCopy(content.locale);
-  const pins = content.locations.flatMap((location, i) =>
-    location.geo ? [{ id: location.id, n: i + 1, place: placeName(location), ...projectLuxembourg(location.geo) }] : [],
-  );
-  if (pins.length < 2) return null;
-  const { countries } = copy.infos;
-  const label = "fill-slate-400 text-[9px] font-semibold uppercase tracking-widest";
   return (
-    <svg viewBox="-30 -6 210 212" role="img" aria-labelledby="infos-map-title" className="mx-auto mt-6 block w-full max-w-[280px]">
-      <title id="infos-map-title">{copy.infos.mapLabel(pins.map((p) => p.place))}</title>
-      <path d={LUXEMBOURG_OUTLINE} className="fill-sage-50 stroke-sage-300" strokeWidth={1.2} strokeLinejoin="round" />
-      <text x={-14} y={70} transform="rotate(-90 -14 70)" textAnchor="middle" className={label}>{countries.belgium}</text>
-      <text x={146} y={60} transform="rotate(90 146 60)" textAnchor="middle" className={label}>{countries.germany}</text>
-      <text x={30} y={202} textAnchor="middle" className={label}>{countries.france}</text>
-      {pins.map((pin) => (
-        <g key={pin.id}>
-          <circle cx={pin.x} cy={pin.y} r={7} className="fill-sage-700 stroke-white" strokeWidth={1.5} />
-          <text x={pin.x} y={pin.y + 3} textAnchor="middle" className="fill-white text-[8px] font-bold">{pin.n}</text>
-          <text x={pin.x + 10} y={pin.y + 3.5} className="fill-ink stroke-white text-[10px] font-semibold [paint-order:stroke]" strokeWidth={3}>
-            {pin.place}
-          </text>
-        </g>
-      ))}
-    </svg>
+    <>
+      <h3 className="flex items-center gap-2 text-xl font-semibold text-ink">
+        <LocationNumber n={index + 1} />
+        {location.name}
+      </h3>
+      {location.hint && <p className="mt-2 text-sm text-pretty text-slate-600">{location.hint}</p>}
+      <dl className={`mt-5 ${DL}`}>
+        {INFO_ROW_IDS.filter(isLocationRow).map((id) => (
+          <Fragment key={id}>{locationRow(id, content, location, index === 0)}</Fragment>
+        ))}
+      </dl>
+      <div className="mt-6 border-t border-slate-200/80">
+        <Folded title={copy.infos.transportTitle} headingLevel={4} rows={transportRows(content, location)} />
+      </div>
+    </>
   );
 }
 
@@ -434,27 +408,38 @@ function accessRow(id: AccessRowId, content: SiteContent, location: PracticeLoca
             <br />
             {location.postalCode} {location.locality}
           </address>
-          <div className="mt-1 flex flex-wrap gap-x-4 text-sm">
-            <a
-              href={googleMapsDirectionsUrl(location)}
-              target="_blank"
-              rel="noopener"
-              className="inline-flex items-center gap-1 font-semibold text-sage-700 underline underline-offset-4"
-            >
-              <Navigation aria-hidden="true" className="size-4" />
-              {copy.infos.directions}
+          {/* Itinéraire : ouvre l'application de navigation du téléphone (Google Maps, ou son site), puis les autres. */}
+          <a
+            href={googleMapsDirectionsUrl(location)}
+            target="_blank"
+            rel="noopener"
+            className={cn(buttonVariants({ variant: "secondary", size: "md" }), "mt-3 max-sm:w-full")}
+          >
+            <Navigation aria-hidden="true" />
+            {copy.infos.directions}
+            <span className="sr-only">{copy.newTab}</span>
+          </a>
+          <p className="mt-2 text-sm text-slate-500">
+            {copy.infos.otherApps}{" "}
+            <a href={appleMapsDirectionsUrl(location)} target="_blank" rel="noopener" className={APP_LINK}>
+              {copy.infos.appleMaps}
               <span className="sr-only">{copy.newTab}</span>
             </a>
-            <a
-              href={googleBusinessUrl ?? googleMapsSearchUrl(content.practitioner.name, location)}
-              target="_blank"
-              rel="noopener"
-              className="font-semibold text-sage-700 underline underline-offset-4"
-            >
-              {copy.infos.map}
+            {" · "}
+            <a href={wazeDirectionsUrl(location)} target="_blank" rel="noopener" className={APP_LINK}>
+              {copy.infos.waze}
               <span className="sr-only">{copy.newTab}</span>
             </a>
-          </div>
+          </p>
+          <a
+            href={googleBusinessUrl ?? googleMapsSearchUrl(content.practitioner.name, location)}
+            target="_blank"
+            rel="noopener"
+            className="mt-1 inline-block text-sm font-semibold text-sage-700 underline underline-offset-4"
+          >
+            {copy.infos.map}
+            <span className="sr-only">{copy.newTab}</span>
+          </a>
         </InfoRow>
       );
     case "train":
