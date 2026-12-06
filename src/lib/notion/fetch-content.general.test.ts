@@ -622,14 +622,6 @@ describe("fetchSiteContent : avertissements remontés par les réglages d'affich
     expect(warnings).toContain("Page_Paiement : clé « Cle_Inconnue » inconnue, ligne ignorée");
   });
 
-  it("Infos_Ordre : identifiant inconnu signalé, avec la liste des identifiants attendus", async () => {
-    const { content, warnings } = await fetchSiteContent(fakeNotion({ general: general({ Infos_Ordre: "tarif, carte" }) }));
-    expect(content.rowOrder.infos[0]).toBe("tarif");
-    expect(warnings).toContain(
-      "Infos_Ordre : identifiant inconnu « carte » (attendus : acces, telephone, duree, tarif, reglement, remboursement, horaires, langues)",
-    );
-  });
-
   it("Page_Paiement : une ligne décochée dans « Publié » est ignorée", async () => {
     const payment = [
       row({ Name: prop.title("Titre_Page"), Type: prop.text("Texte"), Texte: prop.text("Payer"), Ordre: prop.number(1) }),
@@ -639,9 +631,4 @@ describe("fetchSiteContent : avertissements remontés par les réglages d'affich
     expect(content.payment.page.title).toBe("Payer");
   });
 
-  it("Acces_Ordre : identifiant inconnu signalé, avec la liste des identifiants attendus", async () => {
-    const { content, warnings } = await fetchSiteContent(fakeNotion({ general: general({ Acces_Ordre: "bus, metro" }) }));
-    expect(content.rowOrder.access[0]).toBe("bus");
-    expect(warnings).toContain("Acces_Ordre : identifiant inconnu « metro » (attendus : adresse, train, bus, parking, pmr)");
-  });
 });

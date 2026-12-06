@@ -156,9 +156,9 @@ describe("SiteFooter : contenu", () => {
     expect(lists(["Lundi : 8h – 19h"])).toBe(lists([]) + 1);
   });
 
-  it("plusieurs cabinets : titre au pluriel, nom, adresse et téléphone propre de chacun ; fiches Google nommées par lieu", () => {
+  it("plusieurs cabinets : titre au pluriel, nom, adresse et téléphone propre de chacun (aucun pour un cabinet sans ligne) ; fiches Google nommées par lieu", () => {
     const [dudelange, gare] = C.locations;
-    const content = { ...C, locations: [dudelange!, { ...gare!, googleBusinessUrl: "https://g.page/r/GARE" }] };
+    const content = { ...C, locations: [dudelange!, { ...gare!, phone: null, googleBusinessUrl: "https://g.page/r/GARE" }] };
     const root = render(<SiteFooter content={content} />);
     const text = visibleText(root);
     expect(text).toContain(COPY.footer.cabinets);

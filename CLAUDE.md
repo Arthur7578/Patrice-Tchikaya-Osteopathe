@@ -62,8 +62,8 @@ Toute décision non couverte par le plan va dans `docs/DECISIONS.md` (date, déc
 ## Règles non négociables (détail : PLAN §2.3)
 
 1. Server Components par défaut ; `"use client"` seulement pour `BookingLink`, `BookingInline`,
-   `MobileActionBar`, `MobileMenu`, `Reveal`, `CookieConsent` (écart GTM du 27/09, `docs/DECISIONS.md`) et
-   `LanguageSwitcher` (21/10). Un composant client reçoit des chaînes déjà traduites (jamais `getCopy`, ni fonctions).
+   `MobileActionBar`, `MobileMenu`, `Reveal`, `CookieConsent` (écart GTM du 27/09, `docs/DECISIONS.md`),
+   `LanguageSwitcher` (21/10) et `LocationChooser` (06/12, cabinet le plus proche). Un composant client reçoit des chaînes déjà traduites (jamais `getCopy`, ni fonctions).
    Liste vérifiée par `src/test/architecture.test.ts`.
 2. Aucun contenu éditorial en dur hors de l'instantané Notion (`src/content/notion/snapshot.ts`, généré par
    `content:pull`, ne jamais le modifier à la main) et de `src/content/ui-copy*.ts` ; tout passe par

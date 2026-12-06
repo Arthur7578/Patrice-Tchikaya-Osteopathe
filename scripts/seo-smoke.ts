@@ -52,6 +52,10 @@ async function main() {
   const res = await fetch(`${base}/`);
   check(res.status === 200, `GET / → ${res.status}`);
   const html = await res.text();
+  // Bouton « cabinet le plus proche » : la page doit pouvoir demander la position (geolocation=(self)), sans l'ouvrir
+  // aux contenus tiers.
+  const permissions = res.headers.get("permissions-policy") ?? "";
+  if (content.locations.length > 1) check(/geolocation=\(self\)/.test(permissions), `Permissions-Policy : geolocation=(self) (${permissions})`);
   const root = parse(html);
 
   check(root.querySelector("html")?.getAttribute("lang") === "fr-LU", `<html lang="fr-LU">`);

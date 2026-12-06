@@ -110,6 +110,14 @@ export const COPY_FR = {
     chooseLink: "Adresse, horaires et accès",
     sharedTitle: (count: number): string => (count === 2 ? "Dans les deux cabinets" : "Dans tous les cabinets"),
     mobileFallback: "Mobile, si le cabinet ne répond pas\u00a0:",
+    locate: "Trouver le cabinet le plus proche de moi",
+    locating: "Recherche de votre position…",
+    nearest: "Le plus proche",
+    distance: "À environ {km} km de vous (à vol d'oiseau)",
+    locateError: "Position indisponible : repérez votre cabinet sur la carte ci-dessus.",
+    locatePrivacy: "Votre position reste sur votre appareil : elle n'est envoyée nulle part.",
+    mapLabel: (places: Places) => `Carte du Luxembourg : emplacement des cabinets de ${all(places)}`,
+    countries: { belgium: "Belgique", germany: "Allemagne", france: "France" },
   },
   // Agenda intégré (BookingInline) : pendant le chargement, puis si Cal.com ne répond pas.
   bookingInline: {

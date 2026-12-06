@@ -45,8 +45,8 @@ describe("buildSiteGraph", () => {
 
   it("omet openingHoursSpecification, geo et sameAs d'un cabinet quand ils sont vides", () => {
     const [dudelange, gareLocation] = FALLBACK_CONTENT.locations;
-    const noHours = { ...FALLBACK_CONTENT, locations: [dudelange!, { ...gareLocation!, openingHours: null, openingHoursLines: [] }] };
-    const gare = businesses(noHours)[1]!; // Luxembourg-Gare sans horaires ; fiche Google et téléphone à venir
+    const noHours = { ...FALLBACK_CONTENT, locations: [dudelange!, { ...gareLocation!, openingHours: null, openingHoursLines: [], phone: null }] };
+    const gare = businesses(noHours)[1]!; // Luxembourg-Gare sans horaires ni téléphone ; fiche Google à venir
     expect(gare.openingHoursSpecification).toBeUndefined();
     expect(gare.sameAs).toBeUndefined();
     expect(gare.telephone).toBeUndefined(); // pas de numéro propre, et plusieurs cabinets : aucun numéro inventé

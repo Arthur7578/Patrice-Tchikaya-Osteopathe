@@ -1,10 +1,12 @@
 /**
- * Blocs de la section « Infos pratiques » (dont le bloc « Accès », qui groupe ses propres lignes), dans leur ordre par défaut.
- * Patrice peut les réordonner depuis Notion (clés `Infos_Ordre` pour les blocs, `Acces_Ordre` pour les lignes du bloc Accès ; base
- * `Informations_generales`) : une liste d'identifiants séparés par des virgules, ex. « tarif, duree, horaires ».
+ * Lignes de la section « Infos pratiques » (dont « acces », la ligne Adresse avec les liens de carte), dans l'ordre
+ * d'affichage. Ordre fixé ici, plus dans Notion (DECISIONS 06/12/2026) : un déplacement involontaire dans Notion ne
+ * doit pas désorganiser la section. Du plus court au plus long, l'adresse d'abord : adresse, téléphone, durée, tarif,
+ * horaires (liste de 7 lignes, en dernier pour ne pas repousser le reste), puis les blocs repliés « Bon à savoir ».
  * `reglement` : la ligne « Règlement » (phrase `Info_Paiement` + lien vers /paiement).
  */
-export const INFO_ROW_IDS = ["acces", "telephone", "duree", "tarif", "reglement", "remboursement", "horaires", "langues"] as const;
+export const INFO_ROW_IDS = ["acces", "telephone", "duree", "tarif", "horaires", "reglement", "remboursement", "langues"] as const;
+/** Lignes du bloc Accès d'un cabinet, dans l'ordre d'affichage (fixé ici) : transports en commun, puis voiture, puis PMR. */
 export const ACCESS_ROW_IDS = ["adresse", "train", "bus", "parking", "pmr"] as const;
 
 /**
@@ -46,21 +48,8 @@ function parseIds<T extends string>(
 }
 
 /**
- * Ordre saisi dans Notion -> ordre complet. Identifiants insensibles à la casse et aux accents ;
- * séparateurs : virgule, point-virgule, retour à la ligne. Une ligne oubliée n'est jamais perdue :
- * elle est ajoutée à la fin dans l'ordre par défaut. Les identifiants inconnus sont signalés puis ignorés.
- */
-export function resolveRowOrder<T extends string>(
-  value: string | null | undefined,
-  defaults: readonly T[],
-  onUnknown?: (unknown: string) => void,
-): T[] {
-  const chosen = parseIds(value, defaults, onUnknown);
-  return [...chosen, ...defaults.filter((id) => !chosen.includes(id))];
-}
-
-/**
- * Sélection saisie dans Notion -> uniquement les éléments listés, dans cet ordre (même syntaxe que `resolveRowOrder`).
+ * Sélection saisie dans Notion -> uniquement les éléments listés, dans cet ordre : identifiants insensibles à la casse et aux accents ;
+ * séparateurs : virgule, point-virgule, retour à la ligne ; inconnus signalés puis ignorés.
  * Liste vide ou sans identifiant reconnu : `defaults`.
  */
 export function resolveRowSelection<T extends string>(

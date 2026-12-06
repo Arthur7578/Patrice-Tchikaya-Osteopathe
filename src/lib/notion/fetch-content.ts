@@ -27,14 +27,7 @@ import {
   splitOpeningLines,
   toE164,
 } from "@/lib/content/parse";
-import {
-  ACCESS_ROW_IDS,
-  DEFAULT_HERO_POINTS,
-  HERO_POINT_IDS,
-  INFO_ROW_IDS,
-  resolveRowOrder,
-  resolveRowSelection,
-} from "@/lib/content/rows";
+import { DEFAULT_HERO_POINTS, HERO_POINT_IDS, resolveRowSelection } from "@/lib/content/rows";
 import type { ImageSlot, Motif, MotifPage, PracticeLocation, SiteContent, SiteImage } from "@/lib/content/types";
 import { fillVariables } from "@/lib/content/variables";
 import { DEFAULT_EXPERTISE_ICONS, resolveIconName } from "@/lib/icons";
@@ -461,12 +454,6 @@ export async function fetchSiteContent(notion: NotionClient): Promise<ContentRes
     },
     rating: ratingValue === null ? null : { value: ratingValue, count: parseInteger(g.text("Nombre_Avis_Google")) },
     rowOrder: {
-      infos: resolveRowOrder(g.text("Infos_Ordre"), INFO_ROW_IDS, (bad) =>
-        warnings.push(`Infos_Ordre : identifiant inconnu « ${bad} » (attendus : ${INFO_ROW_IDS.join(", ")})`),
-      ),
-      access: resolveRowOrder(g.text("Acces_Ordre"), ACCESS_ROW_IDS, (bad) =>
-        warnings.push(`Acces_Ordre : identifiant inconnu « ${bad} » (attendus : ${ACCESS_ROW_IDS.join(", ")})`),
-      ),
       hero: resolveRowSelection(g.text("Hero_Points"), HERO_POINT_IDS, DEFAULT_HERO_POINTS, (bad) =>
         warnings.push(`Hero_Points : identifiant inconnu « ${bad} » (attendus : ${HERO_POINT_IDS.join(", ")})`),
       ),

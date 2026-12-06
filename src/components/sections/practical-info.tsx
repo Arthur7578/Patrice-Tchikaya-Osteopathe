@@ -27,8 +27,11 @@ import { Section } from "@/components/ui/section";
 import { SiteImage } from "@/components/ui/site-image";
 import { localePath } from "@/config/i18n";
 import { getCopy } from "@/content/ui-copy";
-import type { AccessRowId, InfoRowId } from "@/lib/content/rows";
+import { ACCESS_ROW_IDS, INFO_ROW_IDS, type AccessRowId, type InfoRowId } from "@/lib/content/rows";
 import { hasPerLocationBooking, locationBooking, placeName } from "@/lib/content/locations";
+import { LUXEMBOURG_OUTLINE, projectLuxembourg } from "@/lib/luxembourg-map";
+import { LocationChooser } from "@/components/sections/location-chooser";
+import { LocationNumber } from "@/components/ui/location-number";
 import type { PracticeLocation, SiteContent } from "@/lib/content/types";
 import { googleMapsDirectionsUrl, googleMapsSearchUrl } from "@/lib/maps";
 import { cn } from "@/lib/utils";
@@ -47,8 +50,8 @@ const isLocationRow = (id: InfoRowId): id is LocationRowId => (LOCATION_IDS as r
 
 /**
  * Infos pratiques : l'essentiel (adresse, téléphone, durée, tarif, horaires) reste visible ; transports et
- * « bon à savoir » sont repliés dans des <details> (présents dans le HTML, sans JS). Dans chaque groupe, l'ordre
- * suit Notion (Infos_Ordre pour les blocs, Acces_Ordre pour les lignes de transport).
+ * « bon à savoir » sont repliés dans des <details> (présents dans le HTML, sans JS). Ordre des lignes fixé dans le
+ * code (`INFO_ROW_IDS`, `ACCESS_ROW_IDS`), jamais par Notion.
  * Un seul cabinet : adresse, téléphone et horaires sont des lignes comme les autres. Plusieurs cabinets (DECISIONS
  * 06/12/2026) : annonce du nombre de cabinets, une carte de choix par cabinet (conseil Notion, lien vers son bloc), les
  * infos communes (durée, tarif), un bloc numéroté par cabinet (adresse, téléphone, horaires, « Venir au cabinet »
@@ -56,7 +59,7 @@ const isLocationRow = (id: InfoRowId): id is LocationRowId => (LOCATION_IDS as r
  */
 export function PracticalInfo({ content }: { content: SiteContent }) {
   const copy = getCopy(content.locale);
-  const { contact, consultation, payment, languages, images, booking, locations, rowOrder } = content;
+  const { contact, consultation, payment, languages, images, booking, locations } = content;
   const multi = locations.length > 1;
   const perLocationBooking = hasPerLocationBooking(content);
   const { labels } = copy.infos;
@@ -136,32 +139,25 @@ export function PracticalInfo({ content }: { content: SiteContent }) {
           {multi ? (
             <>
               <p className="mt-4 text-pretty text-slate-600">{copy.infos.locationsIntro(locations.length)}</p>
-              {/* Aide au choix : un lien par cabinet vers son bloc, avec le conseil Notion (Conseil_Choix). */}
-              <nav aria-label={copy.infos.chooseLabel} className="mt-6">
-                <ol className="grid gap-3 sm:grid-cols-2">
-                  {locations.map((location, i) => (
-                    <li key={location.id}>
-                      <a
-                        href={`#${location.id}`}
-                        className="flex h-full flex-col rounded-xl border border-sage-200 bg-sage-50 p-4 hover:border-sage-400 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sage-700"
-                      >
-                        <span className="flex items-center gap-2 font-semibold text-ink">
-                          <LocationNumber n={i + 1} />
-                          {placeName(location)}
-                        </span>
-                        {location.hint && <span className="mt-2 text-sm text-pretty text-slate-600">{location.hint}</span>}
-                        <span className="mt-auto inline-flex items-center gap-1 pt-3 text-sm font-semibold text-sage-700">
-                          {copy.infos.chooseLink}
-                          <ChevronDown aria-hidden="true" className="size-4" />
-                        </span>
-                      </a>
-                    </li>
-                  ))}
-                </ol>
-              </nav>
+              {/* Aide au choix : carte du pays (où sont les cabinets), puis une carte par cabinet avec, à la demande, la
+                  distance depuis la position du visiteur (LocationChooser). */}
+              <LocationsMap content={content} />
+              <LocationChooser
+                locations={locations.map((l) => ({ id: l.id, place: placeName(l), hint: l.hint, geo: l.geo }))}
+                labels={{
+                  nav: copy.infos.chooseLabel,
+                  link: copy.infos.chooseLink,
+                  locate: copy.infos.locate,
+                  locating: copy.infos.locating,
+                  nearest: copy.infos.nearest,
+                  distance: copy.infos.distance,
+                  error: copy.infos.locateError,
+                  privacy: copy.infos.locatePrivacy,
+                }}
+              />
               <h3 className="mt-8 font-semibold text-ink">{copy.infos.sharedTitle(locations.length)}</h3>
               <dl className={`mt-5 ${DL}`}>
-                {rowOrder.infos.filter(isEssential).map((id) => (
+                {INFO_ROW_IDS.filter(isEssential).map((id) => (
                   <Fragment key={id}>{blocks[id]}</Fragment>
                 ))}
               </dl>
@@ -177,7 +173,7 @@ export function PracticalInfo({ content }: { content: SiteContent }) {
                     {location.name}
                   </h3>
                   <dl className={`mt-5 ${DL}`}>
-                    {rowOrder.infos.filter(isLocationRow).map((id) => (
+                    {INFO_ROW_IDS.filter(isLocationRow).map((id) => (
                       <Fragment key={id}>{locationRow(id, content, location, i === 0)}</Fragment>
                     ))}
                   </dl>
@@ -194,7 +190,7 @@ export function PracticalInfo({ content }: { content: SiteContent }) {
             </>
           ) : (
             <dl className={`mt-8 ${DL}`}>
-              {rowOrder.infos.filter(isEssential).map((id) => (
+              {INFO_ROW_IDS.filter(isEssential).map((id) => (
                 <Fragment key={id}>{blocks[id]}</Fragment>
               ))}
             </dl>
@@ -203,7 +199,7 @@ export function PracticalInfo({ content }: { content: SiteContent }) {
             {!multi && <Folded title={copy.infos.transportTitle} rows={transportRows(content, locations[0]!)} />}
             <Folded
               title={copy.infos.moreTitle}
-              rows={rowOrder.infos
+              rows={INFO_ROW_IDS
                 .filter((id) => !isEssential(id))
                 .map((id) => ({ id, label: foldedLabels[id as FoldedId], node: blocks[id] }))}
             />
@@ -330,19 +326,44 @@ function MobileLine({ content }: { content: SiteContent }) {
   return (
     <p className="text-slate-500">
       {getCopy(content.locale).infos.mobileFallback}{" "}
-      <a href={`tel:${mobilePhone.e164}`} className="whitespace-nowrap text-slate-600 hover:text-sage-700">
+      {/* Souligné : lien dans une phrase, à distinguer autrement que par la couleur (axe link-in-text-block). */}
+      <a href={`tel:${mobilePhone.e164}`} className="whitespace-nowrap text-slate-600 underline underline-offset-4 hover:text-sage-700">
         {mobilePhone.display}
       </a>
     </p>
   );
 }
 
-/** Pastille numérotée d'un cabinet (1, 2…) : relie la carte de choix au bloc du cabinet. */
-function LocationNumber({ n }: { n: number }) {
+/**
+ * Carte schématique du Luxembourg avec un repère numéroté par cabinet (même numéro que sa carte et son bloc) et les
+ * pays voisins : situe chaque cabinet d'un coup d'œil (sud et frontière française, capitale). SVG dessiné au rendu
+ * serveur, sans script ni service tiers. Rien sans au moins deux cabinets géolocalisés.
+ */
+function LocationsMap({ content }: { content: SiteContent }) {
+  const copy = getCopy(content.locale);
+  const pins = content.locations.flatMap((location, i) =>
+    location.geo ? [{ id: location.id, n: i + 1, place: placeName(location), ...projectLuxembourg(location.geo) }] : [],
+  );
+  if (pins.length < 2) return null;
+  const { countries } = copy.infos;
+  const label = "fill-slate-400 text-[9px] font-semibold uppercase tracking-widest";
   return (
-    <span aria-hidden="true" className="inline-flex size-6 shrink-0 items-center justify-center rounded-full bg-sage-700 text-xs font-bold text-white">
-      {n}
-    </span>
+    <svg viewBox="-30 -6 210 212" role="img" aria-labelledby="infos-map-title" className="mx-auto mt-6 block w-full max-w-[280px]">
+      <title id="infos-map-title">{copy.infos.mapLabel(pins.map((p) => p.place))}</title>
+      <path d={LUXEMBOURG_OUTLINE} className="fill-sage-50 stroke-sage-300" strokeWidth={1.2} strokeLinejoin="round" />
+      <text x={-14} y={70} transform="rotate(-90 -14 70)" textAnchor="middle" className={label}>{countries.belgium}</text>
+      <text x={146} y={60} transform="rotate(90 146 60)" textAnchor="middle" className={label}>{countries.germany}</text>
+      <text x={30} y={202} textAnchor="middle" className={label}>{countries.france}</text>
+      {pins.map((pin) => (
+        <g key={pin.id}>
+          <circle cx={pin.x} cy={pin.y} r={7} className="fill-sage-700 stroke-white" strokeWidth={1.5} />
+          <text x={pin.x} y={pin.y + 3} textAnchor="middle" className="fill-white text-[8px] font-bold">{pin.n}</text>
+          <text x={pin.x + 10} y={pin.y + 3.5} className="fill-ink stroke-white text-[10px] font-semibold [paint-order:stroke]" strokeWidth={3}>
+            {pin.place}
+          </text>
+        </g>
+      ))}
+    </svg>
   );
 }
 
@@ -381,13 +402,13 @@ function locationRow(id: LocationRowId, content: SiteContent, location: Practice
   }
 }
 
-/** Lignes de transport d'un cabinet (bloc replié « Venir au cabinet »), dans l'ordre Acces_Ordre. */
+/** Lignes de transport d'un cabinet (bloc replié « Venir au cabinet »), dans l'ordre `ACCESS_ROW_IDS`. */
 function transportRows(content: SiteContent, location: PracticeLocation) {
   const { labels } = getCopy(content.locale).infos;
   const label: Record<Exclude<AccessRowId, "adresse">, string> = {
     train: labels.train, bus: labels.bus, parking: labels.parking, pmr: labels.accessibility,
   };
-  return content.rowOrder.access
+  return ACCESS_ROW_IDS
     .filter((id) => id !== "adresse")
     .map((id) => ({ id, label: label[id], node: accessRow(id, content, location) }));
 }

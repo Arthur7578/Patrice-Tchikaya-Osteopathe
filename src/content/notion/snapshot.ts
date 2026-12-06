@@ -961,7 +961,10 @@ export const NOTION_SNAPSHOT: SiteContent = {
         "Samedi : 08:30–12:30",
         "Dimanche : fermé",
       ],
-      phone: null,
+      phone: {
+        display: "+352 26 38 30 11",
+        e164: "+35226383011",
+      },
       postalCode: "2546",
       street: "5 Rue Caspar-Mathias Spoo",
     },
@@ -2136,27 +2139,10 @@ export const NOTION_SNAPSHOT: SiteContent = {
     },
   ],
   rowOrder: {
-    access: [
-      "adresse",
-      "parking",
-      "bus",
-      "train",
-      "pmr",
-    ],
     hero: [
       "duree",
       "tarif",
       "ordonnance",
-    ],
-    infos: [
-      "telephone",
-      "duree",
-      "tarif",
-      "reglement",
-      "remboursement",
-      "horaires",
-      "langues",
-      "acces",
     ],
   },
   sameAs: [

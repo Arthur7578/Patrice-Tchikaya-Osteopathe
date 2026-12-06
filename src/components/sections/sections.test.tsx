@@ -1,7 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { COPY_FR as COPY } from "@/content/ui-copy";
 import { FALLBACK_CONTENT as C } from "@/lib/content/fallback";
-import { ACCESS_ROW_IDS, INFO_ROW_IDS } from "@/lib/content/rows";
 import type { SiteContent } from "@/lib/content/types";
 import { bookingAnchors, expectSiteRules, render, visibleText } from "@/test/render";
 import { About } from "./about";
@@ -341,11 +340,9 @@ describe("PracticalInfo : essentiel visible, détails repliés", () => {
   const folded = (root: ReturnType<typeof render>) => root.querySelectorAll("#infos details");
   const essentialLabels = (root: ReturnType<typeof render>) =>
     root.querySelectorAll("#infos > div > div > div > dl > dd > p.font-semibold").map((p) => p.text);
-  /** Ordre par défaut du code : celui de Notion, recopié dans le secours, peut changer. */
-  const defaultOrder = { ...C.rowOrder, infos: [...INFO_ROW_IDS], access: [...ACCESS_ROW_IDS] };
 
-  it("adresse, téléphone, durée, tarif et horaires hors des blocs repliables ; transports et « bon à savoir » repliés", () => {
-    const root = render(<PracticalInfo content={{ ...withLocation({ openingHoursLines: ["Lundi : 8h – 19h"] }), rowOrder: defaultOrder, consultation: { ...C.consultation, price: "60 €" } }} />);
+  it("adresse, téléphone, durée, tarif et horaires (ordre du code, jamais de Notion) hors des blocs repliables ; transports et « bon à savoir » repliés", () => {
+    const root = render(<PracticalInfo content={{ ...withLocation({ openingHoursLines: ["Lundi : 8h – 19h"] }), consultation: { ...C.consultation, price: "60 €" } }} />);
     const { labels } = COPY.infos;
     expect(essentialLabels(root)).toEqual([labels.address, labels.phone, labels.duration, labels.price, labels.hours]);
     const blocks = folded(root);
@@ -357,7 +354,7 @@ describe("PracticalInfo : essentiel visible, détails repliés", () => {
 
   it("sous chaque titre replié : les libellés des seules lignes renseignées", () => {
     const access = { ...ONE.locations[0]!.access, bus: null, accessibility: null };
-    const root = render(<PracticalInfo content={{ ...withLocation({ access }), rowOrder: defaultOrder, languages: [] }} />);
+    const root = render(<PracticalInfo content={{ ...withLocation({ access }), languages: [] }} />);
     const hints = folded(root).map((d) => d.querySelector("summary span")?.text);
     expect(hints).toEqual([
       `${COPY.infos.labels.train} · ${COPY.infos.labels.parking}`,
@@ -369,19 +366,6 @@ describe("PracticalInfo : essentiel visible, détails repliés", () => {
     const none = { train: null, bus: null, parking: null, accessibility: null };
     const blocks = folded(render(<PracticalInfo content={withLocation({ access: none })} />));
     expect(blocks.map(sumOf)).toEqual([COPY.infos.moreTitle]);
-  });
-
-  it("ordre Notion respecté dans chaque groupe (Infos_Ordre, Acces_Ordre)", () => {
-    const rowOrder = {
-      infos: ["langues", "horaires", "tarif", "reglement", "acces", "duree", "remboursement", "telephone"] as const,
-      access: ["pmr", "adresse", "parking", "train", "bus"] as const,
-    };
-    const root = render(<PracticalInfo content={{ ...ONE, rowOrder: { ...C.rowOrder, infos: [...rowOrder.infos], access: [...rowOrder.access] }, consultation: { ...C.consultation, price: "60 €" } }} />);
-    const { labels } = COPY.infos;
-    expect(essentialLabels(root)).toEqual([labels.hours, labels.price, labels.address, labels.duration, labels.phone]);
-    const [transport, more] = folded(root).map((d) => d.querySelectorAll("dd > p.font-semibold").map((p) => p.text));
-    expect(transport).toEqual([labels.accessibility, labels.parking, labels.train, labels.bus]);
-    expect(more).toEqual([labels.languages, labels.payment, labels.reimbursement]);
   });
 
   it("l'ancre #acces (liens des guides) vise la ligne Adresse, toujours visible", () => {
@@ -453,6 +437,16 @@ describe("plusieurs cabinets", () => {
     expect(text).toContain(COPY.infos.sharedTitle(2));
     expect(text.indexOf(COPY.infos.sharedTitle(2))).toBeLessThan(text.indexOf(dudelange!.street));
     expect(text.split(C.consultation.durationLabel)).toHaveLength(2);
+  });
+
+  it("PracticalInfo : carte du pays avec un repère numéroté par cabinet ; absente si un cabinet n'a pas de GPS", () => {
+    const svg = render(<PracticalInfo content={two()} />).querySelector('#infos svg[role="img"]')!;
+    expect(svg.querySelector("title")?.text).toBe(COPY.infos.mapLabel(["Dudelange", "Luxembourg-Gare"]));
+    expect(svg.querySelectorAll("circle")).toHaveLength(2);
+    expect(svg.querySelectorAll("text").map((t) => t.text)).toEqual(
+      expect.arrayContaining(["1", "Dudelange", "2", "Luxembourg-Gare", COPY.infos.countries.france]),
+    );
+    expect(render(<PracticalInfo content={two({ geo: null })} />).querySelector('#infos svg[role="img"]')).toBeNull();
   });
 
   it("PracticalInfo : mobile après les cabinets, en dernier recours ; cabinet sans ligne : aucun numéro d'un autre cabinet", () => {

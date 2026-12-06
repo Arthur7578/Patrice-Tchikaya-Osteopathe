@@ -1,5 +1,5 @@
 import type { Locale } from "@/config/i18n";
-import type { AccessRowId, HeroPointId, InfoRowId } from "./rows";
+import type { HeroPointId } from "./rows";
 
 export type ImageSlot = "hero" | "portrait" | "cabinet";
 
@@ -210,10 +210,10 @@ export type SiteContent = {
   payment: Payment;
   rating: Rating | null;
   /**
-   * Ordre d'affichage des lignes, réglable dans Notion (Infos_Ordre / Acces_Ordre), toujours complet ;
-   * `hero` : points choisis sous les boutons du hero (Hero_Points), seuls ceux listés sont affichés.
+   * `hero` : points choisis sous les boutons du hero (Hero_Points), seuls ceux listés sont affichés. L'ordre des lignes
+   * des infos pratiques est fixé dans le code (DECISIONS 06/12/2026), plus dans Notion.
    */
-  rowOrder: { infos: InfoRowId[]; access: AccessRowId[]; hero: HeroPointId[] };
+  rowOrder: { hero: HeroPointId[] };
   languages: string[]; // Langues_Parlees "Français, Anglais"
   about: {
     title: string;
