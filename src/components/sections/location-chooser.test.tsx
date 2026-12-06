@@ -49,12 +49,12 @@ describe("LocationChooser", () => {
     fireEvent.click(screen.getByRole("button", { name: LABELS.locate }));
     expect(screen.getByText(LABELS.locating)).toBeTruthy();
     expect((screen.getByRole("button") as HTMLButtonElement).disabled).toBe(true);
-    act(() => calls[0]!.success({ coords: { latitude: 49.6116, longitude: 6.1319 } })); // Luxembourg-Ville, centre
+    act(() => calls[0]!.success({ coords: { latitude: 49.6058, longitude: 6.1262 } })); // à une cinquantaine de mètres du cabinet
     const [dudelange, gare] = cards();
     expect(gare!.textContent).toContain(LABELS.nearest);
     expect(dudelange!.textContent).not.toContain(LABELS.nearest);
-    expect(gare!.textContent).toContain("À environ 1 km de vous"); // 0,9 km arrondi, jamais « 0 km »
-    expect(dudelange!.textContent).toContain("À environ 15 km de vous");
+    expect(gare!.textContent).toContain("À environ 1 km de vous"); // quelques mètres : jamais « 0 km »
+    expect(dudelange!.textContent).toContain("À environ 14 km de vous");
   });
 
   it("position refusée ou indisponible : message d'aide, aucune distance", () => {
