@@ -35,8 +35,8 @@ function parseInline(text: string): RichText[] {
 
 /**
  * Convertit le Markdown exporté par Notion (une ligne = un bloc : `##`, `###`, `- `, `1. `, `---`,
- * `**gras**`) en blocs. Sert à l'instantané de secours (fallback.ts) et aux tests ; en production,
- * les blocs viennent de l'API Notion (src/lib/notion/blocks.ts).
+ * `**gras**`) en blocs. Sert aux tests ; l'instantané commité
+ * (src/content/notion/snapshot.ts) contient les blocs lus par l'API Notion (src/lib/notion/blocks.ts).
  */
 export function blocksFromMarkdown(markdown: string): ContentBlock[] {
   const blocks: ContentBlock[] = [];

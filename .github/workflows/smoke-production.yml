@@ -1,23 +1,22 @@
 name: Contrôle du site en production
 
-# Chaque matin, ou à la demande : seo:smoke sur https://osteopathe-tchikaya.lu, donc sur le contenu Notion réel
-# (le reste de la CI utilise le contenu de secours). Détecte par exemple un <h1> en double, une canonical fausse,
+# Chaque matin, ou à la demande : seo:smoke sur https://osteopathe-tchikaya.lu (contenu attendu : l'instantané Notion
+# commité, source du build). Détecte par exemple un <h1> en double, une canonical fausse,
 # des boutons de RDV qui ne pointent plus vers Url_Booking ou une page motif disparue après une modification dans Notion.
 # Vérifie aussi que le lien de RDV répond chez le prestataire (SMOKE_CHECK_BOOKING) : un 404 ou 410 fait échouer le contrôle,
 # un blocage anti-robots ou une panne donne un avertissement. Signale enfin, en avertissement, les textes d'attente
 # (« [À COMPLÉTER …] ») encore visibles sur une page du sitemap.
 # Secret recommandé : NOTION_TOKEN (intégration en lecture seule, Settings > Secrets and variables > Actions).
-# Avec lui, seo:smoke compare le site au contenu Notion et notion:check signale les problèmes de contenu ;
-# sans lui, la comparaison se fait avec fallback.ts et peut signaler des écarts qui n'en sont pas.
+# Avec lui, notion:check signale les problèmes de contenu et les modifications de Notion non publiées.
 #
 # Notification : seulement en cas de problème. Un échec ouvre une issue « Production : contrôle quotidien en échec »
 # assignée au propriétaire du dépôt (e-mail et application GitHub), avec les contrôles en échec ; chaque nouvel échec
 # y ajoute un commentaire. Au premier contrôle de nouveau vert, l'issue est fermée avec un commentaire. Les
 # avertissements (textes d'attente, lien de RDV qui répond autre chose que 404/410) ne notifient pas.
 #
-# Contenu de secours (fallback.ts, utilisé par la CI) : si le lien de RDV ou les coordonnées diffèrent de Notion, une
-# issue à part « Contenu de secours à mettre à jour » (étiquette fallback-drift) est ouverte ou mise à jour, puis
-# fermée quand l'écart disparaît. Ce n'est pas une panne : le contrôle reste vert (docs/DECISIONS.md, 24/10/2026).
+# Filet de sécurité (issue #52) : si Notion diffère de l'instantané commité (modification de Patrice pas encore publiée
+# par /publier-notion), une issue à part « Modifications Notion non publiées » (étiquette notion-non-publie) est
+# ouverte ou mise à jour, puis fermée quand l'écart disparaît. Ce n'est pas une panne : le contrôle reste vert.
 on:
   schedule:
     - cron: "43 5 * * *"
@@ -43,38 +42,39 @@ jobs:
       - name: Secret NOTION_TOKEN absent
         if: env.NOTION_TOKEN == ''
         run: |
-          echo "::warning::Secret NOTION_TOKEN absent : comparaison avec le contenu de secours (fallback.ts), notion:check non lancé."
+          echo "::warning::Secret NOTION_TOKEN absent : notion:check non lancé (modifications Notion non publiées non détectées)."
       - name: Diagnostic du contenu Notion (notion:check)
         if: env.NOTION_TOKEN != ''
         run: |
           printf 'NOTION_TOKEN=%s\n' "$NOTION_TOKEN" > .env.local
           npm run notion:check
         env:
-          FALLBACK_DRIFT_FILE: fallback-drift.txt
+          NOTION_DRIFT_FILE: notion-drift.txt
       - name: Contrôles SEO et lien de rendez-vous (seo:smoke)
         run: |
           set -o pipefail
           npm run seo:smoke -- https://osteopathe-tchikaya.lu 2>&1 | tee smoke.log
         env:
           SMOKE_CHECK_BOOKING: "1"
-      - name: Contenu de secours en retard (issue à part, sans échec)
+      - name: Modifications Notion non publiées (issue à part, sans échec)
         # Fichier absent (Notion illisible, secret absent) : rien n'est décidé.
-        if: ${{ !cancelled() && hashFiles('fallback-drift.txt') != '' }}
+        if: ${{ !cancelled() && hashFiles('notion-drift.txt') != '' }}
         continue-on-error: true
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          open="$(gh issue list --label fallback-drift --state open --json number --jq '.[0].number')"
-          if [ ! -s fallback-drift.txt ]; then
-            [ -z "$open" ] || gh issue close "$open" --comment "Contenu de secours de nouveau à jour le $(date -u '+%d/%m/%Y')."
+          open="$(gh issue list --label notion-non-publie --state open --json number --jq '.[0].number')"
+          if [ ! -s notion-drift.txt ]; then
+            [ -z "$open" ] || gh issue close "$open" --comment "Modifications de Notion publiées (constaté le $(date -u '+%d/%m/%Y'))."
             exit 0
           fi
-          body="$(printf 'Le lien de RDV ou les coordonnées de `src/lib/content/fallback.ts` ne correspondent plus à Notion (constaté le %s).\n\nLe site en ligne n'"'"'est pas touché (il lit Notion), mais la CI et le dev testent ce contenu de secours : à recopier depuis Notion.\n\n```\n%s\n```\n\nCette issue se fermera toute seule quand l'"'"'écart aura disparu.' "$(date -u '+%d/%m/%Y')" "$(cat fallback-drift.txt)")"
+          count="$(wc -l < notion-drift.txt | tr -d ' ')"
+          body="$(printf 'Notion contient des modifications qui ne sont pas encore sur le site (constaté le %s, %s écart(s) ; 60 premiers ci-dessous).\n\nPour les publier : ouvrir une session Claude Code sur l'"'"'environnement `Patrice-Tchikaya-Osteopathe` et lancer `/publier-notion`, puis fusionner la PR.\n\n```\n%s\n```\n\nCette issue se fermera toute seule une fois les modifications publiées.' "$(date -u '+%d/%m/%Y')" "$((count + 1))" "$(head -60 notion-drift.txt)")"
           if [ -n "$open" ]; then
             gh issue edit "$open" --body "$body"
           else
-            gh label create fallback-drift --color FBCA04 --description "Contenu de secours en retard sur Notion" --force
-            gh issue create --title "Contenu de secours à mettre à jour" --label fallback-drift \
+            gh label create notion-non-publie --color FBCA04 --description "Modifications Notion pas encore publiées" --force
+            gh issue create --title "Modifications Notion non publiées" --label notion-non-publie \
               --assignee "${{ github.repository_owner }}" --body "$body"
           fi
       - name: Alerte (issue assignée au propriétaire du dépôt)

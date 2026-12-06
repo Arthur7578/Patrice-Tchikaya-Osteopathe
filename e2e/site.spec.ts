@@ -3,7 +3,7 @@ import { E2E_ADMIN_UPLOAD_SECRET } from "./constants";
 import { axeViolations, blockExternal, bookingCtas, frenchPathsAndHomes, recordExternalRequests, sitemapPaths } from "./helpers";
 
 /**
- * e2e sur le build de production servi par `next start`, avec le contenu de secours (fallback.ts, sans NOTION_TOKEN).
+ * e2e sur le build de production servi par `next start`, avec l'instantané Notion et les traductions du dépôt.
  * Aucun service externe n'est requis : Doctena & co sont bloqués quand un test en dépend (comme un bloqueur de contenu).
  */
 
@@ -355,8 +355,6 @@ test.describe("routes techniques", () => {
   });
 
   test("zones protégées : refusées sans secret", async ({ request }) => {
-    expect((await request.get("/api/revalidate")).status()).toBe(401);
-    expect((await request.post("/api/revalidate")).status()).toBe(401);
     const upload = await request.post("/api/admin/upload", {
       multipart: { file: { name: "photo.png", mimeType: "image/png", buffer: Buffer.from("x") } },
     });

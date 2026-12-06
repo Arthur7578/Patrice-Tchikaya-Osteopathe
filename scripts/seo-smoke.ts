@@ -4,10 +4,8 @@
  */
 import { parse } from "node-html-parser";
 import { LOCALE_META, isLocale, splitLocalePath } from "@/config/i18n";
-import { FALLBACK_CONTENT } from "@/lib/content/fallback";
+import { NOTION_SNAPSHOT } from "@/content/notion/snapshot";
 import { localizeBooking } from "@/lib/i18n/localize-content";
-import { createNotionClient } from "@/lib/notion/client";
-import { fetchSiteContent } from "@/lib/notion/fetch-content";
 
 const base = (process.argv[2] ?? process.env.SMOKE_URL ?? "http://localhost:3000").replace(/\/$/, "");
 const failures: string[] = [];
@@ -16,18 +14,12 @@ const check = (ok: boolean, label: string) => {
   if (!ok) failures.push(label);
 };
 
-/** Comme get-site-content.ts, sans "server-only" (interdit hors runtime Next) : ce script tourne via tsx. */
-async function loadContent() {
-  const token = process.env.NOTION_TOKEN;
-  if (!token) return FALLBACK_CONTENT;
-  const { content } = await fetchSiteContent(createNotionClient(token));
-  return content;
-}
-
-/** Comme getSiteContent : lien de réservation dans la langue de la page (Doctena « /fr/… »). */
+/**
+ * Contenu attendu : l'instantané Notion commité, source unique du build (comme getSiteContent, sans "server-only",
+ * interdit hors runtime Next), lien de réservation dans la langue de la page (Doctena « /fr/… »).
+ */
 async function loadFrenchContent() {
-  const content = await loadContent();
-  return { ...content, booking: localizeBooking(content.booking, "fr") };
+  return { ...NOTION_SNAPSHOT, booking: localizeBooking(NOTION_SNAPSHOT.booking, "fr") };
 }
 
 /**
@@ -184,7 +176,7 @@ async function main() {
     }
   }
   // Langues traduites, annoncées par hreflang sur l'accueil : chaque version répond, dans sa langue, avec sa propre
-  // canonical et un contenu réellement traduit (le <h1> diffère du français ; sauf TRANSLATION_MODE=identity, en CI).
+  // canonical et un contenu réellement traduit (le <h1> diffère du français).
   const alternates = root
     .querySelectorAll('link[rel="alternate"]')
     .map((l) => ({ lang: l.getAttribute("hreflang") ?? "", href: l.getAttribute("href") ?? "" }))
@@ -198,9 +190,7 @@ async function main() {
     check(page.querySelector("html")?.getAttribute("lang") === LOCALE_META[lang as keyof typeof LOCALE_META].htmlLang, `${path} : <html lang> de la langue`);
     const pageH1 = page.querySelectorAll("h1");
     check(pageH1.length === 1, `${path} : un seul <h1>`);
-    if (process.env.TRANSLATION_MODE !== "identity") {
-      check(pageH1[0]?.text.trim() !== h1s[0]?.text.trim(), `${path} : <h1> traduit (« ${pageH1[0]?.text.trim()} »)`);
-    }
+    check(pageH1[0]?.text.trim() !== h1s[0]?.text.trim(), `${path} : <h1> traduit (« ${pageH1[0]?.text.trim()} »)`);
     check((page.querySelector('link[rel="canonical"]')?.getAttribute("href") ?? "").endsWith(path), `${path} : canonical propre`);
     check(page.querySelectorAll('link[rel="alternate"]').length === alternates.length + 2, `${path} : hreflang vers toutes les langues (+ x-default)`);
     check(sitemap.includes(`${path}</loc>`), `sitemap : ${path}`);

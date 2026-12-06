@@ -105,7 +105,7 @@ describe("verdictLine et renderReport", () => {
   it("signale le dépassement du dernier jour, avec les pistes et le détail trié par projet", () => {
     const text = renderReport([v(5, 0), v(31.456, 0, { a: 1, site: 30.456 }, 0.000159)], 36);
     expect(text).toMatch(/^\*\*Blob : ~31\.46 ops avancées le 18\/11, 0 builds, seuil dépassé \(30\)\*\*\n\nPistes : /);
-    expect(text).toContain("src/lib/i18n/memory.ts");
+    expect(text).toContain("/api/admin/upload");
     expect(text).toContain("| 18/11 | 31.46 ⚠ | ~30 | 12 | 0 | 30 | site : 30.46, a : 1 |");
     expect(text).toContain("| 18/11 | 5 | ~0 | 12 | 0 | 30 | — |");
     expect(text).toContain("Total depuis le 1er du mois (indicatif) : 36 / 2000.");

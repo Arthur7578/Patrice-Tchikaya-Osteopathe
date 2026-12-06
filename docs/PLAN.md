@@ -22,7 +22,7 @@
 
 **Limites de l'environnement cloud actuel (vérifiées) :** `api.notion.com`, `cal.eu`, `app.cal.eu`, `app.cal.com`,
 `ui.shadcn.com`, `schema.org` et `developers.google.com` sont bloqués par la politique réseau. Conséquences :
-le build tourne avec le contenu de secours (`fallback.ts`), la CLI shadcn est inutilisable, et Notion/Cal.com se
+le build lit l'instantané commité (`src/content/notion/snapshot.ts`, depuis le 03/12/2026), la CLI shadcn est inutilisable, et Notion/Cal.com se
 testent sur une **preview Vercel** (ou après autorisation de ces domaines dans les réglages réseau de l'environnement).
 `registry.npmjs.org` et Google Fonts sont accessibles.
 
@@ -34,7 +34,8 @@ testent sur une **preview Vercel** (ou après autorisation de ces domaines dans 
   prise de RDV via Cal.com (compte **UE** : `cal.eu`), contenu éditable dans Notion.
 - **Stack :** Next.js 16.3.6 (App Router, Turbopack) · React 19.2 · TypeScript 5.9 · Tailwind CSS 4.3 ·
   Notion SDK 5.26 (API `2025-09-03`, « data sources ») · `@calcom/embed-react` 1.5.3 · Motion 13 · Lucide 1.48.
-- **Rendu :** 100 % statique + ISR (régénération ≤ 1 h) + route `/api/revalidate` pour publier immédiatement.
+- **Rendu :** 100 % statique, construit depuis le dépôt (instantané Notion et traductions commités ; plus d'ISR ni de
+  `/api/revalidate` depuis le 03/12/2026, voir §4.7 et `docs/DECISIONS.md`).
 - **Sections :** header sticky · hero · à propos (E-E-A-T) · motifs (4 cartes) · avis · FAQ · infos pratiques +
   agenda inline · footer · barre d'action mobile. Pages : mentions légales, confidentialité, 404.
 - **SEO :** métadonnées par page, JSON-LD (WebSite + MedicalBusiness + Person + WebPage + FAQPage), sitemap,
@@ -74,7 +75,7 @@ testent sur une **preview Vercel** (ou après autorisation de ces domaines dans 
 
 1. **Server Components par défaut.** `"use client"` uniquement pour : `BookingLink`, `BookingInline`,
    `MobileActionBar`, `MobileMenu`, `Reveal`.
-2. **Aucun contenu éditorial en dur**, hors `src/lib/content/fallback.ts` (instantané Notion pour le dev) et
+2. **Aucun contenu éditorial en dur**, hors `src/content/notion/snapshot.ts` (instantané Notion généré, depuis le 03/12/2026) et
    `src/content/ui-copy.ts` (micro-copie d'interface : titres de section, libellés de boutons).
 3. **Images Notion :** uniquement la colonne `URL` (jamais les fichiers téléversés dans Notion : URL S3 temporaire
    d'environ 1 h). Toujours l'`alt` Notion (`Alt_description`) injecté dans `<Image alt>`. Jamais d'image cassée :
@@ -228,8 +229,8 @@ Michelle You (05/07/2026 — texte terminé par « (translated) »).
 - Images : colonne `URL` uniquement, hôte obligatoirement dans la liste blanche (`src/config/images.ts`), sinon
   placeholder + avertissement (une URL hors liste ferait planter `next/image`).
 - Icônes : liste blanche `MOTIF_ICONS` ; nom inconnu → `Sparkles` + avertissement.
-- Erreur de l'API Notion → **exception** (en ISR, Next garde la dernière page valide ; au build, l'échec est visible).
-  Pas de NOTION_TOKEN → instantané (`fallback.ts`), **interdit en production** Vercel.
+- Erreur de l'API Notion → **exception** dans `content:pull` : l'instantané commité reste inchangé. Le build ne lit
+  jamais Notion (depuis le 03/12/2026 ; avant : ISR et `fallback.ts`).
 
 ### 4.6 Mise en place de l'intégration Notion (action humaine)
 
@@ -242,10 +243,16 @@ Michelle You (05/07/2026 — texte terminé par « (translated) »).
 
 ### 4.7 Publier une modification Notion
 
-- Automatique : au plus 1 h après la modification (ISR).
-- Immédiat : ouvrir `https://<domaine>/api/revalidate?secret=<REVALIDATE_SECRET>` (à mettre en favori), puis
-  recharger le site. Optionnel : si le plan Notion propose l'action « Envoyer un webhook » dans les automatisations
-  de base, la pointer vers cette même URL.
+Depuis le 03/12/2026 (issue #52), le site ne lit plus Notion en production.
+
+1. Patrice modifie Notion et prévient Arthur.
+2. Arthur ouvre une session Claude Code (environnement `Patrice-Tchikaya-Osteopathe`) et lance `/publier-notion` :
+   `content:pull` (instantané), `i18n:todo`, traduction par la session (abonnement, pas d'API), `i18n:check --strict`,
+   contrôles, PR.
+3. Arthur relit et fusionne la PR ; Vercel déploie.
+
+Filet de sécurité : `smoke-production.yml` compare chaque matin Notion à l'instantané et ouvre l'issue
+`notion-non-publie` s'il y a un écart.
 
 ---
 
@@ -264,6 +271,8 @@ Michelle You (05/07/2026 — texte terminé par « (translated) »).
 ├── vitest.config.ts
 ├── scripts/
 │   ├── notion-check.ts           # diagnostic Notion  → npm run notion:check
+│   ├── content-pull.ts           # Notion → src/content/notion/snapshot.ts → npm run content:pull
+│   ├── i18n-todo.ts · i18n-check.ts  # textes à traduire, contrôle des traductions
 │   └── seo-smoke.ts              # contrôles SEO sur le HTML servi → npm run seo:smoke
 └── src/
     ├── app/
@@ -275,7 +284,6 @@ Michelle You (05/07/2026 — texte terminé par « (translated) »).
     │   ├── robots.ts · sitemap.ts
     │   ├── mentions-legales/page.tsx
     │   ├── confidentialite/page.tsx
-    │   ├── api/revalidate/route.ts
     │   └── [slug]/page.tsx       # PHASE 9 uniquement (pages motifs)
     ├── components/
     │   ├── booking/   cal.ts · booking-link.tsx · booking-inline.tsx
@@ -285,7 +293,8 @@ Michelle You (05/07/2026 — texte terminé par « (translated) »).
     │   └── ui/        button.tsx · section.tsx · eyebrow.tsx · star-rating.tsx · site-image.tsx
     │                  image-placeholder.tsx · reveal.tsx · motion-features.ts
     ├── config/        site.ts · images.ts
-    ├── content/       ui-copy.ts     # micro-copie d'interface (pas de contenu métier)
+    ├── content/       ui-copy*.ts    # micro-copie d'interface (pas de contenu métier)
+    │                  notion/snapshot.ts (généré) · i18n/<langue>.json · i18n/slugs.json
     └── lib/
         ├── content/   types.ts · fallback.ts · parse.ts · format.ts · get-site-content.ts (+ *.test.ts)
         ├── notion/    client.ts · properties.ts · fetch-content.ts
@@ -296,22 +305,25 @@ Michelle You (05/07/2026 — texte terminé par « (translated) »).
 ### 5.2 Flux de données
 
 ```
-Notion (6 bases) ──fetchSiteContent()──► SiteContent validé + avertissements
-                                              │
-                              getSiteContent() : React cache() + politique de repli
+Notion ──content:pull (session /publier-notion)──► src/content/notion/snapshot.ts ─┐
+                         traduction par la session ──► src/content/i18n/*.json ────┤ PR fusionnée
+                                                                                   ▼
+             getSiteContent(locale) : instantané + traductions + slugs figés (aucun appel réseau)
                                               │
       layout (JSON-LD global, header/footer) · page (sections, metadata, JSON-LD page) · sitemap · OG
                                               │
-                         HTML statique (ISR : revalidate = 3600 s) servi par le CDN Vercel
-/api/revalidate?secret=… ──► revalidatePath("/", "layout") ──► régénération à la visite suivante
+                         HTML statique (régénéré à chaque déploiement) servi par le CDN Vercel
 ```
 
-Critère de build : la sortie de `next build` doit afficher `○ /  1h  1y` (statique, revalidation 1 h).
+Critère de build : la sortie de `next build` doit afficher `○ /` (statique, sans revalidation).
 Aucune page ne doit utiliser `cookies()`, `headers()` ou `searchParams` (cela la rendrait dynamique).
 
 ---
 
 ## 6. Code de référence validé
+
+> Code d'origine (27/09/2026). Depuis le 03/12/2026, le contenu vient de l'instantané commité, sans ISR ni
+> `/api/revalidate` ni `fallback.ts` comme repli : voir §4.7, §5.2 et `docs/DECISIONS.md`. Le code du dépôt fait foi.
 
 > Chaque fichier ci-dessous a compilé (`tsc --noEmit`), passé ESLint et `next build` avec Next 16.3.6.
 > Chemin du fichier en première ligne de chaque bloc.
@@ -2756,7 +2768,7 @@ Sans `ALLOW_INDEXING=true`, l'audit SEO « page indexable » échoue (noindex vo
 - [ ] Mouvements réduits activés : aucune animation.
 - [ ] Largeurs 320 / 360 / 390 / 768 / 1024 / 1280 / 1440 px : pas de débordement horizontal.
 - [ ] Safari iOS : barre mobile au-dessus de la barre système (safe area).
-- [ ] Avec `NOTION_TOKEN` : toute modification Notion visible après `/api/revalidate`.
+- [ ] Toute modification Notion visible après `/publier-notion` et le déploiement de la PR (§4.7).
 
 ---
 
@@ -2765,9 +2777,8 @@ Sans `ALLOW_INDEXING=true`, l'audit SEO « page indexable » échoue (noindex vo
 ### 16.1 Vercel (Arthur)
 
 1. Vercel → Add New → Project → importer `arthur7578/patrice-tchikaya-osteopathe` (framework détecté : Next.js).
-2. Variables d'environnement (Production **et** Preview) : `NOTION_TOKEN`, `REVALIDATE_SECRET` (chaîne aléatoire
-   longue), `ANTHROPIC_API_KEY` (traduction automatique ; sans elle, français seul) ; Production seulement :
-   `NEXT_PUBLIC_SITE_URL=https://osteopathe-tchikaya.lu`.
+2. Variables d'environnement : Production seulement `NEXT_PUBLIC_SITE_URL=https://osteopathe-tchikaya.lu`. Depuis le
+   03/12/2026, ni `NOTION_TOKEN`, ni `REVALIDATE_SECRET`, ni `ANTHROPIC_API_KEY` (le build ne lit que le dépôt).
 3. Node.js 22.x (cohérent avec `engines`).
 4. Domaine : acheter/configurer `osteopathe-tchikaya.lu`, l'ajouter dans Vercel avec `www` ; domaine principal =
    apex, `www` → redirection 308.
@@ -2787,20 +2798,7 @@ Sans `ALLOW_INDEXING=true`, l'audit SEO « page indexable » échoue (noindex vo
 
 ### 16.3 `.env.example`
 
-```bash
-# Secret de l'intégration Notion (lecture seule) — obligatoire en production
-NOTION_TOKEN=
-# URL canonique du site, sans slash final
-NEXT_PUBLIC_SITE_URL=https://osteopathe-tchikaya.lu
-# Secret de /api/revalidate?secret=… (chaîne aléatoire longue)
-REVALIDATE_SECRET=
-# Optionnel : forcer l'indexation hors production Vercel (tests Lighthouse SEO en local)
-ALLOW_INDEXING=
-# Optionnel : balise de vérification Search Console (si pas de vérification DNS)
-GOOGLE_SITE_VERIFICATION=
-# Optionnel : activer Vercel Web Analytics + Speed Insights (après activation dans le dashboard)
-NEXT_PUBLIC_ENABLE_VERCEL_ANALYTICS=
-```
+Voir le fichier `.env.example` du dépôt (tenu à jour).
 
 ---
 

@@ -12,8 +12,10 @@
     "lint": "eslint",
     "typecheck": "next typegen && tsc --noEmit",
     "test": "vitest run",
-    "notion:check": "tsx --env-file=.env.local scripts/notion-check.ts",
-    "fallback:sync": "tsx scripts/fallback-sync.ts",
+    "notion:check": "tsx --env-file-if-exists=.env.local scripts/notion-check.ts",
+    "content:pull": "tsx --env-file-if-exists=.env.local scripts/content-pull.ts",
+    "i18n:todo": "tsx scripts/i18n-todo.ts",
+    "i18n:check": "tsx scripts/i18n-check.ts",
     "seo:smoke": "tsx scripts/seo-smoke.ts",
     "blob:check": "tsx scripts/blob-usage-check.ts",
     "test:coverage": "vitest run --coverage",
@@ -22,7 +24,6 @@
     "test:mutation": "tsx scripts/stryker.ts"
   },
   "dependencies": {
-    "@anthropic-ai/sdk": "^1.0.0",
     "@calcom/embed-react": "^1.5.3",
     "@notionhq/client": "^5.26.0",
     "@radix-ui/react-slot": "^1.3.3",
