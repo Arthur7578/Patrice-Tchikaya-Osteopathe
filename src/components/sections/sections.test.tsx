@@ -272,14 +272,15 @@ describe("PracticalInfo : photo, langues, accès", () => {
     }
   });
 
-  it("carte : fiche Google si elle existe, sinon recherche Google Maps ; itinéraire toujours proposé (nouvel onglet)", () => {
-    const withProfile = render(<PracticalInfo content={withLocation({ googleBusinessUrl: "https://g.page/r/ABC" })} />);
-    expect(withProfile.querySelector('a[href="https://g.page/r/ABC"]')).not.toBeNull();
-    const without = render(<PracticalInfo content={withLocation({ googleBusinessUrl: null })} />);
-    expect(without.querySelector('a[href^="https://www.google.com/maps/search/"]')).not.toBeNull();
-    const directions = without.querySelector('a[href^="https://www.google.com/maps/dir/"]')!;
-    expect(directions.getAttribute("target")).toBe("_blank");
-    expect(directions.getAttribute("rel")).toBe("noopener");
+  it("adresse : un seul bouton « Itinéraire » (Google Maps dans un nouvel onglet sans JS), plus de liste d'applications", () => {
+    const root = render(<PracticalInfo content={withLocation({ googleBusinessUrl: "https://g.page/r/ABC" })} />);
+    const directions = root.querySelectorAll('a[href^="https://www.google.com/maps/"]');
+    expect(directions).toHaveLength(1);
+    expect(directions[0]!.getAttribute("href")).toMatch(/^https:\/\/www\.google\.com\/maps\/dir\//);
+    expect(directions[0]!.getAttribute("target")).toBe("_blank");
+    expect(directions[0]!.getAttribute("rel")).toBe("noopener");
+    expect(visibleText(directions[0]!)).toBe(COPY.infos.directions + COPY.newTab); // « nouvel onglet » : lecteurs d'écran
+    expect(root.querySelector('a[href="https://g.page/r/ABC"]')).toBeNull(); // la fiche Google reste dans la section Avis
   });
 });
 
@@ -428,17 +429,16 @@ describe("plusieurs cabinets", () => {
     expectSiteRules(root);
   });
 
-  it("PracticalInfo : itinéraire dans l'application de navigation (Google Maps, Plans, Waze), dans un nouvel onglet", () => {
-    const block = render(<PracticalInfo content={two()} />).querySelector(`#${gare!.id}`)!;
-    const hrefs = block.querySelectorAll("a[target=_blank]").map((a) => a.getAttribute("href")!);
-    expect(hrefs.find((h) => h.startsWith("https://www.google.com/maps/dir/?api=1&destination="))).toContain(encodeURIComponent(gare!.street));
-    expect(hrefs.find((h) => h.startsWith("https://maps.apple.com/?daddr="))).toContain(encodeURIComponent(gare!.street));
-    expect(hrefs).toContain(`https://waze.com/ul?ll=${gare!.geo!.latitude},${gare!.geo!.longitude}&navigate=yes`);
-    const noGeo = render(<PracticalInfo content={two({ geo: null })} />).querySelector(`#${gare!.id}`)!;
-    expect(noGeo.querySelector('a[href^="https://waze.com/ul?q="]')?.getAttribute("href")).toContain(encodeURIComponent(gare!.street));
-    const button = block.querySelector('a[href^="https://www.google.com/maps/dir/"]')!;
-    expect(visibleText(button)).toContain(COPY.infos.directions);
-    expect(visibleText(block)).toContain(COPY.infos.otherApps.replace(/\u00a0/g, " "));
+  it("PracticalInfo : fiche d'un cabinet, adresse et numéro puis deux boutons, « Itinéraire » et « Appeler » ; sans numéro : itinéraire seul", () => {
+    const withPhone = render(<PracticalInfo content={two({ phone: { display: "+352 22 33 44", e164: "+35222334455" } })} />).querySelector(`#${gare!.id}`)!;
+    const buttons = withPhone.querySelectorAll("a.w-full");
+    expect(buttons.map((a) => visibleText(a))).toEqual([COPY.infos.directions + COPY.newTab, COPY.infos.callShort]);
+    expect(buttons[0]!.getAttribute("href")).toContain(encodeURIComponent(gare!.street));
+    expect(buttons[1]!.getAttribute("href")).toBe("tel:+35222334455");
+    expect(visibleText(withPhone)).toContain("+352 22 33 44");
+    expect(withPhone.querySelectorAll("p address, p div")).toHaveLength(0); // bloc dans un <p> : erreur d'hydratation React
+    const noPhone = render(<PracticalInfo content={two({ phone: null })} />).querySelector(`#${gare!.id}`)!;
+    expect(noPhone.querySelectorAll("a.w-full").map((a) => visibleText(a))).toEqual([COPY.infos.directions + COPY.newTab]);
   });
 
   it("PracticalInfo : annonce le nombre de cabinets, un lien par cabinet vers sa fiche, infos communes", () => {

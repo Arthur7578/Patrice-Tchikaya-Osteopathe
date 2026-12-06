@@ -13,8 +13,11 @@ export const googleMapsDirectionsUrl = (location: PracticeLocation) =>
 export const appleMapsDirectionsUrl = (location: PracticeLocation) =>
   `https://maps.apple.com/?daddr=${encodeURIComponent(fullAddress(location))}`;
 
-/** Itinéraire dans Waze : par les coordonnées GPS si connues (plus précis), sinon par l'adresse. */
-export const wazeDirectionsUrl = (location: PracticeLocation) =>
+/**
+ * Itinéraire sur Android : lien `geo:`, que le système ouvre avec l'application de navigation choisie par le visiteur
+ * (sélecteur d'applications, ou celle réglée par défaut : Google Maps, Waze…). Par les coordonnées GPS si connues.
+ */
+export const geoDirectionsUri = (location: PracticeLocation) =>
   location.geo
-    ? `https://waze.com/ul?ll=${location.geo.latitude},${location.geo.longitude}&navigate=yes`
-    : `https://waze.com/ul?q=${encodeURIComponent(fullAddress(location))}&navigate=yes`;
+    ? `geo:${location.geo.latitude},${location.geo.longitude}?q=${location.geo.latitude},${location.geo.longitude}(${encodeURIComponent(fullAddress(location))})`
+    : `geo:0,0?q=${encodeURIComponent(fullAddress(location))}`;

@@ -83,7 +83,8 @@ export function LocationChooser({
 
   const distances = state.status === "done" ? state.distances : null;
   const nearest = distances ? closestId(distances) : undefined;
-  const message = { idle: labels.privacy, locating: labels.locating, error: labels.error, done: labels.distanceNote }[state.status];
+  // Rien tant que le visiteur n'a rien demandé ; la confidentialité est rappelée pendant que le navigateur demande l'accord.
+  const message = { idle: null, locating: `${labels.locating} ${labels.privacy}`, error: labels.error, done: labels.distanceNote }[state.status];
 
   const locate = () => {
     setState({ status: "locating" });
@@ -212,7 +213,7 @@ export function LocationChooser({
           )}
         </div>
         {supported && located.length > 1 && (
-          <div className="mt-3 border-t border-sage-200 pt-3">
+          <div className="mt-2">
             <button
               type="button"
               onClick={locate}
@@ -235,7 +236,8 @@ export function LocationChooser({
           role={interactive ? "tabpanel" : undefined}
           aria-labelledby={interactive ? `${location.id}-tab` : undefined}
           hidden={interactive && i !== selected}
-          className={cn("scroll-mt-20 bg-white p-5 md:p-6", i > 0 && !interactive && "border-t border-sage-200")}
+          // Avec les onglets, le titre de la fiche (h3) ne sert plus qu'aux lecteurs d'écran : l'onglet nomme le cabinet.
+          className={cn("scroll-mt-20 bg-white p-5 md:p-6 [&[role=tabpanel]>h3]:sr-only", i > 0 && !interactive && "border-t border-sage-200")}
         >
           {panels[i]}
         </div>

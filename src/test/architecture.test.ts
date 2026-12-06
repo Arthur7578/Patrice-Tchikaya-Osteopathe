@@ -20,6 +20,7 @@ const CLIENT_COMPONENTS = [
   "src/components/layout/mobile-action-bar.tsx",
   "src/components/layout/mobile-menu.tsx",
   "src/components/sections/location-chooser.tsx", // « cabinet le plus proche » : géolocalisation du navigateur (DECISIONS 06/12/2026)
+  "src/components/ui/directions-link.tsx", // « Itinéraire » : application de navigation selon le téléphone (DECISIONS 06/12/2026)
   "src/components/ui/reveal.tsx",
   // Bannière de consentement GTM : écart assumé à la règle 5, voir docs/DECISIONS.md (2026-09-27).
   "src/components/analytics/cookie-consent.tsx",

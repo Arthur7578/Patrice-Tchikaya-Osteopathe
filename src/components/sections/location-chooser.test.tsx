@@ -113,9 +113,9 @@ describe("LocationChooser", () => {
     const calls = stubGeolocation();
     renderChooser();
     expect(calls).toHaveLength(0);
-    expect(screen.getByText(LABELS.privacy)).toBeTruthy();
+    expect(screen.queryByText(LABELS.privacy, { exact: false })).toBeNull(); // rien à lire tant que rien n'est demandé
     fireEvent.click(screen.getByRole("button", { name: LABELS.locate }));
-    expect(screen.getByText(LABELS.locating)).toBeTruthy();
+    expect(screen.getByText(`${LABELS.locating} ${LABELS.privacy}`)).toBeTruthy(); // rappel pendant la demande d'accord
     expect((screen.getByRole("button") as HTMLButtonElement).disabled).toBe(true);
     act(() => calls[0]!.success({ coords: { latitude: 49.6058, longitude: 6.1262 } })); // à une cinquantaine de mètres du cabinet
     const [dudelange, gare] = tabs();
