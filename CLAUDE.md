@@ -22,7 +22,7 @@ Toute décision non couverte par le plan va dans `docs/DECISIONS.md` (date, déc
 - `npm run notion:check` : diagnostic Notion (nécessite `NOTION_TOKEN` dans `.env.local`) ; signale aussi, en avertissement,
   les écarts entre Notion et l'instantané publié (modifications pas encore publiées par `/publier-notion`)
 - `npm run content:pull` : réécrit `src/content/notion/snapshot.ts` d'après Notion (nécessite `NOTION_TOKEN` ; en cloud,
-  injecté par le proxy : `NOTION_TOKEN=proxy`). `npm run i18n:todo` : textes et slugs à traduire (`i18n-todo.json`).
+  injecté par le proxy : `NODE_USE_ENV_PROXY=1 NOTION_TOKEN=proxy`, sinon Node contourne le proxy et Notion répond 401). `npm run i18n:todo` : textes et slugs à traduire (`i18n-todo.json`).
   `npm run i18n:check [-- --strict] [-- --prune]` : traductions (balises, texte vide, règle 10) et slugs ; `--strict`
   échoue s'il manque une traduction, `--prune` retire les traductions inutilisées. Lancé en CI (sans `--strict`)
 - `npm run seo:smoke` : contrôles SEO sur un serveur lancé (`npm run build && npm start`), y compris chaque langue

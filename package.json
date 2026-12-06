@@ -12,7 +12,7 @@
     "lint": "eslint",
     "typecheck": "next typegen && tsc --noEmit",
     "test": "vitest run",
-    "notion:check": "tsx --env-file=.env.local scripts/notion-check.ts",
+    "notion:check": "tsx --env-file-if-exists=.env.local scripts/notion-check.ts",
     "content:pull": "tsx --env-file-if-exists=.env.local scripts/content-pull.ts",
     "i18n:todo": "tsx scripts/i18n-todo.ts",
     "i18n:check": "tsx scripts/i18n-check.ts",

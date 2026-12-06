@@ -15,8 +15,10 @@ dans l'ordre, sans en sauter.
   la sienne).
 - `npm ci` si `node_modules` est absent.
 - Accès à Notion : `npm run content:pull` lit `NOTION_TOKEN`. Dans l'environnement cloud `Patrice-Tchikaya-Osteopathe`,
-  le jeton est injecté par le proxy pour `api.notion.com` : si `NOTION_TOKEN` est vide, lancer avec une valeur factice
-  (`NOTION_TOKEN=proxy npm run content:pull`). Si la requête est refusée (403 du proxy, hôte bloqué, 401), **arrête-toi**
+  le jeton est injecté par le proxy pour `api.notion.com`. Node n'utilise pas le proxy par défaut : sans
+  `NODE_USE_ENV_PROXY=1`, la requête part directement chez Notion avec le jeton factice (401 « API token is invalid »).
+  Si `NOTION_TOKEN` est vide, exporter d'abord pour toute la session : `export NODE_USE_ENV_PROXY=1 NOTION_TOKEN=proxy`
+  (vérifié le 06/12/2026 avec `notion:check`). Si la requête est refusée (403 du proxy, hôte bloqué, 401), **arrête-toi**
   et dis à Arthur ce qui manque (hôte `api.notion.com` autorisé et secret réseau Notion sur l'environnement) ; ne
   recopie jamais Notion à la main.
 
