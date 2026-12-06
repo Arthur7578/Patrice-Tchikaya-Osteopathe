@@ -149,6 +149,11 @@ describe("localizeBooking", () => {
     expect(localizeBooking(bad, "en")).toBe(bad);
   });
 
+  it("profil du praticien (« /en/practitioner/… », choix du cabinet) : URL de Notion telle quelle, dans toutes les langues", () => {
+    const profile = doctena("/en/practitioner/patrice-tchikaya");
+    for (const locale of ["fr", "de", "en", "lb", "pt"] as const) expect(localizeBooking(profile, locale)).toBe(profile);
+  });
+
   it("garde la requête et l'ancre de l'URL", () => {
     expect(localizeBooking(doctena(`/en${id}?ref=site#top`), "pt").url).toBe(`https://www.doctena.lu/pt${id}?ref=site#top`);
   });

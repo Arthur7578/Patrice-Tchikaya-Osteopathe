@@ -209,7 +209,7 @@ export function localizeBookings(c: SiteContent, locale: Locale): SiteContent {
 /**
  * Page de réservation dans la langue du visiteur quand le prestataire en a une : Doctena met la langue en tête
  * du chemin (« /fr/booking-form/… », « /en/… », « /pt/… ») ; on remplace ce segment, quelle que soit la langue
- * saisie dans Notion. Tout autre prestataire garde l'URL de Notion telle quelle.
+ * saisie dans Notion, pour le formulaire de réservation seulement. Tout le reste garde l'URL de Notion telle quelle.
  */
 export function localizeBooking(booking: Booking, locale: Locale): Booking {
   let url: URL;
@@ -221,7 +221,11 @@ export function localizeBooking(booking: Booking, locale: Locale): Booking {
   if (!/(^|\.)doctena\.[a-z]+$/.test(url.hostname)) return booking;
   const parts = url.pathname.split("/");
   const lang = LOCALE_META[locale].bookingLang;
-  if (!/^[a-z]{2}$/.test(parts[1] ?? "") || parts[1] === lang) return booking;
+  // Seul le formulaire de réservation (« /booking-form/… ») garde le même chemin dans toutes les langues. Les autres
+  // pages (« /en/practitioner/… », profil du praticien avec le choix du cabinet) peuvent avoir un chemin traduit
+  // (« /en/specialty/… ») : non vérifié, doctena.lu étant injoignable depuis le cloud. On les laisse telles quelles
+  // plutôt que de risquer une page introuvable (DECISIONS 06/12/2026).
+  if (!/^[a-z]{2}$/.test(parts[1] ?? "") || parts[1] === lang || parts[2] !== "booking-form") return booking;
   parts[1] = lang;
   url.pathname = parts.join("/");
   return { ...booking, url: url.toString() };

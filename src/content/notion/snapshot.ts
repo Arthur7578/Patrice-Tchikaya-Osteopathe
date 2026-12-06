@@ -33,7 +33,7 @@ export const NOTION_SNAPSHOT: SiteContent = {
     calLink: null,
     calOrigin: null,
     provider: "generic",
-    url: "https://www.doctena.lu/en/booking-form/calendar/05c69bbb-4a62-480a-8dfd-dcc963c0b3f1",
+    url: "https://www.doctena.lu/en/practitioner/patrice-tchikaya",
   },
   consultation: {
     durationLabel: "45 minutes",
