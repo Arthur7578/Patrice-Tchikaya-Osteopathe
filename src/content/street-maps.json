@@ -1,8 +1,8 @@
 {
   "osteopathe-dudelange": {
     "src": "/maps/osteopathe-dudelange.webp",
-    "width": 800,
-    "height": 400,
+    "width": 480,
+    "height": 240,
     "geo": {
       "latitude": 49.481194,
       "longitude": 6.084361
@@ -10,8 +10,8 @@
   },
   "osteopathe-luxembourg-gare": {
     "src": "/maps/osteopathe-luxembourg-gare.webp",
-    "width": 800,
-    "height": 400,
+    "width": 480,
+    "height": 240,
     "geo": {
       "latitude": 49.605563,
       "longitude": 6.125813
