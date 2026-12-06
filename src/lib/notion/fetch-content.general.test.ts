@@ -67,7 +67,7 @@ describe("fetchSiteContent : Informations_generales", () => {
     expect(content.locations).toHaveLength(1);
     expect(content.locations[0]).toMatchObject({
       id: F.locations[0]!.id,
-      name: "Dudelange",
+      name: "Cabinet de Dudelange",
       street: "46 Avenue Grande-Duchesse Charlotte",
       postalCode: "3440",
       locality: "Dudelange",
@@ -370,7 +370,7 @@ describe("fetchSiteContent : base Cabinets", () => {
 
   it("sans Nom : nom déduit du lieu (ville et quartier)", async () => {
     const { content } = await fetchSiteContent(fakeNotion({ locations: [cabinet({ ...GARE, Nom: "" })] }));
-    expect(content.locations[0]).toMatchObject({ id: "osteopathe-luxembourg-gare", name: "Luxembourg-Gare" });
+    expect(content.locations[0]).toMatchObject({ id: "osteopathe-luxembourg-gare", name: "Cabinet de Luxembourg-Gare" });
   });
 });
 

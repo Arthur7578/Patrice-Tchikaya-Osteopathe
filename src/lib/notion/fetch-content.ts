@@ -1,3 +1,4 @@
+import { COPY_FR } from "@/content/ui-copy";
 import { collectPaginatedAPI, isFullBlock, isFullDatabase, isFullPage } from "@notionhq/client";
 import type { PageObjectResponse } from "@notionhq/client";
 import { MOTIF_PAGES, NOTION_DATABASES, PAGE_TYPE_PROPERTY, RESERVED_SLUGS, type NotionDatabaseKey } from "@/config/site";
@@ -180,7 +181,7 @@ function parseLocation(
   const district = cleanOptional(f.text("Quartier"));
   return {
     id: meta.id,
-    name: meta.name ?? (district ? `${postal.locality}-${district}` : postal.locality),
+    name: meta.name ?? COPY_FR.locationName(district ? `${postal.locality}-${district}` : postal.locality),
     street,
     postalCode: postal.postalCode,
     locality: postal.locality,

@@ -131,6 +131,8 @@ export const COPY_FR = {
     intro: (places: Places) =>
       `Les motifs de consultation et les informations pratiques ${places.length > 1 ? "des cabinets" : "du cabinet"} d'ostéopathie de ${all(places)}, au même endroit.`,
   },
+  /** Nom d'un cabinet dans les autres langues (en français, le nom vient de Notion, colonne Nom) et à défaut de Nom. */
+  locationName: (place: string) => `Cabinet ${/^[aeiouyhâéèêîôû]/i.test(place) ? "d'" : "de "}${place}`,
   footer: {
     cabinet: "Cabinet",
     cabinets: "Cabinets", // titre de la colonne quand il y a plusieurs cabinets

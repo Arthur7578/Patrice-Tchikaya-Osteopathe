@@ -1,3 +1,4 @@
+import { COPY_FR } from "@/content/ui-copy";
 import { describe, expect, it } from "vitest";
 import { FALLBACK_CONTENT as C } from "@/lib/content/fallback";
 import type { Booking, SiteContent } from "@/lib/content/types";
@@ -46,7 +47,8 @@ describe("collectTranslatable", () => {
     expect(groups["page:guide"]!["0"]).toBe('Voir <a n="0">le dos</a> ou <a n="1">ce site</a>');
     expect(groups["page:guide"]!["2.alt"]).toBe("Texte alternatif");
     expect(Object.values(groups.reviews!)).toEqual(C.reviews.map((r) => r.text));
-    for (const value of [C.practitioner.name, C.contact.phoneDisplay, ...C.locations.map((l) => l.street), "Dudelange", C.booking.url, "/mal-de-dos", ...C.reviews.map((r) => r.author)]) {
+    // Noms des cabinets : modèle écrit à la main par langue (ui-copy), jamais envoyés à l'API.
+    for (const value of [C.practitioner.name, C.contact.phoneDisplay, ...C.locations.map((l) => l.street), ...C.locations.map((l) => l.name), "Dudelange", C.booking.url, "/mal-de-dos", ...C.reviews.map((r) => r.author)]) {
       expect(all.split("\n"), value).not.toContain(value);
     }
   });
@@ -72,15 +74,24 @@ describe("applyTranslations", () => {
     const [dudelange] = out.locations;
     expect(dudelange).toEqual({
       ...C.locations[0]!,
-      name: `[EN]${C.locations[0]!.name}`,
+      name: "Dudelange practice",
       countryName: `[EN]${C.locations[0]!.countryName}`,
       openingHoursLines: C.locations[0]!.openingHoursLines.map((l) => `[EN]${l}`),
       access: Object.fromEntries(Object.entries(C.locations[0]!.access).map(([k, v]) => [k, `[EN]${v}`])),
     });
     // Adresse, ville et quartier jamais traduits.
-    expect(out.locations[1]).toMatchObject({ street: C.locations[1]!.street, locality: "Luxembourg", district: "Gare" });
+    expect(out.locations[1]).toMatchObject({ name: "Luxembourg-Gare practice", street: C.locations[1]!.street, locality: "Luxembourg", district: "Gare" });
     expect(out.reviews).toEqual(C.reviews.map((r) => ({ ...r, text: `[EN]${r.text}`, translated: true })));
     expect(out.motifs.map((m) => m.slug)).toEqual(C.motifs.map((m) => m.slug));
+  });
+
+  it("nom des cabinets : modèle de chaque langue, sans élision manquée en français", () => {
+    const names = (locale: "de" | "lb" | "pt") => applyTranslations(source, locale, {}).locations.map((l) => l.name);
+    expect(names("de")).toEqual(["Praxis Dudelange", "Praxis Luxembourg-Gare"]);
+    expect(names("lb")).toEqual(["Cabinet zu Dudelange", "Cabinet zu Luxembourg-Gare"]);
+    expect(names("pt")).toEqual(["Consultório de Dudelange", "Consultório de Luxembourg-Gare"]);
+    expect(COPY_FR.locationName("Esch-sur-Alzette")).toBe("Cabinet d'Esch-sur-Alzette");
+    expect(COPY_FR.locationName("Luxembourg-Gare")).toBe("Cabinet de Luxembourg-Gare");
   });
 
   it("corps des pages : texte traduit, gras conservé, liens internes vers la même langue, liens externes inchangés", () => {

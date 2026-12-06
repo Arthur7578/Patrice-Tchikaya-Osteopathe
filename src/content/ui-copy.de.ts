@@ -107,6 +107,7 @@ export const COPY_DE: UiCopy = {
     title: "Alle Artikel",
     intro: (places) => `Die Behandlungsgründe und praktischen Informationen ${places.length > 1 ? "der Osteopathie-Praxen" : "der Osteopathie-Praxis"} in ${all(places)} an einem Ort.`,
   },
+  locationName: (place: string) => `Praxis ${place}`,
   footer: {
     cabinet: "Praxis",
     cabinets: "Praxen",

@@ -1,4 +1,6 @@
 import { LOCALE_META, localePath, type Locale } from "@/config/i18n";
+import { getCopy } from "@/content/ui-copy";
+import { placeName } from "@/lib/content/locations";
 import type { Booking, ContentBlock, Motif, MotifPage, PaymentSection, RichText, SiteContent } from "@/lib/content/types";
 import { markupToRichText, richTextToMarkup } from "./rich-text";
 import type { SlugMap } from "./slugs";
@@ -52,11 +54,11 @@ function mapContent(c: SiteContent, visit: Visit): SiteContent {
       metaDescription: opt("seo.metaDescription", c.seo.metaDescription),
     },
     // Clés par identifiant de cabinet, pas par position (comme les motifs). Adresse, ville et quartier jamais traduits.
+    // Nom du cabinet : jamais envoyé à l'API, voir `applyTranslations`.
     locations: c.locations.map((l) => {
       const k = `locations.${l.id}`;
       return {
         ...l,
-        name: s(`${k}.name`, l.name),
         countryName: s(`${k}.countryName`, l.countryName),
         openingHoursLines: l.openingHoursLines.map((line, i) => s(`${k}.openingHours.${i}`, line)),
         access: {
@@ -167,9 +169,14 @@ export function collectTranslatable(c: SiteContent): TranslationGroups {
 export function applyTranslations(c: SiteContent, locale: Locale, translations: TranslationGroups): SiteContent {
   const localized = mapContent(c, (group, key, text) => translations[group]?.[key] ?? text);
   const withLinks = (m: Motif): Motif => (m.page ? { ...m, page: localizeLinks(m.page, locale) } : m);
+  const copy = getCopy(locale);
+  const withBookings = localizeBookings(localized, locale);
   return {
-    ...localizeBookings(localized, locale),
+    ...withBookings,
     locale,
+    // Nom de chaque cabinet : modèle écrit à la main par langue (« Praxis Dudelange »), jamais traduit par l'API. Le
+    // nom saisi dans Notion (colonne Nom) ne vaut que pour le français (DECISIONS 06/12/2026).
+    locations: withBookings.locations.map((l) => ({ ...l, name: copy.locationName(placeName(l)) })),
     motifs: localized.motifs.map(withLinks),
     guides: localized.guides.map(withLinks),
   };

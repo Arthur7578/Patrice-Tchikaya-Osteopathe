@@ -107,6 +107,7 @@ export const COPY_PT: UiCopy = {
     title: "Todos os artigos",
     intro: (places) => `Os motivos de consulta e as informações práticas ${places.length > 1 ? "dos consultórios" : "do consultório"} de osteopatia de ${all(places)}, num só lugar.`,
   },
+  locationName: (place: string) => `Consultório de ${place}`,
   footer: {
     cabinet: "Consultório",
     cabinets: "Consultórios",

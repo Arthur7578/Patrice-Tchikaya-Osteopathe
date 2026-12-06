@@ -110,6 +110,7 @@ export const COPY_LB: UiCopy = {
     title: "All d'Artikelen",
     intro: (places) => `D'Konsultatiounsgrënn an déi praktesch Informatioune ${places.length > 1 ? "vun den Osteopathie-Cabineten" : "vum Osteopathie-Cabinet"} zu ${all(places)}, alles op enger Plaz.`,
   },
+  locationName: (place: string) => `Cabinet zu ${place}`,
   footer: {
     cabinet: "Cabinet",
     cabinets: "Cabineten",
