@@ -27,7 +27,11 @@ describe("composants dans une autre langue", () => {
     expect(text).not.toContain("Accueil");
     expect(hrefs(root)).toEqual(expect.arrayContaining(["/en", "/en#a-propos", "/en#infos"]));
     expect(root.querySelector("summary")?.text).toMatch(/^Site language, ?en$/);
-    expect(root.querySelectorAll("details a").map((a) => a.text)).toEqual(["Français", "Deutsch", "English", "Lëtzebuergesch", "Português"]);
+    const [dropdown, inline] = root.querySelectorAll("details"); // en-tête (à partir de sm), puis menu mobile
+    for (const details of [dropdown, inline]) {
+      expect(details.querySelectorAll("a").map((a) => a.text)).toEqual(["Français", "Deutsch", "English", "Lëtzebuergesch", "Português"]);
+    }
+    expect(inline.querySelector("summary")?.text).toMatch(/^Site language\s*English$/);
     expectSiteRules(root);
   });
 
