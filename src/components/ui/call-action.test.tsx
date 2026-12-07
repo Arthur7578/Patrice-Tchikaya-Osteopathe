@@ -7,6 +7,10 @@ import { CALL_CHOICE_ID, CallAction, CallChoice, CallNumbers, hasCallChoice } fr
 const [dudelange, gare] = C.locations;
 const one = { ...C, locations: [dudelange!] };
 const mobile = C.contact.mobilePhone!;
+// Chaque cabinet avec sa propre ligne fixe : vérifie que le mobile n'est jamais ajouté d'office (l'instantané réel
+// peut donner le mobile comme numéro d'un cabinet sans standard, cas testé à part).
+const fixedGare = { ...gare!, phone: { display: "+352 22 33 44", e164: "+35222334455" } };
+const FIXED = { ...C, locations: [dudelange!, fixedGare] };
 
 describe("CallAction", () => {
   it("plusieurs cabinets avec un numéro : bouton qui ouvre le choix du cabinet, aucun lien tel: direct", () => {
@@ -31,13 +35,13 @@ describe("CallAction", () => {
 
 describe("CallChoice", () => {
   it("fenêtre native (popover) : un lien par cabinet, du nord au sud, jamais le mobile ; bouton de fermeture", () => {
-    const root = render(<CallChoice content={C} />);
+    const root = render(<CallChoice content={FIXED} />);
     const sheet = root.querySelector(`#${CALL_CHOICE_ID}`)!;
     expect(sheet.getAttribute("popover")).toBe("auto");
     expect(root.querySelector(`#${sheet.getAttribute("aria-labelledby")}`)?.text).toBe(COPY.cta.callSheetTitle);
     const links = sheet.querySelectorAll('a[href^="tel:"]');
-    expect(links.map((a) => a.getAttribute("href"))).toEqual([`tel:${gare!.phone!.e164}`, `tel:${dudelange!.phone!.e164}`]);
-    expect(visibleText(links[0]!)).toBe(`Luxembourg-Gare${gare!.phone!.display}`);
+    expect(links.map((a) => a.getAttribute("href"))).toEqual([`tel:${fixedGare.phone.e164}`, `tel:${dudelange!.phone!.e164}`]);
+    expect(visibleText(links[0]!)).toBe(`Luxembourg-Gare${fixedGare.phone.display}`);
     expect(sheet.querySelector(`a[href="tel:${mobile.e164}"]`)).toBeNull();
     const close = sheet.querySelector('button[popovertargetaction="hide"]')!;
     expect(close.getAttribute("popovertarget")).toBe(CALL_CHOICE_ID);
@@ -51,14 +55,20 @@ describe("CallChoice", () => {
 
 describe("CallNumbers", () => {
   it("plusieurs cabinets : un lien par cabinet, « lieu : numéro » ; en ligne, « lieu numéro » séparés par « · »", () => {
-    const list = render(<CallNumbers content={C} linkClassName="l" />);
+    const list = render(<CallNumbers content={FIXED} linkClassName="l" />);
     expect(list.querySelectorAll("a").map((a) => visibleText(a))).toEqual([
-      `Luxembourg-Gare : ${gare!.phone!.display}`,
+      `Luxembourg-Gare : ${fixedGare.phone.display}`,
       `Dudelange : ${dudelange!.phone!.display}`,
     ]);
-    const inline = render(<CallNumbers content={C} linkClassName="l" inline />);
-    expect(visibleText(inline)).toBe(`Luxembourg-Gare ${gare!.phone!.display} · Dudelange ${dudelange!.phone!.display}`);
+    const inline = render(<CallNumbers content={FIXED} linkClassName="l" inline />);
+    expect(visibleText(inline)).toBe(`Luxembourg-Gare ${fixedGare.phone.display} · Dudelange ${dudelange!.phone!.display}`);
     expect(inline.querySelector(`a[href="tel:${mobile.e164}"]`)).toBeNull();
+  });
+
+  it("cabinet sans standard dont le numéro saisi est le mobile : ce numéro est proposé pour ce cabinet", () => {
+    const onMobile = { ...C, locations: [dudelange!, { ...gare!, phone: mobile }] };
+    const list = render(<CallNumbers content={onMobile} linkClassName="l" />);
+    expect(list.querySelectorAll("a").map((a) => visibleText(a))).toEqual([`Luxembourg-Gare : ${mobile.display}`, `Dudelange : ${dudelange!.phone!.display}`]);
   });
 
   it("un seul cabinet : le numéro principal", () => {

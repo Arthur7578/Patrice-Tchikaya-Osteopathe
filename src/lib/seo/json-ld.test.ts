@@ -45,8 +45,8 @@ describe("buildSiteGraph", () => {
 
   it("omet openingHoursSpecification, geo et sameAs d'un cabinet quand ils sont vides", () => {
     const [dudelange, gareLocation] = FALLBACK_CONTENT.locations;
-    const noHours = { ...FALLBACK_CONTENT, locations: [dudelange!, { ...gareLocation!, openingHours: null, openingHoursLines: [], phone: null }] };
-    const gare = businesses(noHours)[1]!; // Luxembourg-Gare sans horaires ni téléphone ; fiche Google à venir
+    const noHours = { ...FALLBACK_CONTENT, locations: [dudelange!, { ...gareLocation!, openingHours: null, openingHoursLines: [], phone: null, googleBusinessUrl: null }] };
+    const gare = businesses(noHours)[1]!; // Luxembourg-Gare sans horaires, ni téléphone, ni fiche Google
     expect(gare.openingHoursSpecification).toBeUndefined();
     expect(gare.sameAs).toBeUndefined();
     expect(gare.telephone).toBeUndefined(); // pas de numéro propre, et plusieurs cabinets : aucun numéro inventé
@@ -84,7 +84,10 @@ describe("buildSiteGraph", () => {
       geo: { "@type": "GeoCoordinates", latitude: 49.605563, longitude: 6.125813 },
       parentOrganization: { "@id": `${SITE_URL}/#organization` },
     });
-    expect(String(gare!.hasMap)).toContain("google.com/maps/search");
+    expect(gare).toMatchObject({ sameAs: ["https://g.page/r/CWn2ZVSKzmjgEBM"], hasMap: "https://g.page/r/CWn2ZVSKzmjgEBM" });
+    const [, gareLocation] = FALLBACK_CONTENT.locations;
+    const noProfile = { ...FALLBACK_CONTENT, locations: [FALLBACK_CONTENT.locations[0]!, { ...gareLocation!, googleBusinessUrl: null }] };
+    expect(String(businesses(noProfile)[1]!.hasMap)).toContain("google.com/maps/search"); // sans fiche : recherche Maps
     const org = site.find((n) => n["@type"] === "MedicalOrganization")!;
     expect(org.subOrganization).toEqual([{ "@id": dudelange!["@id"] }, { "@id": gare!["@id"] }]);
     expect(org.areaServed).toEqual([

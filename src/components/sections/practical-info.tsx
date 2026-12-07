@@ -28,7 +28,7 @@ import { SiteImage } from "@/components/ui/site-image";
 import { localePath } from "@/config/i18n";
 import { getCopy } from "@/content/ui-copy";
 import { ACCESS_ROW_IDS, INFO_ROW_IDS, type AccessRowId, type InfoRowId } from "@/lib/content/rows";
-import { hasPerLocationBooking, locationBooking, northToSouth, placeName } from "@/lib/content/locations";
+import { hasPerLocationBooking, isMobileLine, locationBooking, northToSouth, placeName } from "@/lib/content/locations";
 import { LocationChooser } from "@/components/sections/location-chooser";
 import { LocationNumber } from "@/components/ui/location-number";
 import type { PracticeLocation, SiteContent } from "@/lib/content/types";
@@ -77,12 +77,13 @@ export function PracticalInfo({ content }: { content: SiteContent }) {
     telephone: multi ? null : (
       <InfoRow icon={Phone} label={labels.phone}>
         <p className="text-slate-500">
-          {labels.phoneOffice}{" "}
+          {isMobileLine(content, locations[0]!.phone) ? labels.phoneMobile : labels.phoneOffice}{" "}
           <a href={`tel:${locations[0]!.phone?.e164 ?? contact.phoneE164}`} className="whitespace-nowrap text-slate-600 hover:text-sage-700">
             {locations[0]!.phone?.display ?? contact.phoneDisplay}
           </a>
         </p>
-        <MobileLine content={content} />
+        {/* Numéro du cabinet = mobile : pas de « Mobile, si le cabinet ne répond pas » (même numéro). */}
+        {!isMobileLine(content, locations[0]!.phone) && <MobileLine content={content} />}
       </InfoRow>
     ),
     duree: (
@@ -340,6 +341,8 @@ function MobileLine({ content }: { content: SiteContent }) {
 function LocationPanel({ content, location, n, anchor }: { content: SiteContent; location: PracticeLocation; n?: number; anchor?: string }) {
   const copy = getCopy(content.locale);
   const { phone } = location;
+  // Cabinet sans standard (Luxembourg-Gare) : son numéro est le mobile du praticien, annoncé comme tel.
+  const mobile = isMobileLine(content, phone);
   const line = "grid grid-cols-[auto_1fr] items-start gap-x-3 text-slate-700";
   const icon = "mt-0.5 size-5 shrink-0 text-sage-700";
   const action = "mt-2 min-w-36 px-4";
@@ -368,9 +371,9 @@ function LocationPanel({ content, location, n, anchor }: { content: SiteContent;
         {/* Cabinet sans ligne propre : ni numéro ni bouton (jamais le numéro d'un autre cabinet) ; le mobile suit. */}
         {phone && (
           <div className={line}>
-            <Phone aria-hidden="true" className={icon} />
+            {mobile ? <Smartphone aria-hidden="true" className={icon} /> : <Phone aria-hidden="true" className={icon} />}
             <div>
-              <span className="sr-only">{copy.infos.labels.phone}</span>
+              <span className="sr-only">{mobile ? copy.infos.mobileLabel : copy.infos.labels.phone}</span>
               <p className="tabular-nums">{phone.display}</p>
               <a href={`tel:${phone.e164}`} className={cn(buttonVariants({ variant: "secondary", size: "md" }), action)}>
                 <Phone aria-hidden="true" />

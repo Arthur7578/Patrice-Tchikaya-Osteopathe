@@ -902,7 +902,7 @@ export const NOTION_SNAPSHOT: SiteContent = {
         latitude: 49.605563,
         longitude: 6.125813,
       },
-      googleBusinessUrl: null,
+      googleBusinessUrl: "https://g.page/r/CWn2ZVSKzmjgEBM",
       hint: "Le plus pratique si vous travaillez à Luxembourg-Ville ou venez en train : à 10 min à pied de la gare centrale, tram à proximité.",
       id: "osteopathe-luxembourg-gare",
       image: null,
@@ -962,8 +962,8 @@ export const NOTION_SNAPSHOT: SiteContent = {
         "Dimanche : fermé",
       ],
       phone: {
-        display: "+352 26 38 30 11",
-        e164: "+35226383011",
+        display: "+352 691 044 147",
+        e164: "+352691044147",
       },
       postalCode: "2546",
       street: "5 Rue Caspar-Mathias Spoo",
@@ -2147,6 +2147,7 @@ export const NOTION_SNAPSHOT: SiteContent = {
   },
   sameAs: [
     "https://g.page/r/CY0QxWkj7WfJEBM",
+    "https://g.page/r/CWn2ZVSKzmjgEBM",
   ],
   seo: {
     h1: "Ostéopathe à Dudelange – Mal de dos, douleurs de cou et blessures du sport",
