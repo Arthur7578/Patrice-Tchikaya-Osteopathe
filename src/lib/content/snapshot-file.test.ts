@@ -10,12 +10,15 @@ describe("toTestContent : contenu des tests", () => {
   live.images.hero.src = "https://exemple.test/hero.jpg";
   live.motifs[0].notionPageId = "page-id";
   live.guides = structuredClone(live.motifs.slice(0, 1));
+  live.locations[0]!.image = { src: "https://exemple.test/cabinet.jpg", alt: "Salle de soin", width: 1200, height: 800 };
 
   it("retire les URL des photos, les identifiants de page et les pages d'information", () => {
     const snapshot = toTestContent(live);
     expect(Object.values(snapshot.images).every((image) => image.src === null)).toBe(true);
     expect(snapshot.motifs.every((motif) => motif.notionPageId === null)).toBe(true);
     expect(snapshot.guides).toEqual([]);
+    expect(snapshot.locations[0]!.image).toEqual({ src: null, alt: "Salle de soin", width: 1200, height: 800 }); // photo d'un cabinet
+    expect(snapshot.locations.slice(1)).toEqual(live.locations.slice(1)); // cabinet sans photo : inchangé
   });
 
   it("garde le reste, dont les textes alternatifs et les pages motifs, sans modifier l'original", () => {

@@ -34,23 +34,65 @@ describe("JSON-LD : règles non négociables (CLAUDE.md règle 7 et 10)", () => 
     expect(json).not.toMatch(/\bDr\b\.?/);
   });
 
-  it("le cabinet est un MedicalBusiness et le praticien une Person", () => {
+  it("chaque cabinet est un MedicalBusiness, l'organisation une MedicalOrganization, le praticien une Person", () => {
     const types = typesOf(buildSiteGraph(FALLBACK_CONTENT));
-    expect(types).toEqual(expect.arrayContaining(["WebSite", "MedicalBusiness", "Person"]));
+    expect(types).toEqual(["WebSite", "MedicalOrganization", ...FALLBACK_CONTENT.locations.map(() => "MedicalBusiness"), "Person"]);
   });
 });
 
 describe("buildSiteGraph", () => {
-  it("omet openingHoursSpecification et sameAs quand ils sont vides", () => {
-    const c = { ...FALLBACK_CONTENT, openingHours: undefined, sameAs: [] } as unknown as SiteContent;
-    const org = nodesOf(buildSiteGraph(c)).find((n) => (n["@type"] as string[]).includes("MedicalBusiness"))!;
-    expect(org.openingHoursSpecification).toBeUndefined();
+  const businesses = (c: SiteContent) => nodesOf(buildSiteGraph(c)).filter((n) => n["@type"] === "MedicalBusiness");
+
+  it("omet openingHoursSpecification, geo et sameAs d'un cabinet quand ils sont vides", () => {
+    const [dudelange, gareLocation] = FALLBACK_CONTENT.locations;
+    const noHours = { ...FALLBACK_CONTENT, locations: [dudelange!, { ...gareLocation!, openingHours: null, openingHoursLines: [], phone: null }] };
+    const gare = businesses(noHours)[1]!; // Luxembourg-Gare sans horaires ni téléphone ; fiche Google à venir
+    expect(gare.openingHoursSpecification).toBeUndefined();
+    expect(gare.sameAs).toBeUndefined();
+    expect(gare.telephone).toBeUndefined(); // pas de numéro propre, et plusieurs cabinets : aucun numéro inventé
+    const noGeo = { ...FALLBACK_CONTENT, locations: [{ ...FALLBACK_CONTENT.locations[0]!, geo: null }] };
+    expect(businesses(noGeo)[0]!.geo).toBeUndefined();
+    const org = nodesOf(buildSiteGraph({ ...FALLBACK_CONTENT, sameAs: [] })).find((n) => n["@type"] === "MedicalOrganization")!;
     expect(org.sameAs).toBeUndefined();
   });
 
-  it("référence l'URL de RDV configurée dans le ReserveAction", () => {
-    const org = nodesOf(buildSiteGraph(FALLBACK_CONTENT)).find((n) => (n["@type"] as string[]).includes("MedicalBusiness"))!;
+  it("référence l'URL de RDV configurée dans le ReserveAction ; celle du cabinet s'il en a une", () => {
+    const org = nodesOf(buildSiteGraph(FALLBACK_CONTENT)).find((n) => n["@type"] === "MedicalOrganization")!;
     expect((org.potentialAction as Node).target).toBe(FALLBACK_CONTENT.booking.url);
+    expect(businesses(FALLBACK_CONTENT).map((b) => (b.potentialAction as Node).target)).toEqual([
+      FALLBACK_CONTENT.booking.url,
+      FALLBACK_CONTENT.booking.url,
+    ]);
+    const own = { url: "https://cal.eu/x/gare", provider: "cal" as const, calLink: "x/gare", calOrigin: "https://app.cal.eu" };
+    const c = { ...FALLBACK_CONTENT, locations: [FALLBACK_CONTENT.locations[0]!, { ...FALLBACK_CONTENT.locations[1]!, booking: own }] };
+    expect((businesses(c)[1]!.potentialAction as Node).target).toBe(own.url);
+  });
+
+  it("chaque cabinet : son adresse, ses coordonnées (Plus Code décodé), relié à l'organisation et au praticien", () => {
+    const site = nodesOf(buildSiteGraph(FALLBACK_CONTENT));
+    const [dudelange, gare] = businesses(FALLBACK_CONTENT);
+    expect(dudelange).toMatchObject({
+      "@id": `${SITE_URL}/#osteopathe-dudelange`,
+      telephone: "+352519292",
+      address: { streetAddress: "46 Avenue Grande-Duchesse Charlotte", postalCode: "3440", addressLocality: "Dudelange" },
+      sameAs: ["https://g.page/r/CY0QxWkj7WfJEBM"],
+      hasMap: "https://g.page/r/CY0QxWkj7WfJEBM",
+    });
+    expect(gare).toMatchObject({
+      "@id": `${SITE_URL}/#osteopathe-luxembourg-gare`,
+      address: { streetAddress: "5 Rue Caspar-Mathias Spoo", postalCode: "2546", addressLocality: "Luxembourg", addressCountry: "LU" },
+      geo: { "@type": "GeoCoordinates", latitude: 49.605563, longitude: 6.125813 },
+      parentOrganization: { "@id": `${SITE_URL}/#organization` },
+    });
+    expect(String(gare!.hasMap)).toContain("google.com/maps/search");
+    const org = site.find((n) => n["@type"] === "MedicalOrganization")!;
+    expect(org.subOrganization).toEqual([{ "@id": dudelange!["@id"] }, { "@id": gare!["@id"] }]);
+    expect(org.areaServed).toEqual([
+      { "@type": "City", name: "Dudelange" },
+      { "@type": "City", name: "Luxembourg-Gare" },
+      { "@type": "Country", name: "Luxembourg" },
+    ]);
+    expect(site.find((n) => n["@type"] === "Person")!.workLocation).toEqual([{ "@id": dudelange!["@id"] }, { "@id": gare!["@id"] }]);
   });
 });
 
@@ -88,25 +130,29 @@ describe("JSON-LD : structure exacte (contrat des données structurées)", () =>
   const c: SiteContent = {
     ...FALLBACK_CONTENT,
     practitioner: { name: "Jeanne Test", title: "Ostéopathe D.O." },
-    contact: {
-      ...FALLBACK_CONTENT.contact,
-      street: "1 rue A",
-      postalCode: "1000",
-      locality: "Ville",
-      countryCode: "LU",
-      countryName: "Luxembourg",
-      phoneE164: "+3521",
-      mobilePhone: { display: "+352 691 1", e164: "+3526911" },
-      geo: { latitude: 49.5, longitude: 6.1 },
-    },
+    contact: { ...FALLBACK_CONTENT.contact, phoneE164: "+3521", mobilePhone: { display: "+352 691 1", e164: "+3526911" } },
+    locations: [
+      {
+        ...FALLBACK_CONTENT.locations[0]!,
+        id: "cabinet-ville",
+        name: "Cabinet de Ville",
+        street: "1 rue A",
+        postalCode: "1000",
+        locality: "Ville",
+        district: null,
+        countryName: "Luxembourg",
+        phone: null,
+        geo: { latitude: 49.5, longitude: 6.1 },
+        openingHours: [
+          { days: ["Mo", "Tu"], opens: "08:00", closes: "19:00" },
+          { days: ["Sa"], opens: "09:00", closes: "12:00" },
+        ],
+        googleBusinessUrl: "https://g.page/r/ABC",
+      },
+    ],
     about: { ...FALLBACK_CONTENT.about, shortBio: "Bio courte", longBio: "Bio longue" },
     images: { hero: img("https://exemple.test/hero.jpg", "Hero"), portrait: img("https://exemple.test/p.jpg", "Portrait"), cabinet: img(null, "Cabinet") },
-    openingHours: [
-      { days: ["Mo", "Tu"], opens: "08:00", closes: "19:00" },
-      { days: ["Sa"], opens: "09:00", closes: "12:00" },
-    ],
     sameAs: ["https://g.page/r/ABC", "https://www.linkedin.com/in/test"],
-    googleBusinessUrl: "https://g.page/r/ABC",
     languages: ["fr", "en"],
     booking: { ...FALLBACK_CONTENT.booking, url: "https://cal.eu/x" },
     payment: { ...FALLBACK_CONTENT.payment, otherMethods: null },
@@ -116,10 +162,11 @@ describe("JSON-LD : structure exacte (contrat des données structurées)", () =>
     ],
     faq: [{ question: "Q1 ?", answer: "R1." }],
   };
-  const org = (graph: { "@graph"?: unknown }) => nodesOf(graph).find((n) => [n["@type"]].flat().includes("MedicalBusiness"))!;
+  const org = (graph: { "@graph"?: unknown }) => nodesOf(graph).find((n) => n["@type"] === "MedicalOrganization")!;
+  const business = (graph: { "@graph"?: unknown }) => nodesOf(graph).find((n) => n["@type"] === "MedicalBusiness")!;
   const person = (graph: { "@graph"?: unknown }) => nodesOf(graph).find((n) => n["@type"] === "Person")!;
 
-  it("graphe du site : WebSite + cabinet (MedicalBusiness + MedicalOrganization) + praticien (Person)", () => {
+  it("graphe du site : WebSite + organisation (MedicalOrganization) + cabinet (MedicalBusiness) + praticien (Person)", () => {
     expect(buildSiteGraph(c)).toEqual({
       "@context": "https://schema.org",
       "@graph": [
@@ -132,36 +179,21 @@ describe("JSON-LD : structure exacte (contrat des données structurées)", () =>
           publisher: { "@id": `${S}/#organization` },
         },
         {
-          "@type": ["MedicalBusiness", "MedicalOrganization"],
+          "@type": "MedicalOrganization",
           "@id": `${S}/#organization`,
           name: "Jeanne Test – Ostéopathe D.O.",
           description: "Bio courte",
           url: S,
           telephone: "+3521",
-          priceRange: "€€",
-          currenciesAccepted: "EUR",
-          paymentAccepted: "Wero",
           image: ["https://exemple.test/hero.jpg", "https://exemple.test/p.jpg"],
-          address: { "@type": "PostalAddress", streetAddress: "1 rue A", postalCode: "1000", addressLocality: "Ville", addressCountry: "LU" },
-          geo: { "@type": "GeoCoordinates", latitude: 49.5, longitude: 6.1 },
-          hasMap:
-            "https://www.google.com/maps/search/?api=1&query=Jeanne%20Test%20ost%C3%A9opathe%2C%201%20rue%20A%2C%201000%20Ville%2C%20Luxembourg",
           areaServed: [
             { "@type": "City", name: "Ville" },
             { "@type": "Country", name: "Luxembourg" },
           ],
           medicalSpecialty: "https://schema.org/Musculoskeletal",
           isAcceptingNewPatients: true,
-          openingHoursSpecification: [
-            {
-              "@type": "OpeningHoursSpecification",
-              dayOfWeek: ["https://schema.org/Monday", "https://schema.org/Tuesday"],
-              opens: "08:00",
-              closes: "19:00",
-            },
-            { "@type": "OpeningHoursSpecification", dayOfWeek: ["https://schema.org/Saturday"], opens: "09:00", closes: "12:00" },
-          ],
           sameAs: ["https://g.page/r/ABC", "https://www.linkedin.com/in/test"],
+          subOrganization: [{ "@id": `${S}/#cabinet-ville` }],
           potentialAction: { "@type": "ReserveAction", name: "Prendre rendez-vous en ligne", target: "https://cal.eu/x" },
           hasOfferCatalog: {
             "@type": "OfferCatalog",
@@ -173,6 +205,32 @@ describe("JSON-LD : structure exacte (contrat des données structurées)", () =>
           },
         },
         {
+          "@type": "MedicalBusiness",
+          "@id": `${S}/#cabinet-ville`,
+          name: "Jeanne Test – Ostéopathe D.O., Cabinet de Ville",
+          url: S,
+          telephone: "+3521", // cabinet unique sans numéro propre : numéro principal
+          priceRange: "€€",
+          currenciesAccepted: "EUR",
+          paymentAccepted: "Wero",
+          image: ["https://exemple.test/hero.jpg", "https://exemple.test/p.jpg"],
+          address: { "@type": "PostalAddress", streetAddress: "1 rue A", postalCode: "1000", addressLocality: "Ville", addressCountry: "LU" },
+          geo: { "@type": "GeoCoordinates", latitude: 49.5, longitude: 6.1 },
+          hasMap: "https://g.page/r/ABC",
+          openingHoursSpecification: [
+            {
+              "@type": "OpeningHoursSpecification",
+              dayOfWeek: ["https://schema.org/Monday", "https://schema.org/Tuesday"],
+              opens: "08:00",
+              closes: "19:00",
+            },
+            { "@type": "OpeningHoursSpecification", dayOfWeek: ["https://schema.org/Saturday"], opens: "09:00", closes: "12:00" },
+          ],
+          sameAs: ["https://g.page/r/ABC"],
+          parentOrganization: { "@id": `${S}/#organization` },
+          potentialAction: { "@type": "ReserveAction", name: "Prendre rendez-vous en ligne", target: "https://cal.eu/x" },
+        },
+        {
           "@type": "Person",
           "@id": `${S}/#person`,
           name: "Jeanne Test",
@@ -181,7 +239,7 @@ describe("JSON-LD : structure exacte (contrat des données structurées)", () =>
           description: "Bio longue",
           image: "https://exemple.test/p.jpg",
           worksFor: { "@id": `${S}/#organization` },
-          workLocation: { "@id": `${S}/#organization` },
+          workLocation: [{ "@id": `${S}/#cabinet-ville` }],
           knowsAbout: ["Ostéopathie", "Dos", "Sport", "Troubles musculo-squelettiques", "Handball"],
           knowsLanguage: ["fr", "en"],
           sameAs: ["https://www.linkedin.com/in/test"],
@@ -190,16 +248,24 @@ describe("JSON-LD : structure exacte (contrat des données structurées)", () =>
     });
   });
 
+  it("carte : recherche Google Maps quand le cabinet n'a pas de fiche Google", () => {
+    const noProfile = { ...c, locations: [{ ...c.locations[0]!, googleBusinessUrl: null }] };
+    expect(business(buildSiteGraph(noProfile)).hasMap).toBe(
+      "https://www.google.com/maps/search/?api=1&query=Jeanne%20Test%20ost%C3%A9opathe%2C%201%20rue%20A%2C%201000%20Ville%2C%20Luxembourg",
+    );
+  });
+
   it("tous les jours de la semaine sont traduits en URI schema.org", () => {
     const week = { days: ["Mo", "Tu", "We", "Th", "Fr", "Sa", "Su"] as const, opens: "08:00", closes: "18:00" };
-    const spec = org(buildSiteGraph({ ...c, openingHours: [{ ...week, days: [...week.days] }] })).openingHoursSpecification as Array<{ dayOfWeek: string[] }>;
+    const withWeek = { ...c, locations: [{ ...c.locations[0]!, openingHours: [{ ...week, days: [...week.days] }] }] };
+    const spec = business(buildSiteGraph(withWeek)).openingHoursSpecification as Array<{ dayOfWeek: string[] }>;
     expect(spec[0]!.dayOfWeek).toEqual(
       ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"].map((d) => `https://schema.org/${d}`),
     );
   });
 
   it("autres moyens de paiement : ajoutés après Wero", () => {
-    expect(org(buildSiteGraph({ ...c, payment: { ...c.payment, otherMethods: "Espèces" } })).paymentAccepted).toBe("Wero, Espèces");
+    expect(business(buildSiteGraph({ ...c, payment: { ...c.payment, otherMethods: "Espèces" } })).paymentAccepted).toBe("Wero, Espèces");
   });
 
   it("champs facultatifs vides : propriétés absentes (jamais de valeur vide ou fausse)", () => {
@@ -207,13 +273,16 @@ describe("JSON-LD : structure exacte (contrat des données structurées)", () =>
       ...c,
       images: { hero: img(null, "Hero"), portrait: img(null, "Portrait"), cabinet: img(null, "Cabinet") },
       contact: { ...c.contact, mobilePhone: null },
-      openingHours: null,
+      locations: [{ ...c.locations[0]!, openingHours: null, googleBusinessUrl: null, geo: null }],
       sameAs: [],
       languages: [],
     };
     const site = buildSiteGraph(bare);
     expect(org(site).image).toBeUndefined();
-    expect(org(site).openingHoursSpecification).toBeUndefined();
+    expect(business(site).image).toBeUndefined();
+    expect(business(site).openingHoursSpecification).toBeUndefined();
+    expect(business(site).sameAs).toBeUndefined();
+    expect(business(site).geo).toBeUndefined();
     expect(org(site).sameAs).toBeUndefined();
     expect(person(site).image).toBeUndefined();
     expect(person(site).telephone).toBeUndefined();
@@ -223,10 +292,17 @@ describe("JSON-LD : structure exacte (contrat des données structurées)", () =>
     expect(home.primaryImageOfPage).toBeUndefined();
   });
 
-  it("image du cabinet seule : utilisée pour le cabinet, pas pour le praticien", () => {
+  it("image du cabinet seule : utilisée pour le cabinet, pas pour le praticien ; photo propre du cabinet en priorité", () => {
     const cabinetOnly = { ...c, images: { hero: img(null, "Hero"), portrait: img(null, "Portrait"), cabinet: img("https://exemple.test/c.jpg", "Cabinet") } };
-    expect(org(buildSiteGraph(cabinetOnly)).image).toEqual(["https://exemple.test/c.jpg"]);
+    expect(business(buildSiteGraph(cabinetOnly)).image).toEqual(["https://exemple.test/c.jpg"]);
     expect(person(buildSiteGraph(cabinetOnly)).image).toBeUndefined();
+    const own = { ...c, locations: [{ ...c.locations[0]!, image: img("https://exemple.test/ville.jpg", "Ville") }] };
+    expect(business(buildSiteGraph(own)).image).toEqual(["https://exemple.test/ville.jpg"]);
+  });
+
+  it("plusieurs cabinets : les photos générales ne sont attribuées à aucun cabinet en particulier", () => {
+    const two = { ...c, locations: [c.locations[0]!, { ...c.locations[0]!, id: "autre", name: "Autre" }] };
+    expect(nodesOf(buildSiteGraph(two)).filter((n) => n["@type"] === "MedicalBusiness").map((b) => b.image)).toEqual([undefined, undefined]);
   });
 
   it("graphe de l'accueil : WebPage + FAQPage (réponses du contenu)", () => {
@@ -293,8 +369,8 @@ describe("JSON-LD dans une autre langue", () => {
     const website = nodesOf(site).find((n) => n["@type"] === "WebSite")!;
     expect(website["@id"]).toBe(`${SITE_URL}/#website`);
     expect(website.inLanguage).toBe("en");
-    expect(website.name).toBe(`${EN.practitioner.name} – Osteopath in ${EN.contact.locality}`);
-    const org = nodesOf(site).find((n) => [n["@type"]].flat().includes("MedicalBusiness"))!;
+    expect(website.name).toBe(`${EN.practitioner.name} – Osteopath in Dudelange and Luxembourg-Gare`);
+    const org = nodesOf(site).find((n) => n["@type"] === "MedicalOrganization")!;
     expect(org["@id"]).toBe(`${SITE_URL}/#organization`);
     expect((org.potentialAction as Node).name).toBe("Book an appointment online");
     const offers = ((org.hasOfferCatalog as Node).itemListElement as Node[]).map((o) => (o.itemOffered as Node).url).filter(Boolean);

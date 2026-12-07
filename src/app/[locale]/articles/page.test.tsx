@@ -3,6 +3,7 @@ import { COPY_FR as COPY } from "@/content/ui-copy";
 import { FALLBACK_CONTENT as C } from "@/lib/content/fallback";
 import type { SiteContent } from "@/lib/content/types";
 import { expectSiteRules, routeProps, jsonLdNodes, renderPage } from "@/test/render";
+import { placeNames } from "@/lib/content/locations";
 
 const getSiteContent = vi.fn<() => Promise<SiteContent>>();
 vi.mock("@/lib/content/get-site-content", () => ({ getSiteContent }));
@@ -22,7 +23,7 @@ describe("/articles", () => {
     const m = await generateMetadata(routeProps());
     expect(m.alternates?.canonical).toBe("/articles");
     expect(m.title).toBe(COPY.articles.metaTitle);
-    expect(m.description).toBe(COPY.articles.metaDescription(C.contact.locality));
+    expect(m.description).toBe(COPY.articles.metaDescription(placeNames(C)));
   });
 
   it("un seul <h1>, JSON-LD CollectionPage + fil d'Ariane, règles du site", async () => {

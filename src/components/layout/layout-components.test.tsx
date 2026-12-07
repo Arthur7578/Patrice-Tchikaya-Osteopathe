@@ -11,6 +11,10 @@ import { SiteFooter } from "./site-footer";
 import { SiteHeader } from "./site-header";
 import { SkipLink } from "./skip-link";
 
+/** Contenu à un seul cabinet, et variante de ce cabinet. */
+const ONE: SiteContent = { ...C, locations: [C.locations[0]!] };
+const withLocation = (patch: Partial<SiteContent["locations"][number]>): SiteContent => ({ ...ONE, locations: [{ ...ONE.locations[0]!, ...patch }] });
+
 vi.mock("./mobile-menu", () => ({ MobileMenu: () => <div data-testid="mobile-menu" /> }));
 // <Link> marqué : permet de vérifier quels liens passent par le routeur de Next.js.
 vi.mock("next/link", () => ({
@@ -72,6 +76,18 @@ describe("SiteFooter", () => {
   });
 });
 
+describe("MobileActionBar : plusieurs cabinets", () => {
+  it("le bouton d'appel ouvre le choix du cabinet (popover), sans lien tel: direct", () => {
+    const root = render(
+      <MobileActionBar booking={C.booking} phoneE164={C.contact.phoneE164} bookLabel={COPY.cta.bookMobile} callLabel={COPY.cta.callChoose} callChoiceId="choix-appel" />,
+    );
+    const button = root.querySelector("button[popovertarget]")!;
+    expect(button.getAttribute("popovertarget")).toBe("choix-appel");
+    expect(button.getAttribute("aria-label")).toBe(COPY.cta.callChoose);
+    expect(root.querySelector('a[href^="tel:"]')).toBeNull();
+  });
+});
+
 describe("MobileActionBar", () => {
   const root = render(<MobileActionBar booking={C.booking} phoneE164={C.contact.phoneE164} bookLabel={COPY.cta.bookMobile} callLabel={COPY.cta.callCabinet(C.contact.phoneDisplay)} />);
 
@@ -112,9 +128,9 @@ describe("SiteFooter : pages d'information", () => {
 
 describe("SiteFooter : horaires", () => {
   it("liste les horaires seulement s'ils existent", () => {
-    const withHours = { ...C, openingHoursLines: ["Lundi : 8h – 19h"] };
+    const withHours = withLocation({ openingHoursLines: ["Lundi : 8h – 19h"] });
     expect(visibleText(render(<SiteFooter content={withHours} />))).toContain("Lundi : 8h – 19h");
-    expect(visibleText(render(<SiteFooter content={{ ...C, openingHoursLines: [] }} />))).not.toContain("Lundi");
+    expect(visibleText(render(<SiteFooter content={withLocation({ openingHoursLines: [] })} />))).not.toContain("Lundi");
   });
 });
 
@@ -136,20 +152,37 @@ describe("SiteFooter : lien « Gérer les cookies »", () => {
 describe("SiteFooter : contenu", () => {
   it("téléphones précédés de leur libellé ; navigation complète ; fiche Google seulement si elle existe", () => {
     const mobile = { display: "+352 691 044 147", e164: "+352691044147" };
-    const root = render(<SiteFooter content={{ ...C, contact: { ...C.contact, mobilePhone: mobile }, googleBusinessUrl: "https://g.page/r/ABC" }} />);
+    const root = render(<SiteFooter content={{ ...withLocation({ phone: null, googleBusinessUrl: "https://g.page/r/ABC" }), contact: { ...C.contact, mobilePhone: mobile } }} />);
     const text = visibleText(root);
     expect(text).toContain(`Cabinet : ${C.contact.phoneDisplay}`);
-    expect(text).toContain(`Mobile : ${mobile.display}`);
+    expect(text).toContain(`${COPY.infos.mobileFallback.replace(/\u00a0/g, " ")} ${mobile.display}`);
     for (const item of NAV) expect(root.querySelector(`footer a[href="${item.href}"]`)?.text, item.href).toBe(item.label);
     const google = root.querySelector('a[href="https://g.page/r/ABC"]');
     expect(google?.getAttribute("target")).toBe("_blank");
     expect(google?.text).toContain("Fiche Google");
-    expect(render(<SiteFooter content={{ ...C, googleBusinessUrl: null }} />).querySelector('a[target="_blank"]')).toBeNull();
+    expect(render(<SiteFooter content={withLocation({ googleBusinessUrl: null })} />).querySelector('a[target="_blank"]')).toBeNull();
   });
 
   it("sans horaires : pas de liste vide sous l'adresse", () => {
-    const lists = (lines: string[]) => render(<SiteFooter content={{ ...C, openingHoursLines: lines }} />).querySelectorAll("footer ul").length;
+    const lists = (lines: string[]) => render(<SiteFooter content={withLocation({ openingHoursLines: lines })} />).querySelectorAll("footer ul").length;
     expect(lists(["Lundi : 8h – 19h"])).toBe(lists([]) + 1);
+  });
+
+  it("plusieurs cabinets : titre au pluriel, nom, adresse et téléphone propre de chacun (aucun pour un cabinet sans ligne) ; fiches Google nommées par lieu", () => {
+    const [dudelange, gare] = C.locations;
+    const content = { ...C, locations: [dudelange!, { ...gare!, phone: null, googleBusinessUrl: "https://g.page/r/GARE" }] };
+    const root = render(<SiteFooter content={content} />);
+    const text = visibleText(root);
+    expect(text).toContain(COPY.footer.cabinets);
+    const addresses = root.querySelectorAll("footer address");
+    // Du nord au sud, comme la carte des infos pratiques.
+    expect(addresses.map((a) => a.querySelector("span")?.text)).toEqual([gare!.name, dudelange!.name]);
+    expect(visibleText(addresses[0]!)).toContain(gare!.street);
+    expect(addresses[0]!.querySelector('a[href^="tel:"]')).toBeNull(); // pas de numéro propre : jamais celui d'un autre cabinet
+    expect(addresses[1]!.querySelector(`a[href="tel:${dudelange!.phone!.e164}"]`)).not.toBeNull();
+    expect(root.querySelector('a[href="https://g.page/r/GARE"]')?.text).toContain("(Luxembourg-Gare)");
+    expect(root.querySelector(`a[href="${dudelange!.googleBusinessUrl}"]`)?.text).toContain("(Dudelange)");
+    expectSiteRules(root);
   });
 });
 

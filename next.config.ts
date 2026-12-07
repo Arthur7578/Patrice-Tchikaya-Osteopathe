@@ -5,7 +5,9 @@ const securityHeaders = [
   { key: "X-Content-Type-Options", value: "nosniff" },
   { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
   { key: "X-Frame-Options", value: "SAMEORIGIN" },
-  { key: "Permissions-Policy", value: "camera=(), microphone=(), geolocation=(), browsing-topics=()" },
+  // geolocation=(self) : bouton « cabinet le plus proche » (LocationChooser, DECISIONS 06/12/2026), demandé au clic,
+  // position jamais envoyée ; toujours interdite aux iframes et contenus tiers.
+  { key: "Permissions-Policy", value: "camera=(), microphone=(), geolocation=(self), browsing-topics=()" },
 ];
 
 const nextConfig: NextConfig = {

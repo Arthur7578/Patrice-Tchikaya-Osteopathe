@@ -3,7 +3,7 @@ import { cache } from "react";
 import { DEFAULT_LOCALE, ENABLED_LOCALES, type Locale } from "@/config/i18n";
 import { NOTION_SNAPSHOT } from "@/content/notion/snapshot";
 import { localizeContent } from "@/lib/i18n/localize";
-import { applySlugs, localizeBooking } from "@/lib/i18n/localize-content";
+import { applySlugs, localizeBookings } from "@/lib/i18n/localize-content";
 import { SLUG_RECORDS, type TranslatedLocale } from "@/lib/i18n/repo";
 import { buildSlugMap, slugPageKey, type SlugMap } from "@/lib/i18n/slugs";
 import { publishedPages } from "./published";
@@ -23,8 +23,8 @@ export function contentIn(content: SiteContent, locale: Locale): SiteContent {
   const slugMap = slugMapOf(content);
   if (locale === DEFAULT_LOCALE) {
     // Page de réservation en français même si l'URL collée dans Notion est celle d'une autre langue (Doctena « /en/… »).
-    const booking = localizeBooking(content.booking, DEFAULT_LOCALE);
-    return applySlugs(booking === content.booking ? content : { ...content, booking }, slugMap, DEFAULT_LOCALE);
+    const french = localizeBookings(content, DEFAULT_LOCALE);
+    return applySlugs(french, slugMap, DEFAULT_LOCALE);
   }
   return applySlugs(localizeContent(content, locale as TranslatedLocale), slugMap, locale);
 }

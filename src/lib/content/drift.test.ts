@@ -13,13 +13,13 @@ describe("contentDrift", () => {
   it("signale un texte modifié, avec son chemin et les deux valeurs", () => {
     const live = clone();
     live.languages = ["Français", "Portugais"];
-    live.access.bus = "Arrêt déplacé.";
+    live.locations[0]!.access.bus = "Arrêt déplacé.";
     const drift = contentDrift(FALLBACK_CONTENT, live);
     expect(drift).toHaveLength(5);
     expect(drift).toContain(`languages.1 : publié "Anglais" ≠ Notion "Portugais"`);
     expect(drift).toContain(`languages.2 : publié "Italien" ≠ Notion absent`);
     expect(drift).toContain(`languages.4 : publié ${JSON.stringify(FALLBACK_CONTENT.languages[4])} ≠ Notion absent`);
-    expect(drift.find((line) => line.startsWith("access.bus"))).toContain(`≠ Notion "Arrêt déplacé."`);
+    expect(drift.find((line) => line.startsWith("locations.0.access.bus"))).toContain(`≠ Notion "Arrêt déplacé."`);
   });
 
   it("signale un élément ajouté dans Notion (absent du secours) et un champ passé à vide", () => {

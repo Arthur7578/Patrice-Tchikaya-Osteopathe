@@ -1,7 +1,8 @@
 import { SITE_URL } from "@/config/site";
 import { COPY_FR as COPY } from "@/content/ui-copy";
 import { publishedPages } from "@/lib/content/published";
-import type { SiteContent } from "@/lib/content/types";
+import { fullAddress, locationBooking, placeNames } from "@/lib/content/locations";
+import type { PracticeLocation, SiteContent } from "@/lib/content/types";
 
 const oneLine = (s: string) => s.replace(/\s+/g, " ").trim();
 
@@ -15,30 +16,56 @@ export function buildLlmsTxt(c: SiteContent, siteUrl: string = SITE_URL): string
   const L = COPY.llms;
   const labels = COPY.infos.labels;
   const { contact } = c;
+  const multi = c.locations.length > 1;
   const lines: string[] = [];
 
-  lines.push(`# ${c.practitioner.name} – ${c.practitioner.title}, ${contact.locality}`, "");
+  /** Lignes Train, Bus, Stationnement, Accès PMR d'un cabinet (renseignées seulement). */
+  const accessLines = (l: PracticeLocation) => {
+    const access: Array<[string, string | null]> = [
+      [labels.train, l.access.train],
+      [labels.bus, l.access.bus],
+      [labels.parking, l.access.parking],
+      [labels.accessibility, l.access.accessibility],
+    ];
+    for (const [label, value] of access) if (value) lines.push(`- ${label} : ${oneLine(value)}`);
+  };
+
+  /** Adresse, téléphone, horaires et accès d'un cabinet. */
+  const locationLines = (l: PracticeLocation) => {
+    lines.push(`- ${labels.address} : ${fullAddress(l)}`);
+    if (multi && l.phone) lines.push(`- ${labels.phone} : ${l.phone.display}`);
+    if (l.openingHoursLines.length > 0) lines.push(`- ${labels.hours} : ${l.openingHoursLines.join(" ; ")}`);
+    accessLines(l);
+    const booking = locationBooking(c, l);
+    if (multi && booking.url !== c.booking.url) lines.push(`- [${L.booking}](${booking.url})`);
+  };
+
+  lines.push(`# ${c.practitioner.name} – ${c.practitioner.title}, ${placeNames(c).join(", ")}`, "");
   lines.push(`> ${oneLine(c.about.shortBio)}`, "");
 
   lines.push(`## ${L.practical}`, "");
-  lines.push(`- ${labels.address} : ${contact.street}, ${contact.postalCode} ${contact.locality}, ${contact.countryName}`);
-  lines.push(`- ${labels.phone} : ${contact.phoneDisplay}`);
-  if (contact.mobilePhone) lines.push(`- ${labels.phoneMobile.replace(/[ \s]*:$/, "")} : ${contact.mobilePhone.display}`);
+  if (!multi) lines.push(`- ${labels.address} : ${fullAddress(c.locations[0]!)}`);
+  lines.push(`- ${labels.phone} : ${c.locations[0]!.phone?.display ?? contact.phoneDisplay}`);
+  if (contact.mobilePhone) lines.push(`- ${labels.phoneMobile.replace(/[ \s]*:$/, "")} : ${contact.mobilePhone.display}`);
   if (contact.email) lines.push(`- E-mail : ${contact.email}`);
-  if (c.openingHoursLines.length > 0) lines.push(`- ${labels.hours} : ${c.openingHoursLines.join(" ; ")}`);
+  if (!multi && c.locations[0]!.openingHoursLines.length > 0)
+    lines.push(`- ${labels.hours} : ${c.locations[0]!.openingHoursLines.join(" ; ")}`);
   if (c.languages.length > 0) lines.push(`- ${labels.languages} : ${c.languages.join(", ")}`);
   lines.push(`- ${labels.duration} : ${c.consultation.durationLabel}`);
   if (c.consultation.price) lines.push(`- ${labels.price} : ${oneLine(c.consultation.price)}`);
   lines.push(`- ${labels.reimbursement} : ${oneLine(c.consultation.reimbursement)}`);
   lines.push(`- ${labels.payment} : ${oneLine(c.payment.info)}`);
-  const access: Array<[string, string | null]> = [
-    [labels.train, c.access.train],
-    [labels.bus, c.access.bus],
-    [labels.parking, c.access.parking],
-    [labels.accessibility, c.access.accessibility],
-  ];
-  for (const [label, value] of access) if (value) lines.push(`- ${label} : ${oneLine(value)}`);
+  if (!multi) accessLines(c.locations[0]!);
   lines.push("");
+
+  if (multi) {
+    lines.push(`## ${COPY.footer.cabinets}`, "");
+    for (const l of c.locations) {
+      lines.push(`### ${l.name}`, "");
+      locationLines(l);
+      lines.push("");
+    }
+  }
 
   if (c.motifs.length > 0) {
     lines.push(`## ${L.motifs}`, "");

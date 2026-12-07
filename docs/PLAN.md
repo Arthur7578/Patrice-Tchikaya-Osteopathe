@@ -138,6 +138,8 @@ Page « **Site web Ostéopathie Dudelange** » → sous-page « **Data utilisée
 
 **Septième base (29/09/2026) :** `Page_Paiement` (`Name` title, `Type` select, `Texte` text, `Ordre` number) — textes de la page `/paiement` ; ID dans `NOTION_DATABASES.payment` (voir `docs/DECISIONS.md`).
 
+**Huitième base (02/12/2026) :** `Cabinets` (`42a4bf3fc7288144965ff47b9de2e79d`) — une ligne par cabinet (`Nom` title, `slug URL`, `Adresse_Rue`, `Code_Postal_Ville`, `Quartier`, `GPS_Coordonnees` (décimal ou Plus Code complet), `Telephone_Display`/`Telephone_RAW`, `Horaires`, `Acces_*`, `Url_Booking`, `Url_Google_My_Business`, `Url_Photo`/`Alt_Photo`, `Ordre`, `Publié`, `Page_Validée`). Remplace les clés d'adresse, d'horaires, d'accès et de fiche Google d'`Informations_generales` (voir `docs/DECISIONS.md`, 02/12/2026).
+
 Le code ne stocke que les **IDs de base** (certains) et résout la « data source » via `databases.retrieve`.
 Pour information, IDs de data source vus par le connecteur (non utilisés par le code) : general
 `3e84bf3f-c728-8068-bc91-000b207fab12`, images `…-8086-8378-000bb12c49ee`, about `…-80e8-a9df-000b9df439c0`,
@@ -210,8 +212,8 @@ Michelle You (05/07/2026 — texte terminé par « (translated) »).
 | Informations_generales | `Horaires` | `Mo-Fr 08:00-19:00; Sa 08:00-12:00` (format imposé) | infos pratiques, footer, JSON-LD `openingHoursSpecification` |
 | Informations_generales | `Meta_Title` / `Meta_Description` | — | surcharge du `<title>` / de la meta description |
 | Informations_generales | `Acces_Info` | « Parking gratuit à 50 m, bus ligne … » | ligne « Accès » |
-| Informations_generales | `Infos_Ordre` / `Acces_Ordre` | `tarif, horaires, duree` | ordre des blocs d'« Infos pratiques » (dont `acces`) / des lignes du bloc Accès (voir DECISIONS 2026-09-29) |
-| Informations_generales | `Hero_Points` | `duree, tarif, ordonnance, confirmation` | points affichés sous les boutons du hero, dans cet ordre ; seuls ceux listés apparaissent (voir DECISIONS 2026-10-01) |
+| Informations_generales | ~~`Infos_Ordre` / `Acces_Ordre`~~ | — | **plus lus depuis le 06/12/2026** : ordre fixé dans le code (`src/lib/content/rows.ts`, DECISIONS 2026-12-06) ; lignes à supprimer de Notion |
+| Informations_generales | `Hero_Points` | `duree, tarif, ordonnance, confirmation` | points affichés sous les boutons du hero ; seuls ceux listés apparaissent, **dans l'ordre fixé dans le code** (`HERO_POINT_IDS` : durée, tarif, mutuelle, ordonnance, confirmation ; DECISIONS 2026-10-01 et 2026-12-06) |
 | Informations_generales | `Langues_Parlees` | `Français, Anglais` | ligne « Langues » + JSON-LD `knowsLanguage` |
 | Informations_generales | `Url_Profil_LinkedIn` (et tout `Url_Profil_*`) | URL | JSON-LD `sameAs` |
 | Section A_Propos | `Formation` | « Diplômé de … (année) » | ligne E-E-A-T sous la bio |
@@ -396,7 +398,7 @@ const securityHeaders = [
   { key: "X-Content-Type-Options", value: "nosniff" },
   { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
   { key: "X-Frame-Options", value: "SAMEORIGIN" },
-  { key: "Permissions-Policy", value: "camera=(), microphone=(), geolocation=(), browsing-topics=()" },
+  { key: "Permissions-Policy", value: "camera=(), microphone=(), geolocation=(self), browsing-topics=()" }, // geolocation=(self) depuis le 06/12/2026 (DECISIONS)
 ];
 
 const nextConfig: NextConfig = {

@@ -4,6 +4,8 @@ import type { Motif } from "@/lib/content/types";
 import { homeMeta, motifMeta } from "./metadata";
 
 const motif = (description: string): Motif => ({ ...C.motifs[0]!, description });
+/** Contenu de secours réduit au cabinet principal (forme du site avant le second cabinet). */
+const one = { ...C, locations: [C.locations[0]!] };
 
 describe("homeMeta", () => {
   it("utilise les valeurs Notion quand elles existent", () => {
@@ -13,33 +15,47 @@ describe("homeMeta", () => {
 
   it("sinon construit titre et description avec la ville, sans « médecin » ni « Dr »", () => {
     const meta = homeMeta({ ...C, seo: { ...C.seo, metaTitle: null, metaDescription: null } });
-    expect(meta.title).toContain(C.contact.locality);
+    expect(meta.title).toBe(`Ostéopathe à Dudelange et Luxembourg-Gare | ${C.practitioner.name}`);
+    expect(meta.description).toContain("Cabinets d'ostéopathie à Dudelange et Luxembourg-Gare");
     expect(meta.description).toContain(C.consultation.durationLabel);
+    expect(homeMeta({ ...one, seo: { ...C.seo, metaTitle: null, metaDescription: null } }).title).toBe(
+      `Ostéopathe à Dudelange – ${C.practitioner.name}, D.O.`,
+    );
     expect(`${meta.title} ${meta.description}`).not.toMatch(/médecin|\bDr\b/i);
   });
 });
 
 describe("motifMeta", () => {
-  it("chemin = /slug ; titre « {Motif} à {ville} | {praticien} »", () => {
+  it("chemin = /slug ; titre « {Motif} à {ville} | {praticien} » (un cabinet)", () => {
     const m = C.motifs[0]!;
-    const meta = motifMeta(C, m);
+    const meta = motifMeta(one, m);
     expect(meta.path).toBe(`/${m.slug}`);
-    expect(meta.title).toBe(`${m.title} à ${C.contact.locality} | ${C.practitioner.name}`);
+    expect(meta.title).toBe(`${m.title} à Dudelange | ${C.practitioner.name}`);
+  });
+
+  it("plusieurs cabinets : tous cités ; sans le praticien au-delà de 65 caractères, avec en deçà", () => {
+    const long = C.motifs[0]!; // « Ostéopathie du Sport à Dudelange et Luxembourg-Gare | Patrice Tchikaya » : 70 caractères
+    expect(motifMeta(C, long).title).toBe(`${long.title} à Dudelange et Luxembourg-Gare`);
+    const short = { ...long, title: "Dos" };
+    expect(motifMeta(C, short).title).toBe(`Dos à Dudelange et Luxembourg-Gare | ${C.practitioner.name}`);
+    const limit = { ...long, title: "x".repeat(65 - ` à Dudelange et Luxembourg-Gare | ${C.practitioner.name}`.length) };
+    expect(motifMeta(C, limit).title).toHaveLength(65);
+    expect(motifMeta(C, { ...limit, title: `${limit.title}y` }).title).not.toContain(C.practitioner.name);
   });
 
   it("ajoute le rappel local quand la description reste ≤ 160 caractères", () => {
     const meta = motifMeta(C, motif("Courte description."));
-    expect(meta.description).toBe(`Courte description. Ostéopathe à ${C.contact.locality}, sans ordonnance.`);
+    expect(meta.description).toBe(`Courte description. Ostéopathe à Dudelange et Luxembourg-Gare, sans ordonnance.`);
   });
 
   it("description rognée avant d'ajouter le rappel local", () => {
     expect(motifMeta(C, motif("  Courte description.  ")).description).toBe(
-      `Courte description. Ostéopathe à ${C.contact.locality}, sans ordonnance.`,
+      `Courte description. Ostéopathe à Dudelange et Luxembourg-Gare, sans ordonnance.`,
     );
   });
 
   it("rappel local gardé à 160 caractères pile, retiré au-delà", () => {
-    const suffix = ` Ostéopathe à ${C.contact.locality}, sans ordonnance.`;
+    const suffix = ` Ostéopathe à Dudelange et Luxembourg-Gare, sans ordonnance.`;
     const exact = "x".repeat(160 - suffix.length);
     expect(motifMeta(C, motif(exact)).description).toBe(`${exact}${suffix}`);
     expect(motifMeta(C, motif(`${exact}y`)).description).toBe(`${exact}y`);
@@ -54,9 +70,9 @@ describe("motifMeta", () => {
 describe("métadonnées dans une autre langue", () => {
   it("titre et description par défaut traduits, chemins préfixés", () => {
     const pt = { ...C, locale: "pt" as const, seo: { ...C.seo, metaTitle: null, metaDescription: null } };
-    expect(homeMeta(pt).title).toBe(`Osteopata em ${pt.contact.locality} – ${pt.practitioner.name}, D.O.`);
+    expect(homeMeta(pt).title).toBe(`Osteopata em Dudelange e Luxembourg-Gare | ${pt.practitioner.name}`);
     const motif = pt.motifs[0]!;
     expect(motifMeta(pt, motif).path).toBe(`/pt/${motif.slug}`);
-    expect(motifMeta(pt, motif).title).toBe(`${motif.title} em ${pt.contact.locality} | ${pt.practitioner.name}`);
+    expect(motifMeta(pt, motif).title).toBe(`${motif.title} em Dudelange e Luxembourg-Gare`);
   });
 });

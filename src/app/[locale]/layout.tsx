@@ -16,6 +16,8 @@ import { routeLocale } from "@/lib/i18n/route-locale";
 import { buildSiteGraph } from "@/lib/seo/json-ld";
 import { homeMeta } from "@/lib/seo/metadata";
 import "../globals.css";
+import { placeNames } from "@/lib/content/locations";
+import { CALL_CHOICE_ID, CallChoice, hasCallChoice } from "@/components/ui/call-action";
 
 /**
  * Une page par langue publiée. Pas de `dynamicParams = false` ici : il s'appliquerait aussi aux pages motifs
@@ -32,7 +34,7 @@ export async function generateMetadata({ params }: LayoutProps<"/[locale]">): Pr
   const siteName = `${c.practitioner.name} – ${c.practitioner.title}`;
   return {
     metadataBase: new URL(SITE_URL),
-    title: { default: title, template: getCopy(c.locale).meta.titleTemplate(c.practitioner.name, c.contact.locality) },
+    title: { default: title, template: getCopy(c.locale).meta.titleTemplate(c.practitioner.name, placeNames(c)) },
     description,
     applicationName: siteName,
     robots: ALLOW_INDEXING ? { index: true, follow: true } : { index: false, follow: false },
@@ -64,8 +66,10 @@ export default async function RootLayout({ children, params }: LayoutProps<"/[lo
           booking={c.booking}
           phoneE164={c.contact.phoneE164}
           bookLabel={getCopy(c.locale).cta.bookMobile}
-          callLabel={getCopy(c.locale).cta.callCabinet(c.contact.phoneDisplay)}
+          callLabel={hasCallChoice(c) ? getCopy(c.locale).cta.callChoose : getCopy(c.locale).cta.callCabinet(c.contact.phoneDisplay)}
+          callChoiceId={hasCallChoice(c) ? CALL_CHOICE_ID : null}
         />
+        <CallChoice content={c} />
         <CookieConsent copy={getCopy(c.locale).cookies} />
         <Analytics />
         <SpeedInsights />

@@ -25,6 +25,10 @@ Toute décision non couverte par le plan va dans `docs/DECISIONS.md` (date, déc
   injecté par le proxy : `NODE_USE_ENV_PROXY=1 NOTION_TOKEN=proxy`, sinon Node contourne le proxy et Notion répond 401). `npm run i18n:todo` : textes et slugs à traduire (`i18n-todo.json`).
   `npm run i18n:check [-- --strict] [-- --prune]` : traductions (balises, texte vide, règle 10) et slugs ; `--strict`
   échoue s'il manque une traduction, `--prune` retire les traductions inutilisées. Lancé en CI (sans `--strict`)
+- `npm run maps:build` : plans de quartier des cabinets (`public/maps/`, `src/content/street-maps.json`, à commiter) depuis
+  les tuiles OpenStreetMap (hôte autorisé dans l'environnement `Patrice-Tchikaya-Osteopathe`, bloqué ailleurs).
+  `npm run maps:check [-- --strict]` : plans manquants ou faits pour une ancienne position ; lancé en CI (avertissement)
+  et par `/publier-notion` (qui régénère les plans si besoin)
 - `npm run seo:smoke` : contrôles SEO sur un serveur lancé (`npm run build && npm start`), y compris chaque langue
   annoncée en hreflang (`<h1>` réellement traduit) ; signale aussi les textes
   d'attente « [À COMPLÉTER …] » visibles (avertissement). Avec `SMOKE_CHECK_BOOKING=1` (production seulement),
@@ -45,6 +49,7 @@ Toute décision non couverte par le plan va dans `docs/DECISIONS.md` (date, déc
   d'échec, issue assignée au propriétaire du dépôt (étiquette `production-smoke`), fermée au premier contrôle vert.
   Notion modifié mais pas encore publié : issue à part (étiquette `notion-non-publie`), mise à jour chaque jour, sans
   échec, fermée une fois la publication fusionnée. C'est le filet de sécurité si Patrice oublie de prévenir.
+  Plans de quartier à régénérer (`maps:check`) : issue à part (étiquette `plans-quartier`), même principe.
   `blob-usage.yml` (`npm run blob:check`, secret `VERCEL_TOKEN`) : opérations Blob avancées du dernier jour, issue
   `blob-usage` au-delà de 30 (80 si déploiement ce jour-là). Depuis le 03/12/2026, Blob ne sert plus qu'aux photos.
 
@@ -62,8 +67,8 @@ Toute décision non couverte par le plan va dans `docs/DECISIONS.md` (date, déc
 ## Règles non négociables (détail : PLAN §2.3)
 
 1. Server Components par défaut ; `"use client"` seulement pour `BookingLink`, `BookingInline`,
-   `MobileActionBar`, `MobileMenu`, `Reveal`, `CookieConsent` (écart GTM du 27/09, `docs/DECISIONS.md`) et
-   `LanguageSwitcher` (21/10). Un composant client reçoit des chaînes déjà traduites (jamais `getCopy`, ni fonctions).
+   `MobileActionBar`, `MobileMenu`, `Reveal`, `CookieConsent` (écart GTM du 27/09, `docs/DECISIONS.md`),
+   `LanguageSwitcher` (21/10), `LocationChooser` (06/12, choix du cabinet) et `DirectionsLink` (06/12, app GPS du téléphone). Un composant client reçoit des chaînes déjà traduites (jamais `getCopy`, ni fonctions).
    Liste vérifiée par `src/test/architecture.test.ts`.
 2. Aucun contenu éditorial en dur hors de l'instantané Notion (`src/content/notion/snapshot.ts`, généré par
    `content:pull`, ne jamais le modifier à la main) et de `src/content/ui-copy*.ts` ; tout passe par

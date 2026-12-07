@@ -3,6 +3,7 @@ import { COPY_FR as COPY } from "@/content/ui-copy";
 import { FALLBACK_CONTENT as C } from "@/lib/content/fallback";
 import type { PaymentPage, SiteContent } from "@/lib/content/types";
 import { expectSiteRules, routeProps, renderPage, visibleText } from "@/test/render";
+import { placeNames } from "@/lib/content/locations";
 
 const getSiteContent = vi.fn<() => Promise<SiteContent>>();
 vi.mock("@/lib/content/get-site-content", () => ({ getSiteContent }));
@@ -30,7 +31,7 @@ describe("/paiement : métadonnées", () => {
   it("titre et description par défaut (dérivés de la ville) sans surcharge Notion", async () => {
     const m = await generateMetadata(routeProps());
     expect(m.title).toBe(COPY.payment.metaTitle);
-    expect(m.description).toBe(COPY.payment.metaDescription(C.contact.locality));
+    expect(m.description).toBe(COPY.payment.metaDescription(placeNames(C)));
   });
 
   it("Meta_Title et Meta_Description de Notion l'emportent", async () => {
@@ -64,10 +65,11 @@ describe("/paiement : rendu", () => {
     expect(steps[0]!.querySelector(".sr-only")?.text).toBe(COPY.payment.step(1));
   });
 
-  it("l'aide affiche le téléphone du cabinet en lien tel: et la phrase de remboursement", async () => {
+  it("l'aide affiche le téléphone de chaque cabinet en lien tel: (jamais le mobile) et la phrase de remboursement", async () => {
     getSiteContent.mockResolvedValue(C);
     const root = await renderPage(Paiement);
-    expect(root.querySelector(`#aide-title ~ a[href="tel:${C.contact.phoneE164}"]`)).not.toBeNull();
+    const phones = C.locations.map((l) => l.phone!.e164);
+    expect(root.querySelectorAll('#aide-title ~ span a[href^="tel:"]').map((a) => a.getAttribute("href")).sort()).toEqual(phones.map((p) => `tel:${p}`).sort());
     expect(visibleText(root)).toContain(C.consultation.reimbursement.slice(0, 30));
   });
 });

@@ -8,10 +8,11 @@ import type { Booking } from "@/lib/content/types";
 import { cn } from "@/lib/utils";
 
 /** Libellés déjà dans la langue de la page (un composant client ne reçoit que des chaînes, pas de fonctions). */
-type Props = { booking: Booking; phoneE164: string; bookLabel: string; callLabel: string };
+/** `callChoiceId` : plusieurs cabinets, le bouton ouvre « Quel cabinet appeler ? » (fenêtre du layout) au lieu d'appeler. */
+type Props = { booking: Booking; phoneE164: string; bookLabel: string; callLabel: string; callChoiceId?: string | null };
 
 /** Barre fixe mobile (< md) : visible quand le déclencheur (CTA hero / h1) ET l'agenda inline sont hors écran. */
-export function MobileActionBar({ booking, phoneE164, bookLabel, callLabel }: Props) {
+export function MobileActionBar({ booking, phoneE164, bookLabel, callLabel, callChoiceId = null }: Props) {
   const [visible, setVisible] = useState(false);
 
   useEffect(() => {
@@ -41,13 +42,20 @@ export function MobileActionBar({ booking, phoneE164, bookLabel, callLabel }: Pr
         <BookingLink booking={booking} placement="mobile-bar" className={cn(buttonVariants({ size: "lg" }), "flex-1")}>
           <CalendarDays aria-hidden="true" /> {bookLabel}
         </BookingLink>
-        <a
-          href={`tel:${phoneE164}`}
-          aria-label={callLabel}
-          className={cn(buttonVariants({ variant: "secondary", size: "lg" }), "w-13 px-0")}
-        >
-          <Phone aria-hidden="true" />
-        </a>
+        {callChoiceId ? (
+          <button
+            type="button"
+            popoverTarget={callChoiceId}
+            aria-label={callLabel}
+            className={cn(buttonVariants({ variant: "secondary", size: "lg" }), "w-13 px-0")}
+          >
+            <Phone aria-hidden="true" />
+          </button>
+        ) : (
+          <a href={`tel:${phoneE164}`} aria-label={callLabel} className={cn(buttonVariants({ variant: "secondary", size: "lg" }), "w-13 px-0")}>
+            <Phone aria-hidden="true" />
+          </a>
+        )}
       </div>
     </div>
   );

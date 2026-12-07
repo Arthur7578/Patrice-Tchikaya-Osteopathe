@@ -9,6 +9,7 @@ import { getCopy, homeLink, navLinks } from "@/content/ui-copy";
 import { publishedPages } from "@/lib/content/published";
 import type { SiteContent } from "@/lib/content/types";
 import { cn } from "@/lib/utils";
+import { placeNames } from "@/lib/content/locations";
 
 type Props = { content: SiteContent };
 
@@ -16,7 +17,7 @@ const NAV_LINK = "text-sm font-medium text-slate-600 hover:text-sage-700";
 
 export function SiteHeader({ content }: Props) {
   const copy = getCopy(content.locale);
-  const { practitioner, contact, booking, locale } = content;
+  const { practitioner, booking, locale } = content;
   const home = homeLink(locale);
   const nav = navLinks(locale);
   const languages = ENABLED_LOCALES.map((l) => ({ locale: l, label: LOCALE_META[l].label, htmlLang: LOCALE_META[l].htmlLang, hreflang: LOCALE_META[l].hreflang }));
@@ -56,7 +57,7 @@ export function SiteHeader({ content }: Props) {
             className="hidden sm:inline-flex items-center gap-1.5 rounded-full bg-sage-100 px-3 py-1.5 text-sm font-medium text-sage-800"
           >
             <MapPin aria-hidden="true" className="size-4" />
-            {contact.locality}
+            {placeNames(content).join(" · ")}
           </a>
           <BookingLink booking={booking} placement="header" className={cn(buttonVariants({ size: "sm" }))}>
             {copy.cta.bookShort}

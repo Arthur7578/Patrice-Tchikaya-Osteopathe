@@ -1,4 +1,4 @@
-import { ChevronDown, Phone } from "lucide-react";
+import { ChevronDown } from "lucide-react";
 import { BookingLink } from "@/components/booking/booking-link";
 import { buttonVariants } from "@/components/ui/button";
 import { Eyebrow } from "@/components/ui/eyebrow";
@@ -7,6 +7,7 @@ import { getCopy, type UiCopy } from "@/content/ui-copy";
 import type { FaqItem } from "@/lib/content/types";
 import type { SiteContent } from "@/lib/content/types";
 import { cn } from "@/lib/utils";
+import { CallNumbers } from "@/components/ui/call-action";
 
 /**
  * Accordéon natif <details name> : réponses présentes dans le HTML (indexables),
@@ -56,7 +57,7 @@ export function FaqList({ items, copy }: { items: FaqItem[]; copy: UiCopy }) {
 
 export function Faq({ content }: { content: SiteContent }) {
   const copy = getCopy(content.locale);
-  const { faq, contact, booking } = content;
+  const { faq, booking } = content;
   if (faq.length === 0) return null;
 
   return (
@@ -76,13 +77,7 @@ export function Faq({ content }: { content: SiteContent }) {
             <div>
               <p className="font-semibold text-ink">{copy.faq.helpTitle}</p>
               <p className="mt-2 text-sm text-slate-600">{copy.faq.helpText}</p>
-              <a
-                href={`tel:${contact.phoneE164}`}
-                className="mt-4 flex items-center gap-2 font-semibold text-sage-700 underline underline-offset-4"
-              >
-                <Phone aria-hidden="true" className="size-4 shrink-0" />
-                {contact.phoneDisplay}
-              </a>
+              <CallNumbers content={content} icon linkClassName="flex items-center gap-2 font-semibold text-sage-700 underline underline-offset-4" />
             </div>
             <BookingLink booking={booking} placement="faq" className={cn(buttonVariants({ variant: "secondary" }), "w-full")}>
               {copy.cta.bookShort}

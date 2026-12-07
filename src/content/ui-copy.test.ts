@@ -5,11 +5,14 @@ import { COPY_FR, getCopy, homeLink, navLinks } from "./ui-copy";
 
 type Tree = { [key: string]: unknown };
 
-/** Feuilles d'un dictionnaire : chemin → valeur (les fonctions sont appelées avec des valeurs repérables). */
+/**
+ * Feuilles d'un dictionnaire : chemin → valeur (les fonctions sont appelées avec des valeurs repérables). Chaque valeur
+ * est une liste d'un élément : elle sert aussi bien de texte (« ${v} » → « «A» ») que de liste de lieux (`Places`).
+ */
 function leaves(tree: Tree, prefix = ""): Array<[string, unknown]> {
   return Object.entries(tree).flatMap(([key, value]): Array<[string, unknown]> => {
     const path = prefix ? `${prefix}.${key}` : key;
-    if (typeof value === "function") return [[path, (value as (...args: unknown[]) => unknown)("«A»", "«B»", "«C»")]];
+    if (typeof value === "function") return [[path, (value as (...args: unknown[]) => unknown)(["«A»"], ["«B»"], ["«C»"])]];
     if (value && typeof value === "object") return leaves(value as Tree, path);
     return [[path, value]];
   });
@@ -38,6 +41,26 @@ describe("textes d'interface : chaque langue", () => {
 
   it.each(LOCALES)("%s : règle 10, ni « médecin » ni « Dr » (ni « doctor », « Dokter »…)", (locale) => {
     for (const [path, value] of leaves(getCopy(locale))) expect(String(value), `${locale} ${path}`).not.toMatch(FORBIDDEN_TITLES);
+  });
+
+  it.each(LOCALES)("%s : plusieurs lieux, tous cités, au pluriel quand la phrase en dépend", (locale) => {
+    const copy = getCopy(locale);
+    const two = ["Dudelange", "Luxembourg-Gare"];
+    const texts = [
+      copy.hero.location(two), copy.motifs.title(two), copy.motifs.intro(two), copy.motifPage.h1("T", two),
+      copy.motifPage.ctaTitle(two), copy.articles.intro(two), copy.meta.homeTitle(two, "N"), copy.meta.homeDescription(two, "45"),
+    ];
+    for (const text of texts) for (const place of two) expect(text, `${locale} : ${text}`).toContain(place);
+    // Singulier et pluriel diffèrent là où la grammaire l'exige.
+    expect(copy.hero.location(two)).not.toBe(copy.hero.location(["Dudelange"]).replace("Dudelange", "Dudelange et Luxembourg-Gare"));
+  });
+
+  it("lieux en français : « et », « ou », pluriels", () => {
+    expect(COPY_FR.hero.location(["Dudelange"])).toBe("Cabinet à Dudelange");
+    expect(COPY_FR.hero.location(["Dudelange", "Luxembourg-Gare"])).toBe("Cabinets à Dudelange et Luxembourg-Gare");
+    expect(COPY_FR.motifPage.ctaTitle(["Dudelange"])).toBe("Consulter au cabinet de Dudelange");
+    expect(COPY_FR.motifPage.ctaTitle(["Dudelange", "Luxembourg-Gare"])).toBe("Consulter à Dudelange ou Luxembourg-Gare");
+    expect(COPY_FR.meta.homeTitle(["A", "B", "C"], "N")).toBe("Ostéopathe à A, B et C | N");
   });
 
   it("pluriels : une seule question, un seul avis", () => {
