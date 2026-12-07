@@ -74,6 +74,15 @@ describe("SiteFooter", () => {
     expect(render(<SiteFooter content={withMobile} />).querySelector(`a[href="tel:${mobile.e164}"]`)).not.toBeNull();
     expect(render(<SiteFooter content={without} />).querySelector(`a[href="tel:${mobile.e164}"]`)).toBeNull();
   });
+
+  it("cabinet dont le numéro est le mobile (sans standard) : annoncé « Mobile : », pas « Cabinet : »", () => {
+    const mobile = C.contact.mobilePhone!;
+    const locations = C.locations.map((l, i) => (i === 1 ? { ...l, phone: mobile } : l));
+    const text = visibleText(render(<SiteFooter content={{ ...C, locations }} />));
+    expect(text).toContain(`${COPY.infos.labels.phoneMobile.replace(/\u00a0/g, " ")} ${mobile.display}`);
+    expect(text).not.toContain(`${COPY.infos.labels.phoneOffice.replace(/\u00a0/g, " ")} ${mobile.display}`);
+    expect(text).toContain(`${COPY.infos.labels.phoneOffice.replace(/\u00a0/g, " ")} ${C.locations[0]!.phone!.display}`);
+  });
 });
 
 describe("MobileActionBar : plusieurs cabinets", () => {

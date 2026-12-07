@@ -2,7 +2,7 @@ import Link from "next/link";
 import { localePath } from "@/config/i18n";
 import { getCopy, navLinks } from "@/content/ui-copy";
 import { publishedPages } from "@/lib/content/published";
-import { northToSouth, placeName } from "@/lib/content/locations";
+import { isMobileLine, northToSouth, placeName } from "@/lib/content/locations";
 import type { SiteContent } from "@/lib/content/types";
 
 type Props = { content: SiteContent };
@@ -45,7 +45,7 @@ export function SiteFooter({ content }: Props) {
                     {phone && (
                       <>
                         <br />
-                        {copy.infos.labels.phoneOffice}{" "}
+                        {isMobileLine(content, phone) ? copy.infos.labels.phoneMobile : copy.infos.labels.phoneOffice}{" "}
                         <a href={`tel:${phone.e164}`} className="whitespace-nowrap hover:underline">
                           {phone.display}
                         </a>

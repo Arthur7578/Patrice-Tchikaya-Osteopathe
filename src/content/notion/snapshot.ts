@@ -962,8 +962,8 @@ export const NOTION_SNAPSHOT: SiteContent = {
         "Dimanche : fermé",
       ],
       phone: {
-        display: "+352 26 38 30 11",
-        e164: "+35226383011",
+        display: "+352 691 044 147",
+        e164: "+352691044147",
       },
       postalCode: "2546",
       street: "5 Rue Caspar-Mathias Spoo",

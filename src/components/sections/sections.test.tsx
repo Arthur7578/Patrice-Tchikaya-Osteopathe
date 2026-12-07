@@ -94,7 +94,9 @@ describe("PracticalInfo", () => {
   });
 
   it("masque le numéro mobile quand il n'est pas renseigné", () => {
-    const without = { ...C, contact: { ...C.contact, mobilePhone: null } } as SiteContent;
+    // Cabinets sur leur ligne fixe (l'instantané peut donner le mobile comme numéro d'un cabinet sans standard).
+    const locations = C.locations.map((l) => ({ ...l, phone: l.phone && l.phone.e164.startsWith("+3526") ? { display: "+352 22 33 44", e164: "+35222334455" } : l.phone }));
+    const without = { ...C, locations, contact: { ...C.contact, mobilePhone: null } } as SiteContent;
     expect(render(<PracticalInfo content={without} />).querySelectorAll('a[href^="tel:+3526"]')).toHaveLength(0);
   });
 
@@ -332,6 +334,14 @@ describe("PracticalInfo : téléphones, tarif, horaires et structure des listes"
     expect(visibleText(without)).toContain(`Cabinet : ${C.contact.phoneDisplay}`);
   });
 
+  it("un cabinet dont le numéro est le mobile : « Mobile : » puis le numéro, sans la ligne de recours (même numéro)", () => {
+    const root = render(<PracticalInfo content={{ ...withLocation({ phone: mobile }), contact: { ...C.contact, mobilePhone: mobile } }} />);
+    const text = visibleText(root);
+    expect(text).toContain(`${COPY.infos.labels.phoneMobile.replace(/\u00a0/g, " ")} ${mobile.display}`);
+    expect(text).not.toContain("Cabinet : ");
+    expect(text).not.toContain(COPY.infos.mobileFallback.replace(/\u00a0/g, " "));
+  });
+
   it("tarif et horaires : ligne avec son libellé si renseignés, aucune ligne sinon", () => {
     const full = render(<PracticalInfo content={{ ...withLocation({ openingHoursLines: ["Lundi : 8h – 19h"] }), consultation: { ...C.consultation, price: "60 €" } }} />);
     expect(labelsOf(full)).toEqual(expect.arrayContaining([COPY.infos.labels.price, COPY.infos.labels.hours]));
@@ -452,6 +462,13 @@ describe("plusieurs cabinets", () => {
     expect(withPhone.querySelectorAll("p address, p div")).toHaveLength(0); // bloc dans un <p> : erreur d'hydratation React
     const noPhone = render(<PracticalInfo content={two({ phone: null })} />).querySelector(`#${gare!.id}`)!;
     expect(noPhone.querySelectorAll('a[href^="tel:"]')).toHaveLength(0);
+    // Numéro du cabinet = mobile (cabinet sans standard) : annoncé « Mobile » aux lecteurs d'écran, bouton « Appeler » gardé.
+    const mobile = C.contact.mobilePhone!;
+    const onMobile = render(<PracticalInfo content={two({ phone: mobile })} />).querySelector(`#${gare!.id}`)!;
+    expect(onMobile.querySelectorAll(".sr-only").map((e) => e.text)).toContain(COPY.infos.mobileLabel);
+    expect(onMobile.querySelectorAll(".sr-only").map((e) => e.text)).not.toContain(COPY.infos.labels.phone);
+    expect(visibleText(onMobile.querySelector(`a[href="tel:${mobile.e164}"]`)!)).toBe(COPY.infos.callShort);
+    expect(withPhone.querySelectorAll(".sr-only").map((e) => e.text)).toContain(COPY.infos.labels.phone);
     expect(noPhone.querySelectorAll("a").map((a) => visibleText(a))).toContain(COPY.infos.directions + COPY.newTab);
   });
 
