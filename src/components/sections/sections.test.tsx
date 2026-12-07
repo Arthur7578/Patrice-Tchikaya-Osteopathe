@@ -515,7 +515,7 @@ describe("plusieurs cabinets", () => {
   });
 
   it("Reviews : un lien « avis » par fiche Google, nommé par lieu dès qu'il y en a plusieurs", () => {
-    const one = visibleText(render(<Reviews content={C} />)); // seule Dudelange a une fiche
+    const one = visibleText(render(<Reviews content={two({ googleBusinessUrl: null })} />)); // seule Dudelange a une fiche
     expect(one).toContain(COPY.reviews.seeAll);
     expect(one).not.toContain(COPY.reviews.seeAllAt("Dudelange"));
     const root = render(<Reviews content={two({ googleBusinessUrl: "https://g.page/r/GARE" })} />);
