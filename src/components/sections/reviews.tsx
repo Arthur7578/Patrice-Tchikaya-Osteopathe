@@ -69,7 +69,7 @@ export function Reviews({ content }: { content: SiteContent }) {
         <div className="mt-8 flex flex-col gap-4">
           {profiles.map(({ url, place, id }) => (
             <div key={id} className="flex flex-wrap items-center gap-6">
-              <a href={url} target="_blank" rel="noopener" className={cn(buttonVariants({ variant: "secondary" }))}>
+              <a href={url} target="_blank" rel="noopener" className={cn(buttonVariants({ variant: "secondary" }), "max-sm:h-auto max-sm:min-h-11 max-sm:py-2 max-sm:whitespace-normal max-sm:text-center")}>
                 {named ? copy.reviews.seeAllAt(place) : copy.reviews.seeAll}
                 <ArrowUpRight aria-hidden="true" />
                 <span className="sr-only">{copy.newTab}</span>
