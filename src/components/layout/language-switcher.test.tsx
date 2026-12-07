@@ -89,4 +89,30 @@ describe("LanguageSwitcher", () => {
     expect(screen.getByText("Língua do site")).toBeVisible(); // titre visible, pas seulement pour les lecteurs d'écran
     expect(hrefs()).toEqual({ Français: "/articles", Deutsch: "/de/articles", English: "/en/articles", Lëtzebuergesch: "/lb/articles", Português: "/pt/articles" });
   });
+
+  it("variante « inline » : une ligne repliée (titre + langue courante), liste masquée tant qu'elle n'est pas ouverte", () => {
+    const html = renderToStaticMarkup(<LanguageSwitcher current="en" options={OPTIONS} label="Site language" variant="inline" />);
+    expect(html).not.toContain("<details open");
+    const { container } = render(<LanguageSwitcher current="en" options={OPTIONS} label="Site language" variant="inline" />);
+    const summary = container.querySelector("summary")!;
+    expect(summary).toHaveTextContent(/^Site language\s*English$/);
+    expect(summary.querySelector("svg.lucide-globe")).not.toBeNull();
+    expect(screen.getByRole("link", { name: "Deutsch", hidden: true })).not.toBeVisible();
+    container.querySelector("details")!.open = true;
+    expect(screen.getByRole("link", { name: "Deutsch" })).toBeVisible();
+  });
+
+  it("Échap ferme d'abord la liste, sans atteindre les autres écouteurs (menu mobile)", () => {
+    const outer = vi.fn();
+    const { container } = render(<LanguageSwitcher current="fr" options={OPTIONS} label="Langue du site" variant="inline" />);
+    document.addEventListener("keydown", outer);
+    const details = container.querySelector("details")!;
+    details.open = true;
+    fireEvent.keyDown(document, { key: "Escape" });
+    expect(details.open).toBe(false);
+    expect(outer).not.toHaveBeenCalled();
+    fireEvent.keyDown(document, { key: "Escape" }); // liste fermée : Échap revient au menu
+    expect(outer).toHaveBeenCalledTimes(1);
+    document.removeEventListener("keydown", outer);
+  });
 });

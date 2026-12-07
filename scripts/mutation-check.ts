@@ -195,6 +195,7 @@ const MUTANTS: Mutant[] = [
   { name: "slugs : liens du corps des pages vers l'ancien slug", file: "src/lib/i18n/localize-content.ts", find: "const to = target.get(path!);", replace: "const to = undefined as string | undefined;", tests: [LOCALIZE] },
   { name: "LanguageSwitcher : clic extérieur sans effet", file: "src/components/layout/language-switcher.tsx", find: "details.open && !details.contains(e.target as Node)", replace: "false", tests: ["src/components/layout/language-switcher.test.tsx"] },
   { name: "LanguageSwitcher : Échap sans effet", file: "src/components/layout/language-switcher.tsx", find: 'e.key !== "Escape" || ', replace: "true || ", tests: ["src/components/layout/language-switcher.test.tsx"] },
+  { name: "LanguageSwitcher : Échap atteint aussi le menu mobile", file: "src/components/layout/language-switcher.tsx", find: "e.stopImmediatePropagation();", replace: "", tests: ["src/components/layout/language-switcher.test.tsx"] },
   { name: "LanguageSwitcher : toutes les langues cochées", file: "src/components/layout/language-switcher.tsx", find: "{option.locale === current && <Check", replace: "{true && <Check", tests: ["src/components/layout/language-switcher.test.tsx"] },
   { name: "slugs : sélecteur de langue vers le slug de la langue courante", file: "src/components/layout/language-switcher.tsx", find: "(page?.[locale] ? `/${page[locale]}` : path)", replace: "path", tests: ["src/components/layout/language-switcher.test.tsx"] },
   // --- Suivi Vercel Blob (workflow blob-usage.yml) ---

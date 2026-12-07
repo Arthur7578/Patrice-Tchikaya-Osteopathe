@@ -45,12 +45,12 @@ test.describe("langues", () => {
   test("sélecteur de langue : mène à la même page dans l'autre langue, et ce choix est retenu", async ({ page, isMobile }) => {
     test.skip(isMobile, "même composant sur mobile");
     await page.goto("/paiement");
-    await page.locator("header summary").filter({ hasText: /fr/i }).click();
+    await page.locator("header summary").filter({ visible: true, hasText: /fr/i }).click();
     await page.getByRole("link", { name: "English" }).click();
     await expect(page).toHaveURL(/\/en\/paiement$/);
     await expect(page.locator("html")).toHaveAttribute("lang", "en");
     // Retour au français par le sélecteur : retenu (cookie), plus de redirection selon le navigateur.
-    await page.locator("header summary").filter({ hasText: /en/i }).click();
+    await page.locator("header summary").filter({ visible: true, hasText: /en/i }).click();
     await page.getByRole("link", { name: "Français" }).click();
     await expect(page).toHaveURL(/\/paiement$/);
     expect((await page.context().cookies()).find((c) => c.name === "locale")?.value).toBe("fr");
@@ -60,7 +60,10 @@ test.describe("langues", () => {
     test.skip(!isMobile, "menu mobile");
     await page.goto("/paiement");
     await page.getByRole("button", { name: "Ouvrir le menu" }).click();
-    await page.getByRole("list", { name: "Langue du site" }).getByRole("link", { name: "Português" }).click();
+    const languages = page.getByRole("list", { name: "Langue du site" });
+    await expect(languages).toBeHidden(); // replié : une seule ligne dans le menu
+    await page.locator("nav summary").filter({ hasText: "Langue du site" }).click();
+    await languages.getByRole("link", { name: "Português" }).click();
     await expect(page).toHaveURL(/\/pt\/paiement$/);
   });
 
