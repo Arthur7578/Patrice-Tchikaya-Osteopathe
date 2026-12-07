@@ -34,20 +34,10 @@ jobs:
           npx next start -p 3200 > /tmp/next-smoke.log 2>&1 &
           for i in $(seq 1 60); do curl -sf -o /dev/null http://localhost:3200/ && break; sleep 1; done
           npm run seo:smoke -- http://localhost:3200
-      # Navigateurs en cache (clé = version de Playwright) ; les bibliothèques système, elles, s'installent à chaque fois.
-      - id: playwright
-        run: echo "version=$(node -p "require('@playwright/test/package.json').version")" >> "$GITHUB_OUTPUT"
-      - id: browsers
-        uses: actions/cache@v5
-        with:
-          path: ~/.cache/ms-playwright
-          key: playwright-${{ runner.os }}-${{ steps.playwright.outputs.version }}-chromium-webkit
+      # Pas de cache des navigateurs : mesuré le 07/12, restauration + bibliothèques système (77 s) plus lentes que
+      # l'installation complète (32 s). Voir docs/DECISIONS.md.
       - name: Navigateurs Playwright (Chromium, et WebKit pour Safari / iPhone)
-        if: steps.browsers.outputs.cache-hit != 'true'
         run: npx playwright install --with-deps chromium webkit
-      - name: Bibliothèques système des navigateurs (navigateurs restaurés du cache)
-        if: steps.browsers.outputs.cache-hit == 'true'
-        run: npx playwright install-deps chromium webkit
       - run: npm run test:e2e
         env:
           CI: "true"
