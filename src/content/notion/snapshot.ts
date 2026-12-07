@@ -29,17 +29,11 @@ export const NOTION_SNAPSHOT: SiteContent = {
     shortBio: "Ostéopathe installé au sein du cabinet de Dudelange, Patrice Tchikaya propose une prise en charge globale et personnalisée de la douleur.",
     title: "Un parcours unique au service de votre santé",
   },
-  access: {
-    accessibility: "1er étage avec ascenseur.",
-    bus: "Arrêt « Gare Dudelange-Ville » à 280 m : bus de la ville 8, 9 et 10, lignes régionales RGTR 631, 633 et 651.",
-    parking: "Parking à 150 mètres.",
-    train: "Gare CFL de Dudelange-Ville à 280 m, sur la même avenue (4 min à pied). Ligne CFL 60, via Bettembourg.",
-  },
   booking: {
     calLink: null,
     calOrigin: null,
     provider: "generic",
-    url: "https://www.doctena.lu/en/booking-form/calendar/05c69bbb-4a62-480a-8dfd-dcc963c0b3f1",
+    url: "https://www.doctena.lu/en/practitioner/patrice-tchikaya",
   },
   consultation: {
     durationLabel: "45 minutes",
@@ -48,22 +42,13 @@ export const NOTION_SNAPSHOT: SiteContent = {
     reimbursement: "Consultations prises en charge par les mutuelles et assurances complémentaires de santé.",
   },
   contact: {
-    countryCode: "LU",
-    countryName: "Luxembourg",
     email: "patrice.tchikaya.pro@gmail.com",
-    geo: {
-      latitude: 49.481194,
-      longitude: 6.084361,
-    },
-    locality: "Dudelange",
     mobilePhone: {
       display: "+352 691 044 147",
       e164: "+352691044147",
     },
     phoneDisplay: "+352 51 92 92",
     phoneE164: "+352519292",
-    postalCode: "3440",
-    street: "46 Avenue Grande-Duchesse Charlotte",
   },
   faq: [
     {
@@ -103,7 +88,6 @@ export const NOTION_SNAPSHOT: SiteContent = {
       question: "Comment et quand puis-je régler ma séance ?",
     },
   ],
-  googleBusinessUrl: "https://g.page/r/CY0QxWkj7WfJEBM",
   guides: [
     {
       description: "Rendez-vous direct chez l'ostéopathe à Dudelange, sans ordonnance : motifs, préparation de la première séance et cas où un avis médical s'impose.",
@@ -821,6 +805,170 @@ export const NOTION_SNAPSHOT: SiteContent = {
     vatStatus: null,
   },
   locale: "fr",
+  locations: [
+    {
+      access: {
+        accessibility: "1er étage avec ascenseur.",
+        bus: "Arrêt « Gare Dudelange-Ville » à 280 m : bus de la ville 8, 9 et 10, lignes régionales RGTR 631, 633 et 651.",
+        parking: "Parking à 150 mètres.",
+        train: "Gare CFL de Dudelange-Ville à 280 m, sur la même avenue (4 min à pied). Ligne CFL 60, via Bettembourg.",
+      },
+      booking: null,
+      countryCode: "LU",
+      countryName: "Luxembourg",
+      district: null,
+      geo: {
+        latitude: 49.481194,
+        longitude: 6.084361,
+      },
+      googleBusinessUrl: "https://g.page/r/CY0QxWkj7WfJEBM",
+      hint: "Le plus pratique depuis le sud du pays ou la frontière française : parking à 150 m, gare de Dudelange-Ville à 4 min à pied.",
+      id: "osteopathe-dudelange",
+      image: null,
+      locality: "Dudelange",
+      name: "Cabinet de Dudelange",
+      openingHours: [
+        {
+          closes: "19:00",
+          days: [
+            "Mo",
+          ],
+          opens: "08:30",
+        },
+        {
+          closes: "16:45",
+          days: [
+            "Tu",
+          ],
+          opens: "07:00",
+        },
+        {
+          closes: "19:00",
+          days: [
+            "We",
+          ],
+          opens: "08:30",
+        },
+        {
+          closes: "19:00",
+          days: [
+            "Th",
+          ],
+          opens: "08:30",
+        },
+        {
+          closes: "17:45",
+          days: [
+            "Fr",
+          ],
+          opens: "08:30",
+        },
+        {
+          closes: "12:30",
+          days: [
+            "Sa",
+          ],
+          opens: "08:30",
+        },
+      ],
+      openingHoursLines: [
+        "Lundi : 08:30–19:00",
+        "Mardi : 07:00–16:45",
+        "Mercredi : 08:30–19:00",
+        "Jeudi : 08:30–19:00",
+        "Vendredi : 08:30–17:45",
+        "Samedi : 08:30–12:30",
+        "Dimanche : fermé",
+      ],
+      phone: {
+        display: "+352 51 92 92",
+        e164: "+352519292",
+      },
+      postalCode: "3440",
+      street: "46 Avenue Grande-Duchesse Charlotte",
+    },
+    {
+      access: {
+        accessibility: null,
+        bus: null,
+        parking: "Stationnement payant dans les rues voisines.",
+        train: "Gare centrale de Luxembourg à environ 800 m (10 min à pied). Tram T1 : arrêt « Place de Metz », à quelques minutes à pied.",
+      },
+      booking: null,
+      countryCode: "LU",
+      countryName: "Luxembourg",
+      district: "Gare",
+      geo: {
+        latitude: 49.605563,
+        longitude: 6.125813,
+      },
+      googleBusinessUrl: null,
+      hint: "Le plus pratique si vous travaillez à Luxembourg-Ville ou venez en train : à 10 min à pied de la gare centrale, tram à proximité.",
+      id: "osteopathe-luxembourg-gare",
+      image: null,
+      locality: "Luxembourg",
+      name: "Cabinet de Luxembourg-Gare",
+      openingHours: [
+        {
+          closes: "19:00",
+          days: [
+            "Mo",
+          ],
+          opens: "08:30",
+        },
+        {
+          closes: "16:45",
+          days: [
+            "Tu",
+          ],
+          opens: "07:00",
+        },
+        {
+          closes: "19:00",
+          days: [
+            "We",
+          ],
+          opens: "08:30",
+        },
+        {
+          closes: "19:00",
+          days: [
+            "Th",
+          ],
+          opens: "08:30",
+        },
+        {
+          closes: "17:45",
+          days: [
+            "Fr",
+          ],
+          opens: "08:30",
+        },
+        {
+          closes: "12:30",
+          days: [
+            "Sa",
+          ],
+          opens: "08:30",
+        },
+      ],
+      openingHoursLines: [
+        "Lundi : 08:30–19:00",
+        "Mardi : 07:00–16:45",
+        "Mercredi : 08:30–19:00",
+        "Jeudi : 08:30–19:00",
+        "Vendredi : 08:30–17:45",
+        "Samedi : 08:30–12:30",
+        "Dimanche : fermé",
+      ],
+      phone: {
+        display: "+352 26 38 30 11",
+        e164: "+35226383011",
+      },
+      postalCode: "2546",
+      street: "5 Rue Caspar-Mathias Spoo",
+    },
+  ],
   motifs: [
     {
       description: "Entorses, tendinites, préparation physique, récupération et suivi des athlètes de tous niveaux.",
@@ -1876,59 +2024,6 @@ export const NOTION_SNAPSHOT: SiteContent = {
       title: "Posture & Vie Pro (TMS)",
     },
   ],
-  openingHours: [
-    {
-      closes: "19:00",
-      days: [
-        "Mo",
-      ],
-      opens: "08:30",
-    },
-    {
-      closes: "16:45",
-      days: [
-        "Tu",
-      ],
-      opens: "07:00",
-    },
-    {
-      closes: "19:00",
-      days: [
-        "We",
-      ],
-      opens: "08:30",
-    },
-    {
-      closes: "19:00",
-      days: [
-        "Th",
-      ],
-      opens: "08:30",
-    },
-    {
-      closes: "17:45",
-      days: [
-        "Fr",
-      ],
-      opens: "08:30",
-    },
-    {
-      closes: "12:30",
-      days: [
-        "Sa",
-      ],
-      opens: "08:30",
-    },
-  ],
-  openingHoursLines: [
-    "Lundi : 08:30–19:00",
-    "Mardi : 07:00–16:45",
-    "Mercredi : 08:30–19:00",
-    "Jeudi : 08:30–19:00",
-    "Vendredi : 08:30–17:45",
-    "Samedi : 08:30–12:30",
-    "Dimanche : fermé",
-  ],
   payment: {
     info: "Le règlement se fait après la séance. Wero fait partie des moyens de paiement acceptés.",
     otherMethods: "Revolut",
@@ -2044,27 +2139,10 @@ export const NOTION_SNAPSHOT: SiteContent = {
     },
   ],
   rowOrder: {
-    access: [
-      "adresse",
-      "parking",
-      "bus",
-      "train",
-      "pmr",
-    ],
     hero: [
       "duree",
       "tarif",
       "ordonnance",
-    ],
-    infos: [
-      "telephone",
-      "duree",
-      "tarif",
-      "reglement",
-      "remboursement",
-      "horaires",
-      "langues",
-      "acces",
     ],
   },
   sameAs: [

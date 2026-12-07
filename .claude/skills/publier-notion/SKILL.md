@@ -32,6 +32,18 @@ npm run content:pull
 avec `git diff src/content/notion/snapshot.ts` : un texte d'attente (« [À COMPLÉTER »), un champ vidé ou une page
 dépubliée par erreur se signale à Arthur dans le résumé final (ne corrige pas : c'est Patrice qui corrige dans Notion).
 
+## 2 bis. Plans de quartier
+
+```bash
+npm run maps:check
+```
+
+Si un plan manque ou date d'une ancienne position (adresse ou GPS d'un cabinet changés dans Notion), régénère-les :
+`npm run maps:build` (tile.openstreetmap.org est autorisé dans cet environnement ; une erreur HTTP : arrête-toi et
+signale-la, ne contourne pas). Regarde chaque image modifiée (`public/maps/<cabinet>.webp`) : plan de rues lisible,
+centré sur l'adresse du cabinet. Un plan d'un cabinet qui n'est plus publié : supprime son fichier et relance
+`maps:build`. Signale tout plan régénéré dans le corps de la PR.
+
 ## 3. Lister ce qu'il faut traduire
 
 ```bash
@@ -60,17 +72,19 @@ Lis d'abord `docs/traduction.md` (règles impératives : règle 10, balises, nom
 ```bash
 npm run i18n:check -- --strict --prune
 npm run i18n:todo
+npm run maps:check -- --strict
 npm run lint && npm run typecheck && npm test && npm run build
 ```
 
 - `i18n:check --strict` doit être vert (aucune traduction ni aucun slug manquant ou invalide) ; `--prune` retire les
   traductions devenues inutiles et trie les clés.
-- `i18n:todo` doit annoncer 0 texte et 0 page.
+- `i18n:todo` doit annoncer 0 texte et 0 page ; `maps:check --strict` doit être vert.
 - Corrige toute erreur avant de continuer. Ne désactive jamais un test.
 
 ## 6. Commiter et ouvrir la PR
 
-- Un commit `content: publication Notion du <date>` avec l'instantané, les traductions et les slugs (pas
+- Un commit `content: publication Notion du <date>` avec l'instantané, les traductions, les slugs et les plans
+  régénérés s'il y en a (`public/maps/`, `src/content/street-maps.json`) (pas
   `i18n-todo.json`, ignoré par git).
 - Pousse la branche et ouvre la PR vers `main` (REST : `gh api repos/Arthur7578/Patrice-Tchikaya-Osteopathe/pulls`).
   Corps : la liste des écarts Notion (résumée), le nombre de textes traduits par langue, les slugs ajoutés, et tout

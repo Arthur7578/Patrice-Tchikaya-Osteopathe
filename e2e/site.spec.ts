@@ -189,14 +189,21 @@ test.describe("accueil", () => {
     await context.close();
   });
 
-  test("bloc de rendez-vous : bouton vers la réservation et appel du cabinet, sans agenda intégré", async ({ page }) => {
+  test("bloc de rendez-vous : bouton vers la réservation et choix du cabinet à appeler, sans agenda intégré", async ({ page }) => {
     await page.goto("/");
     const block = page.locator("#rendez-vous");
     await block.scrollIntoViewIfNeeded();
     const book = block.getByRole("link", { name: "Prendre rendez-vous en ligne" });
     await expect(book).toBeVisible();
     expect(await book.getAttribute("href")).toBe(await page.locator("#hero-cta a").first().getAttribute("href"));
-    await expect(block.locator('a[href^="tel:"]')).toHaveCount(1);
+    // Deux cabinets : « Appeler un cabinet » ouvre la fenêtre de choix (popover natif), un lien tel: par cabinet.
+    await expect(block.locator('a[href^="tel:"]')).toHaveCount(0);
+    await block.getByRole("button", { name: "Appeler un cabinet" }).click();
+    const sheet = page.locator("#choix-appel");
+    await expect(sheet).toBeVisible();
+    await expect(sheet.locator('a[href^="tel:+"]')).toHaveCount(2);
+    await sheet.getByRole("button", { name: "Fermer" }).click();
+    await expect(sheet).toBeHidden();
     await expect(block.getByText("Chargement de l'agenda…")).toHaveCount(0);
     await expect(page.locator("h1")).toHaveCount(1);
   });
@@ -296,13 +303,15 @@ test.describe("mobile", () => {
 
   test("barre d'action : masquée près du CTA du hero et de l'agenda, affichée entre les deux", async ({ page }) => {
     await page.goto("/");
-    const call = page.locator('a[aria-label^="Appeler le cabinet"]');
+    const call = page.locator('button[aria-label="Appeler un cabinet"][popovertarget]');
     const bar = call.locator("xpath=ancestor::div[contains(@class, 'fixed')][1]");
     await expect(bar).toHaveAttribute("inert", "");
     await page.locator("#faq").scrollIntoViewIfNeeded();
     await expect(bar).not.toHaveAttribute("inert");
     await expect(bar.locator("a").first()).toBeInViewport();
-    await expect(call).toHaveAttribute("href", /^tel:\+/);
+    await call.click();
+    await expect(page.locator("#choix-appel a[href^='tel:+']").first()).toBeVisible();
+    await page.keyboard.press("Escape");
     await page.locator("#rendez-vous").scrollIntoViewIfNeeded();
     await expect(bar).toHaveAttribute("inert", "");
   });

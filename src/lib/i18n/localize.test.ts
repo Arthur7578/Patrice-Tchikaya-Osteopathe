@@ -33,7 +33,7 @@ describe("localizeContent (traductions du dépôt)", () => {
     const out = localizeContent(C, "lb", fake("lb"));
     expect(out.practitioner.name).toBe(C.practitioner.name);
     expect(out.contact.phoneDisplay).toBe(C.contact.phoneDisplay);
-    expect(out.googleBusinessUrl).toBe(C.googleBusinessUrl);
+    expect(out.locations.map((l) => l.googleBusinessUrl)).toEqual(C.locations.map((l) => l.googleBusinessUrl));
   });
 
   it("traductions par défaut : celles du dépôt", () => {

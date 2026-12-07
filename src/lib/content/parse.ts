@@ -69,9 +69,50 @@ export function parseBookingUrl(value: string): Booking | null {
   return { url: url.toString(), provider: "cal", calLink, calOrigin };
 }
 
-/** "49.481194, 6.084361" -> { latitude, longitude } ; hors bornes ou illisible -> null */
+const PLUS_CODE_ALPHABET = "23456789CFGHJMPQRVWX";
+
+/**
+ * Plus Code complet (Open Location Code, ex. « 8FX8J44G+68 », tel que copié depuis Google Maps) -> centre de sa zone.
+ * Seuls les codes complets sont acceptés : un code court (« J44G+68 Luxembourg ») dépend d'un lieu de référence.
+ * Précision d'un code à 10 chiffres : environ 14 m. Algorithme : https://github.com/google/open-location-code
+ */
+export function decodePlusCode(value: string): Geo | null {
+  const code = value.trim().toUpperCase();
+  const m = code.match(/^([2-9CFGHJMPQRVWX]{8})\+([2-9CFGHJMPQRVWX]{2,3})?$/);
+  if (!m) return null;
+  const digits = m[1] + (m[2] ?? "");
+  // Premier chiffre de latitude ≤ 8 (180° / 20°), premier chiffre de longitude ≤ 17 (360° / 20°).
+  if (PLUS_CODE_ALPHABET.indexOf(digits[0]!) > 8 || PLUS_CODE_ALPHABET.indexOf(digits[1]!) > 17) return null;
+  let south = -90;
+  let west = -180;
+  let size = 20; // degrés couverts par une paire de chiffres
+  const pairs = Math.min(digits.length, 10);
+  for (let i = 0; i < pairs; i += 2) {
+    south += PLUS_CODE_ALPHABET.indexOf(digits[i]!) * size;
+    west += PLUS_CODE_ALPHABET.indexOf(digits[i + 1]!) * size;
+    if (i + 2 < pairs) size /= 20;
+  }
+  let latSize = size;
+  let lngSize = size;
+  if (digits.length === 11) {
+    // 11e chiffre : grille de 4 lignes × 5 colonnes dans la dernière case.
+    const n = PLUS_CODE_ALPHABET.indexOf(digits[10]!);
+    latSize = size / 5;
+    lngSize = size / 4;
+    south += Math.floor(n / 4) * latSize;
+    west += (n % 4) * lngSize;
+  }
+  const round = (x: number) => Math.round(x * 1e6) / 1e6;
+  return { latitude: round(south + latSize / 2), longitude: round(west + lngSize / 2) };
+}
+
+/**
+ * "49.481194, 6.084361" ou Plus Code complet "8FX8J44G+68" -> { latitude, longitude } ; hors bornes ou illisible -> null
+ */
 export function parseGeo(value: string | null | undefined): Geo | null {
   if (isPlaceholder(value)) return null;
+  const plus = decodePlusCode(value!);
+  if (plus) return plus;
   const m = value!.trim().match(/^(-?\d+(?:\.\d+)?)\s*,\s*(-?\d+(?:\.\d+)?)$/);
   if (!m) return null;
   const latitude = Number(m[1]);

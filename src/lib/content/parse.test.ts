@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { isAllowedImageUrl } from "@/config/images";
 import {
-  cleanOptional, formatReviewAuthor, isClosedDayLine, isPlaceholder, normalizeSlug, parseBookingUrl, parseGeo, parseOpeningHours, splitOpeningLines,
+  cleanOptional, decodePlusCode, formatReviewAuthor, isClosedDayLine, isPlaceholder, normalizeSlug, parseBookingUrl, parseGeo, parseOpeningHours, splitOpeningLines,
   isE164, parseInteger, parseList, parsePageKind, parsePhone, parsePostalLine, parseRating, parseWeroRecipient, toE164,
 } from "./parse";
 
@@ -375,5 +375,25 @@ describe("parsePageKind : colonne Type de Motifs_Consultation", () => {
 
   it.each(["Autre", "page", "motifs", "Information pratique"])("%j : inconnu, traité comme un motif", (value) => {
     expect(parsePageKind(value)).toEqual({ kind: "motif", known: false });
+  });
+});
+
+describe("decodePlusCode / parseGeo : Plus Code (Open Location Code)", () => {
+  it("code complet à 10 ou 11 chiffres : centre de la case, arrondi au millionième", () => {
+    expect(decodePlusCode("8FX8J44G+68")).toEqual({ latitude: 49.605563, longitude: 6.125813 }); // Luxembourg-Gare
+    expect(decodePlusCode("8FW4V75V+8Q")).toEqual({ latitude: 48.858313, longitude: 2.294438 }); // tour Eiffel (centre 48,8583125 ; 2,2944375)
+    expect(decodePlusCode(" 8fw4v75v+8qx ")).toEqual({ latitude: 48.858363, longitude: 2.294484 });
+    expect(parseGeo("8FX8J44G+68")).toEqual({ latitude: 49.605563, longitude: 6.125813 });
+  });
+
+  it("code court (sans zone), incomplet, hors bornes ou avec des lettres interdites : null", () => {
+    for (const code of ["J44G+68", "8FX8J44G", "8FX8J44G+6", "8FX8J44G+6823", "XFX8J44G+68", "8XX8J44G+68", "8FX8J44A+68", "8FX8J44G+68 Luxembourg"]) {
+      expect(decodePlusCode(code), code).toBeNull();
+    }
+    expect(parseGeo("J44G+68 Luxembourg")).toBeNull();
+  });
+
+  it("code de case sans chiffres après le « + » : centre de la case de 0,0025°", () => {
+    expect(decodePlusCode("8FX8J44G+")).toEqual({ latitude: 49.60625, longitude: 6.12625 });
   });
 });

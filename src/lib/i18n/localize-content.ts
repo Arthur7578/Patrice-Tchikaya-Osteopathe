@@ -1,4 +1,6 @@
 import { LOCALE_META, localePath, type Locale } from "@/config/i18n";
+import { getCopy } from "@/content/ui-copy";
+import { placeName } from "@/lib/content/locations";
 import type { Booking, ContentBlock, Motif, MotifPage, PaymentSection, RichText, SiteContent } from "@/lib/content/types";
 import { markupToRichText, richTextToMarkup } from "./rich-text";
 import type { SlugMap } from "./slugs";
@@ -27,7 +29,8 @@ type Visit = (group: string, key: string, text: string) => string;
  */
 function mapContent(c: SiteContent, visit: Visit): SiteContent {
   const s = (key: string, text: string) => (text.trim() ? visit(groupOf(key), key, text) : text);
-  const opt = (key: string, text: string | null) => (text === null ? null : s(key, text));
+  // `== null` : un instantané plus ancien (lu dans git par `i18n:todo`) peut ne pas avoir un champ ajouté depuis.
+  const opt = (key: string, text: string | null) => (text == null ? null : s(key, text));
   const section = (key: string, sec: PaymentSection | null): PaymentSection | null =>
     sec && {
       title: s(`${key}.title`, sec.title),
@@ -51,7 +54,24 @@ function mapContent(c: SiteContent, visit: Visit): SiteContent {
       metaTitle: opt("seo.metaTitle", c.seo.metaTitle),
       metaDescription: opt("seo.metaDescription", c.seo.metaDescription),
     },
-    contact: { ...c.contact, countryName: s("contact.countryName", c.contact.countryName) },
+    // Clés par identifiant de cabinet, pas par position (comme les motifs). Adresse, ville et quartier jamais traduits.
+    // Nom du cabinet : jamais envoyé à l'API, voir `applyTranslations`.
+    locations: c.locations.map((l) => {
+      const k = `locations.${l.id}`;
+      return {
+        ...l,
+        countryName: s(`${k}.countryName`, l.countryName),
+        hint: opt(`${k}.hint`, l.hint),
+        openingHoursLines: l.openingHoursLines.map((line, i) => s(`${k}.openingHours.${i}`, line)),
+        access: {
+          train: opt(`${k}.access.train`, l.access.train),
+          bus: opt(`${k}.access.bus`, l.access.bus),
+          parking: opt(`${k}.access.parking`, l.access.parking),
+          accessibility: opt(`${k}.access.accessibility`, l.access.accessibility),
+        },
+        image: l.image && { ...l.image, alt: s(`${k}.image.alt`, l.image.alt) },
+      };
+    }),
     consultation: {
       ...c.consultation,
       durationLabel: s("consultation.durationLabel", c.consultation.durationLabel),
@@ -82,13 +102,6 @@ function mapContent(c: SiteContent, visit: Visit): SiteContent {
           otherMethods: s("paymentPage.labels.otherMethods", p.labels.otherMethods),
         },
       },
-    },
-    openingHoursLines: c.openingHoursLines.map((line, i) => s(`openingHours.${i}`, line)),
-    access: {
-      train: opt("access.train", c.access.train),
-      bus: opt("access.bus", c.access.bus),
-      parking: opt("access.parking", c.access.parking),
-      accessibility: opt("access.accessibility", c.access.accessibility),
     },
     languages: c.languages.map((l, i) => s(`languages.${i}`, l)),
     about: {
@@ -158,10 +171,14 @@ export function collectTranslatable(c: SiteContent): TranslationGroups {
 export function applyTranslations(c: SiteContent, locale: Locale, translations: TranslationGroups): SiteContent {
   const localized = mapContent(c, (group, key, text) => translations[group]?.[key] ?? text);
   const withLinks = (m: Motif): Motif => (m.page ? { ...m, page: localizeLinks(m.page, locale) } : m);
+  const copy = getCopy(locale);
+  const withBookings = localizeBookings(localized, locale);
   return {
-    ...localized,
+    ...withBookings,
     locale,
-    booking: localizeBooking(c.booking, locale),
+    // Nom de chaque cabinet : modèle écrit à la main par langue (« Praxis Dudelange »), absent des fichiers de traduction. Le
+    // nom saisi dans Notion (colonne Nom) ne vaut que pour le français (DECISIONS 06/12/2026).
+    locations: withBookings.locations.map((l) => ({ ...l, name: copy.locationName(placeName(l)) })),
     motifs: localized.motifs.map(withLinks),
     guides: localized.guides.map(withLinks),
   };
@@ -176,6 +193,17 @@ function localizeLinks(page: MotifPage, locale: Locale): MotifPage {
     return block;
   });
   return { ...page, blocks };
+}
+
+/** Liens de RDV (général et propres aux cabinets) dans la langue de la page (voir `localizeBooking`). */
+export function localizeBookings(c: SiteContent, locale: Locale): SiteContent {
+  const booking = localizeBooking(c.booking, locale);
+  const locations = c.locations.map((l) => {
+    const own = l.booking && localizeBooking(l.booking, locale);
+    return own === l.booking ? l : { ...l, booking: own };
+  });
+  const changed = booking !== c.booking || locations.some((l, i) => l !== c.locations[i]);
+  return changed ? { ...c, booking, locations } : c;
 }
 
 /**

@@ -10,7 +10,7 @@ export const SNAPSHOT_FILE = "src/content/notion/snapshot.ts";
 
 /**
  * Contenu des tests unitaires (`FALLBACK_CONTENT`) : l'instantané sans les URL des photos (les tests vérifient les
- * placeholders), sans identifiants de page Notion ni pages d'information (tests indépendants de ces pages).
+ * placeholders, photos des cabinets comprises), sans identifiants de page Notion ni pages d'information (tests indépendants de ces pages).
  */
 export function toTestContent(content: SiteContent): SiteContent {
   const images = Object.fromEntries(
@@ -21,6 +21,7 @@ export function toTestContent(content: SiteContent): SiteContent {
     images,
     guides: [],
     motifs: content.motifs.map((motif) => ({ ...motif, notionPageId: null })),
+    locations: content.locations.map((location) => (location.image ? { ...location, image: { ...location.image, src: null } } : location)),
   };
 }
 

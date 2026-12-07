@@ -1,4 +1,8 @@
+import { joinPlaces, type Places } from "./places";
 import type { UiCopy } from "./ui-copy";
+
+const all = (p: Places) => joinPlaces(p, "and");
+const any = (p: Places) => joinPlaces(p, "or");
 
 /** Textes d'interface en anglais (britannique), traduits de COPY_FR (ui-copy.ts) : mêmes clés, même sens. */
 export const COPY_EN: UiCopy = {
@@ -15,9 +19,13 @@ export const COPY_EN: UiCopy = {
     bookMobile: "Book an appointment",
     call: (phone) => `Call ${phone}`,
     callCabinet: (phone) => `Call the practice on ${phone}`,
+    callChoose: "Call a practice",
+    callSheetTitle: "Which practice would you like to call?",
+    callSheetClose: "Close",
+    bookAt: (place) => `Book in ${place}`,
   },
   hero: {
-    location: (city) => `Practice in ${city}`,
+    location: (places) => `${places.length > 1 ? "Practices" : "Practice"} in ${all(places)}`,
     points: {
       ordonnance: "No prescription needed",
       duree: (duration) => `${duration} session`,
@@ -31,17 +39,17 @@ export const COPY_EN: UiCopy = {
   about: { eyebrow: "About", training: "Training" },
   motifs: {
     eyebrow: "Reasons to consult",
-    title: (city) => `Why see an osteopath in ${city}?`,
-    intro: (city) =>
-      `At the ${city} practice, every session starts with a full assessment, to treat the cause of the pain and not just the symptom.`,
+    title: (places) => `Why see an osteopath in ${all(places)}?`,
+    intro: (places) =>
+      `${places.length > 1 ? `At the practices in ${all(places)}` : `At the ${all(places)} practice`}, every session starts with a full assessment, to treat the cause of the pain and not just the symptom.`,
     helpLine: "Not sure about your situation? Call the practice:",
     discover: (title) => `Learn more: ${title}`,
   },
   motifPage: {
     breadcrumb: "Breadcrumb",
     home: "Home",
-    h1: (title, city) => `${title} in ${city}`,
-    ctaTitle: (city) => `Book a session at the ${city} practice`,
+    h1: (title, places) => `${title} in ${all(places)}`,
+    ctaTitle: (places) => (places.length > 1 ? `Book a session in ${any(places)}` : `Book a session at the ${all(places)} practice`),
     ctaText: (duration) =>
       `${duration} session, no prescription needed. Book online, or call the practice if you have a question before your visit.`,
     related: "Further reading",
@@ -55,6 +63,8 @@ export const COPY_EN: UiCopy = {
     listLabel: "Patient reviews",
     seeAll: "See all reviews on Google",
     leaveReview: "Leave a review",
+    seeAllAt: (place) => `See Google reviews (${place})`,
+    leaveReviewAt: (place) => `Leave a review (${place})`,
     translated: "Translated",
   },
   faq: {
@@ -74,13 +84,30 @@ export const COPY_EN: UiCopy = {
     },
     transportTitle: "Getting to the practice",
     moreTitle: "Good to know",
+    callShort: "Call",
     directions: "Directions",
-    map: "View on Google Maps",
     paymentLink: "How to pay with Wero",
     bookingTitle: "Book your session online",
     bookingText: "Choose a time slot: you will receive a confirmation by email.",
     bookingFallback: "Open the calendar in a new tab",
     bookingExternalText: "See the available slots and book your session in the practice's online calendar.",
+    locationsIntro: (count: number) => `${count} practices, same sessions and same fee: choose the most convenient one for you.`,
+    chooseLabel: "Choose a practice",
+    sharedTitle: (count: number) => (count === 2 ? "At both practices" : "At all practices"),
+    mobileFallback: "Mobile, if the practice doesn't answer:",
+    locate: "Which one is closest to me?",
+    locating: "Finding your location…",
+    nearest: "Nearest",
+    distance: "{km} km away",
+    distanceNote: "As the crow flies from where you are.",
+    locateError: "Location unavailable: find your practice on the map above.",
+    locatePrivacy: "Your location stays on your device: it is not sent anywhere.",
+    mapLabel: (places: Places) => `Map of Luxembourg: location of the practices in ${all(places)}`,
+    countries: { belgium: "Belgium", germany: "Germany", france: "France" },
+    mobileLabel: "Mobile",
+    mobileHint: "If the practice doesn't answer, the practitioner's direct line.",
+    streetMapAlt: (place: string) => `Street map around the ${place} practice`,
+    mapCredit: "© OpenStreetMap contributors",
   },
   bookingInline: {
     loading: "Loading the calendar…",
@@ -89,19 +116,21 @@ export const COPY_EN: UiCopy = {
   },
   payment: {
     metaTitle: "Pay for your session with Wero",
-    metaDescription: (city) =>
-      `Paying for your osteopathy session in ${city} with Wero: the steps, why it is safe, and what to do if you don't have Wero yet.`,
+    metaDescription: (places) =>
+      `Paying for your osteopathy session in ${all(places)} with Wero: the steps, why it is safe, and what to do if you don't have Wero yet.`,
     step: (n) => `Step ${n}: `,
   },
   articles: {
     metaTitle: "All articles",
-    metaDescription: (city) =>
-      `All articles from the osteopathy practice in ${city}: reasons to consult and practical information to prepare for your session.`,
+    metaDescription: (places) =>
+      `All articles from the osteopathy ${places.length > 1 ? "practices" : "practice"} in ${all(places)}: reasons to consult and practical information to prepare for your session.`,
     title: "All articles",
-    intro: (city) => `Reasons to consult and practical information from the osteopathy practice in ${city}, all in one place.`,
+    intro: (places) => `Reasons to consult and practical information from the osteopathy ${places.length > 1 ? "practices" : "practice"} in ${all(places)}, all in one place.`,
   },
+  locationName: (place: string) => `${place} practice`,
   footer: {
     cabinet: "Practice",
+    cabinets: "Practices",
     links: "Links",
     googleProfile: "Google profile",
     legal: "Legal notice",
@@ -120,7 +149,7 @@ export const COPY_EN: UiCopy = {
     title: "Page not found",
     text: "The page you are looking for does not exist or is no longer available. You can go back to the home page or book an appointment directly.",
   },
-  ogImage: { tagline: (city) => `Osteopath in ${city} – online booking` },
+  ogImage: { tagline: (places) => `Osteopath in ${all(places)} – online booking` },
   backToHome: "Back to the home page",
   menu: { open: "Open the menu", close: "Close the menu", label: "Main menu" },
   llms: {
@@ -136,7 +165,7 @@ export const COPY_EN: UiCopy = {
   languages: { label: "Site language" },
   legalNotice: {
     title: "Legal notice",
-    metaDescription: (name, title, city) => `Legal notice for the website of ${name}, ${title} in ${city}.`,
+    metaDescription: (name, title, places) => `Legal notice for the website of ${name}, ${title} in ${all(places)}.`,
     publisher: "Website publisher",
     phone: "Phone:",
     email: "Email:",
@@ -154,7 +183,7 @@ export const COPY_EN: UiCopy = {
   },
   privacy: {
     title: "Privacy",
-    metaDescription: (name, title, city) => `Privacy policy of the website of ${name}, ${title} in ${city}.`,
+    metaDescription: (name, title, places) => `Privacy policy of the website of ${name}, ${title} in ${all(places)}.`,
     collected: "Data collected by this website",
     collectedText: "This website has no forms. It does not set any cookie without your explicit consent.",
     gtm: "Google Tag Manager (with your consent)",
@@ -175,13 +204,14 @@ export const COPY_EN: UiCopy = {
     authority: "Competent supervisory authority in Luxembourg: Commission nationale pour la protection des données (CNPD).",
   },
   meta: {
-    homeTitle: (city, name) => `Osteopath in ${city} – ${name}, D.O.`,
-    homeDescription: (city, duration) =>
-      `Osteopathy practice in ${city} (Luxembourg): back, neck, joints, sport and work-related strain. ${duration} session. Online booking.`,
-    titleTemplate: (name, city) => `%s | ${name}, osteopath in ${city}`,
-    motifLocal: (city) => `Osteopath in ${city}, no prescription needed.`,
-    imageAlt: (name, title, city) => `${name}, ${title} in ${city}`,
-    websiteName: (name, city) => `${name} – Osteopath in ${city}`,
+    homeTitle: (places, name) =>
+      places.length > 1 ? `Osteopath in ${all(places)} | ${name}` : `Osteopath in ${all(places)} – ${name}, D.O.`,
+    homeDescription: (places, duration) =>
+      `Osteopathy ${places.length > 1 ? "practices" : "practice"} in ${all(places)} (Luxembourg): back, neck, joints, sport and work-related strain. ${duration} session. Online booking.`,
+    titleTemplate: (name, places) => `%s | ${name}, osteopath in ${all(places)}`,
+    motifLocal: (places) => `Osteopath in ${all(places)}, no prescription needed.`,
+    imageAlt: (name, title, places) => `${name}, ${title} in ${all(places)}`,
+    websiteName: (name, places) => `${name} – Osteopath in ${all(places)}`,
     knowsAbout: { osteopathy: "Osteopathy", msd: "Musculoskeletal disorders", handball: "Handball" },
   },
 };

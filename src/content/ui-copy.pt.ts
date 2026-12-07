@@ -1,4 +1,8 @@
+import { joinPlaces, type Places } from "./places";
 import type { UiCopy } from "./ui-copy";
+
+const all = (p: Places) => joinPlaces(p, "e");
+const any = (p: Places) => joinPlaces(p, "ou");
 
 /** Textes d'interface en portugais (Portugal), traduits de COPY_FR (ui-copy.ts) : mêmes clés, même sens. */
 export const COPY_PT: UiCopy = {
@@ -15,9 +19,13 @@ export const COPY_PT: UiCopy = {
     bookMobile: "Marcar consulta",
     call: (phone) => `Ligar para ${phone}`,
     callCabinet: (phone) => `Ligar para o consultório: ${phone}`,
+    callChoose: "Ligar para um consultório",
+    callSheetTitle: "Para que consultório quer ligar?",
+    callSheetClose: "Fechar",
+    bookAt: (place) => `Marcar em ${place}`,
   },
   hero: {
-    location: (city) => `Consultório em ${city}`,
+    location: (places) => `${places.length > 1 ? "Consultórios" : "Consultório"} em ${all(places)}`,
     points: {
       ordonnance: "Sem receita médica",
       duree: (duration) => `Sessão de ${duration}`,
@@ -31,17 +39,17 @@ export const COPY_PT: UiCopy = {
   about: { eyebrow: "Sobre", training: "Formação" },
   motifs: {
     eyebrow: "Motivos de consulta",
-    title: (city) => `Porquê consultar um osteopata em ${city}?`,
-    intro: (city) =>
-      `No consultório de ${city}, cada sessão começa com uma avaliação completa, para tratar a causa da dor e não apenas o sintoma.`,
+    title: (places) => `Porquê consultar um osteopata em ${all(places)}?`,
+    intro: (places) =>
+      `${places.length > 1 ? "Nos consultórios" : "No consultório"} de ${all(places)}, cada sessão começa com uma avaliação completa, para tratar a causa da dor e não apenas o sintoma.`,
     helpLine: "Tem dúvidas sobre a sua situação? Ligue para o consultório:",
     discover: (title) => `Saber mais: ${title}`,
   },
   motifPage: {
     breadcrumb: "Navegação estrutural",
     home: "Início",
-    h1: (title, city) => `${title} em ${city}`,
-    ctaTitle: (city) => `Consultar no consultório de ${city}`,
+    h1: (title, places) => `${title} em ${all(places)}`,
+    ctaTitle: (places) => (places.length > 1 ? `Consultar em ${any(places)}` : `Consultar no consultório de ${all(places)}`),
     ctaText: (duration) =>
       `Sessão de ${duration}, sem receita médica. Marque online ou ligue para o consultório se tiver alguma pergunta antes de vir.`,
     related: "Leia também",
@@ -55,6 +63,8 @@ export const COPY_PT: UiCopy = {
     listLabel: "Opiniões de pacientes",
     seeAll: "Ver todas as opiniões no Google",
     leaveReview: "Deixar uma opinião",
+    seeAllAt: (place) => `Ver opiniões no Google (${place})`,
+    leaveReviewAt: (place) => `Deixar uma opinião (${place})`,
     translated: "Traduzido",
   },
   faq: {
@@ -74,13 +84,30 @@ export const COPY_PT: UiCopy = {
     },
     transportTitle: "Como chegar ao consultório",
     moreTitle: "A saber",
+    callShort: "Ligar",
     directions: "Itinerário",
-    map: "Ver no Google Maps",
     paymentLink: "Como pagar com Wero",
     bookingTitle: "Marque a sua sessão online",
     bookingText: "Escolha um horário: receberá a confirmação por e-mail.",
     bookingFallback: "Abrir a agenda num novo separador",
     bookingExternalText: "Consulte as vagas disponíveis e marque a sua sessão na agenda online do consultório.",
+    locationsIntro: (count: number) => `${count} consultórios, as mesmas sessões e o mesmo preço: escolha o mais prático para si.`,
+    chooseLabel: "Escolher um consultório",
+    sharedTitle: (count: number) => (count === 2 ? "Nos dois consultórios" : "Em todos os consultórios"),
+    mobileFallback: "Telemóvel, se o consultório não atender:",
+    locate: "Qual fica mais perto de mim?",
+    locating: "A procurar a sua localização…",
+    nearest: "O mais próximo",
+    distance: "a {km} km",
+    distanceNote: "Distâncias em linha reta a partir da sua localização.",
+    locateError: "Localização indisponível: encontre o seu consultório no mapa acima.",
+    locatePrivacy: "A sua localização fica no seu dispositivo: não é enviada para lado nenhum.",
+    mapLabel: (places: Places) => `Mapa do Luxemburgo: localização dos consultórios de ${all(places)}`,
+    countries: { belgium: "Bélgica", germany: "Alemanha", france: "França" },
+    mobileLabel: "Telemóvel",
+    mobileHint: "Se o consultório não atender, linha direta do osteopata.",
+    streetMapAlt: (place: string) => `Mapa da zona do consultório de ${place}`,
+    mapCredit: "© colaboradores do OpenStreetMap",
   },
   bookingInline: {
     loading: "A carregar a agenda…",
@@ -89,19 +116,21 @@ export const COPY_PT: UiCopy = {
   },
   payment: {
     metaTitle: "Pagar a sua sessão com Wero",
-    metaDescription: (city) =>
-      `Pagar a sua sessão de osteopatia em ${city} com Wero: os passos, porque é seguro e o que fazer se ainda não tiver Wero.`,
+    metaDescription: (places) =>
+      `Pagar a sua sessão de osteopatia em ${all(places)} com Wero: os passos, porque é seguro e o que fazer se ainda não tiver Wero.`,
     step: (n) => `Passo ${n}: `,
   },
   articles: {
     metaTitle: "Todos os artigos",
-    metaDescription: (city) =>
-      `Todos os artigos do consultório de osteopatia de ${city}: motivos de consulta e informações práticas para preparar a sua sessão.`,
+    metaDescription: (places) =>
+      `Todos os artigos ${places.length > 1 ? "dos consultórios" : "do consultório"} de osteopatia de ${all(places)}: motivos de consulta e informações práticas para preparar a sua sessão.`,
     title: "Todos os artigos",
-    intro: (city) => `Os motivos de consulta e as informações práticas do consultório de osteopatia de ${city}, num só lugar.`,
+    intro: (places) => `Os motivos de consulta e as informações práticas ${places.length > 1 ? "dos consultórios" : "do consultório"} de osteopatia de ${all(places)}, num só lugar.`,
   },
+  locationName: (place: string) => `Consultório de ${place}`,
   footer: {
     cabinet: "Consultório",
+    cabinets: "Consultórios",
     links: "Ligações",
     googleProfile: "Perfil no Google",
     legal: "Informações legais",
@@ -120,7 +149,7 @@ export const COPY_PT: UiCopy = {
     title: "Página não encontrada",
     text: "A página que procura não existe ou já não está disponível. Pode voltar à página inicial ou marcar uma consulta diretamente.",
   },
-  ogImage: { tagline: (city) => `Osteopata em ${city} – marcação online` },
+  ogImage: { tagline: (places) => `Osteopata em ${all(places)} – marcação online` },
   backToHome: "Voltar à página inicial",
   menu: { open: "Abrir o menu", close: "Fechar o menu", label: "Menu principal" },
   llms: {
@@ -136,7 +165,7 @@ export const COPY_PT: UiCopy = {
   languages: { label: "Língua do site" },
   legalNotice: {
     title: "Informações legais",
-    metaDescription: (name, title, city) => `Informações legais do site de ${name}, ${title} em ${city}.`,
+    metaDescription: (name, title, places) => `Informações legais do site de ${name}, ${title} em ${all(places)}.`,
     publisher: "Editor do site",
     phone: "Telefone:",
     email: "E-mail:",
@@ -154,7 +183,7 @@ export const COPY_PT: UiCopy = {
   },
   privacy: {
     title: "Privacidade",
-    metaDescription: (name, title, city) => `Política de privacidade do site de ${name}, ${title} em ${city}.`,
+    metaDescription: (name, title, places) => `Política de privacidade do site de ${name}, ${title} em ${all(places)}.`,
     collected: "Dados recolhidos por este site",
     collectedText: "Este site não tem nenhum formulário. Não instala nenhum cookie sem o seu consentimento expresso.",
     gtm: "Google Tag Manager (com o seu consentimento)",
@@ -175,13 +204,14 @@ export const COPY_PT: UiCopy = {
     authority: "Autoridade de controlo competente no Luxemburgo: Commission nationale pour la protection des données (CNPD).",
   },
   meta: {
-    homeTitle: (city, name) => `Osteopata em ${city} – ${name}, D.O.`,
-    homeDescription: (city, duration) =>
-      `Consultório de osteopatia em ${city} (Luxemburgo): costas, pescoço, articulações, desporto e lesões ligadas ao trabalho. Sessão de ${duration}. Marcação online.`,
-    titleTemplate: (name, city) => `%s | ${name}, osteopata em ${city}`,
-    motifLocal: (city) => `Osteopata em ${city}, sem receita médica.`,
-    imageAlt: (name, title, city) => `${name}, ${title} em ${city}`,
-    websiteName: (name, city) => `${name} – Osteopata em ${city}`,
+    homeTitle: (places, name) =>
+      places.length > 1 ? `Osteopata em ${all(places)} | ${name}` : `Osteopata em ${all(places)} – ${name}, D.O.`,
+    homeDescription: (places, duration) =>
+      `${places.length > 1 ? "Consultórios" : "Consultório"} de osteopatia em ${all(places)} (Luxemburgo): costas, pescoço, articulações, desporto e lesões ligadas ao trabalho. Sessão de ${duration}. Marcação online.`,
+    titleTemplate: (name, places) => `%s | ${name}, osteopata em ${all(places)}`,
+    motifLocal: (places) => `Osteopata em ${all(places)}, sem receita médica.`,
+    imageAlt: (name, title, places) => `${name}, ${title} em ${all(places)}`,
+    websiteName: (name, places) => `${name} – Osteopata em ${all(places)}`,
     knowsAbout: { osteopathy: "Osteopatia", msd: "Perturbações músculo-esqueléticas", handball: "Andebol" },
   },
 };

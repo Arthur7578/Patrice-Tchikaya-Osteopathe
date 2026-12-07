@@ -1,12 +1,23 @@
-import type { SiteContent } from "@/lib/content/types";
+import { fullAddress } from "@/lib/content/locations";
+import type { PracticeLocation } from "@/lib/content/types";
 
-const fullAddress = (c: SiteContent) =>
-  `${c.contact.street}, ${c.contact.postalCode} ${c.contact.locality}, ${c.contact.countryName}`;
+/** Lien « voir sur la carte » d'un cabinet (Maps URLs officielles, sans clé API). */
+export const googleMapsSearchUrl = (practitionerName: string, location: PracticeLocation) =>
+  `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(`${practitionerName} ostéopathe, ${fullAddress(location)}`)}`;
 
-/** Lien « voir sur la carte » (Maps URLs officielles, sans clé API). */
-export const googleMapsSearchUrl = (c: SiteContent) =>
-  `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(`${c.practitioner.name} ostéopathe, ${fullAddress(c)}`)}`;
+/** Lien « itinéraire » vers un cabinet. */
+export const googleMapsDirectionsUrl = (location: PracticeLocation) =>
+  `https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(fullAddress(location))}`;
 
-/** Lien « itinéraire ». */
-export const googleMapsDirectionsUrl = (c: SiteContent) =>
-  `https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(fullAddress(c))}`;
+/** Itinéraire dans Plans (Apple) : ouvre l'application sur iPhone et Mac, le site ailleurs. */
+export const appleMapsDirectionsUrl = (location: PracticeLocation) =>
+  `https://maps.apple.com/?daddr=${encodeURIComponent(fullAddress(location))}`;
+
+/**
+ * Itinéraire sur Android : lien `geo:`, que le système ouvre avec l'application de navigation choisie par le visiteur
+ * (sélecteur d'applications, ou celle réglée par défaut : Google Maps, Waze…). Par les coordonnées GPS si connues.
+ */
+export const geoDirectionsUri = (location: PracticeLocation) =>
+  location.geo
+    ? `geo:${location.geo.latitude},${location.geo.longitude}?q=${location.geo.latitude},${location.geo.longitude}(${encodeURIComponent(fullAddress(location))})`
+    : `geo:0,0?q=${encodeURIComponent(fullAddress(location))}`;

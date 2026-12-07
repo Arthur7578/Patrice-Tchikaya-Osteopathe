@@ -16,7 +16,7 @@ describe("buildLlmsTxt", () => {
 
   it("reprend les faits du site (NAP, motifs, FAQ, lien de RDV)", () => {
     expect(out).toContain(FALLBACK_CONTENT.contact.phoneDisplay);
-    expect(out).toContain(FALLBACK_CONTENT.contact.street);
+    for (const l of FALLBACK_CONTENT.locations) expect(out).toContain(l.street);
     for (const m of FALLBACK_CONTENT.motifs) expect(out).toContain(m.title);
     for (const f of FALLBACK_CONTENT.faq) expect(out).toContain(f.question);
     expect(out).toContain(`](${FALLBACK_CONTENT.booking.url})`);
@@ -58,22 +58,26 @@ describe("buildLlmsTxt : sortie exacte (contrat du fichier /llms.txt)", () => {
   const full: SiteContent = {
     ...C,
     practitioner: { name: "Jeanne Test", title: "Ostéopathe D.O." },
-    contact: {
-      ...C.contact,
-      street: "1 rue A",
-      postalCode: "1000",
-      locality: "Ville",
-      countryName: "Luxembourg",
-      phoneDisplay: "+352 1",
-      mobilePhone: { display: "+352 691 1", e164: "+3526911" },
-      email: "a@b.lu",
-    },
+    contact: { ...C.contact, phoneDisplay: "+352 1", mobilePhone: { display: "+352 691 1", e164: "+3526911" }, email: "a@b.lu" },
+    locations: [
+      {
+        ...C.locations[0]!,
+        name: "Cabinet de Ville",
+        street: "1 rue A",
+        postalCode: "1000",
+        locality: "Ville",
+        district: null,
+        countryName: "Luxembourg",
+        phone: null,
+        openingHoursLines: ["Lundi : 8h – 12h", "Mardi : fermé"],
+        access: { train: "Gare\nproche", bus: null, parking: "Parking", accessibility: null },
+        booking: null,
+      },
+    ],
     about: { ...C.about, shortBio: "  Bio  sur\nplusieurs   lignes\n" },
-    openingHoursLines: ["Lundi : 8h – 12h", "Mardi : fermé"],
     languages: ["Français", "Anglais"],
     consultation: { ...C.consultation, durationLabel: "45 minutes", price: "90\n€", reimbursement: "Mutuelles\n remboursent" },
     payment: { ...C.payment, info: "Après  la séance." },
-    access: { train: "Gare\nproche", bus: null, parking: "Parking", accessibility: null },
     motifs: [
       { ...C.motifs[0]!, title: "Dos", slug: "dos", description: "Lombalgies\n aiguës" },
       { ...C.motifs[1]!, title: "Sport", slug: "sport", description: "Entorses", page: null },
@@ -132,10 +136,9 @@ describe("buildLlmsTxt : sortie exacte (contrat du fichier /llms.txt)", () => {
     const minimal: SiteContent = {
       ...full,
       contact: { ...full.contact, mobilePhone: null, email: null },
-      openingHoursLines: [],
+      locations: [{ ...full.locations[0]!, openingHoursLines: [], access: { train: null, bus: null, parking: null, accessibility: null } }],
       languages: [],
       consultation: { ...full.consultation, price: null },
-      access: { train: null, bus: null, parking: null, accessibility: null },
       motifs: [],
       faq: [],
     };
@@ -159,13 +162,50 @@ describe("buildLlmsTxt : sortie exacte (contrat du fichier /llms.txt)", () => {
 
   it("les quatre lignes d'accès, dans l'ordre train, bus, stationnement, PMR", () => {
     const access = { train: "T", bus: "B", parking: "P", accessibility: "A" };
-    const lines = buildLlmsTxt({ ...full, access }, "https://exemple.test").split("\n");
+    const lines = buildLlmsTxt({ ...full, locations: [{ ...full.locations[0]!, access }] }, "https://exemple.test").split("\n");
     expect(lines.filter((l) => /^- (Train|Bus|Stationnement|Accès PMR) : /.test(l))).toEqual([
       "- Train : T",
       "- Bus : B",
       "- Stationnement : P",
       "- Accès PMR : A",
     ]);
+  });
+
+  it("plusieurs cabinets : une section par cabinet (adresse, téléphone, horaires, accès, lien de RDV propre)", () => {
+    const second = {
+      ...full.locations[0]!,
+      id: "gare",
+      name: "Cabinet de la Gare",
+      street: "5 rue B",
+      postalCode: "2000",
+      district: "Gare",
+      phone: { display: "+352 2", e164: "+3522" },
+      openingHoursLines: [],
+      access: { train: null, bus: "Bus 1", parking: null, accessibility: null },
+      booking: { ...full.booking, url: "https://cal.eu/x/gare" },
+    };
+    const lines = buildLlmsTxt({ ...full, locations: [full.locations[0]!, second] }, "https://exemple.test").split("\n");
+    expect(lines[0]).toBe("# Jeanne Test – Ostéopathe D.O., Ville, Ville-Gare");
+    const start = lines.indexOf("## Cabinets");
+    expect(lines.slice(start, lines.indexOf("## Motifs de consultation"))).toEqual([
+      "## Cabinets",
+      "",
+      "### Cabinet de Ville",
+      "",
+      "- Adresse : 1 rue A, 1000 Ville, Luxembourg",
+      "- Horaires : Lundi : 8h – 12h ; Mardi : fermé",
+      "- Train : Gare proche",
+      "- Stationnement : Parking",
+      "",
+      "### Cabinet de la Gare",
+      "",
+      "- Adresse : 5 rue B, 2000 Ville, Luxembourg",
+      "- Téléphone : +352 2",
+      "- Bus : Bus 1",
+      "- [Prise de rendez-vous en ligne](https://cal.eu/x/gare)",
+      "",
+    ]);
+    expect(lines.slice(0, start)).not.toContain("- Adresse : 1 rue A, 1000 Ville, Luxembourg");
   });
 
   it("sans URL explicite : utilise l'URL du site (SITE_URL)", () => {

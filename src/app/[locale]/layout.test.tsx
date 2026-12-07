@@ -36,7 +36,7 @@ describe("layout racine : métadonnées", () => {
     expect(meta.metadataBase?.toString()).toBe(`${SITE_URL}/`);
     expect(meta.title).toEqual({
       default: title,
-      template: `%s | ${C.practitioner.name}, ostéopathe à ${C.contact.locality}`,
+      template: `%s | ${C.practitioner.name}, ostéopathe à Dudelange et Luxembourg-Gare`,
     });
     expect(meta.description).toBe(description);
     expect(meta.applicationName).toBe(`${C.practitioner.name} – ${C.practitioner.title}`);
@@ -87,7 +87,7 @@ describe("layout racine : rendu", () => {
     expect(getSiteContent).toHaveBeenCalledWith("pt");
     const meta = await generateMetadata(routeProps({ locale: "pt" }) as never);
     expect(meta.openGraph).toMatchObject({ locale: "pt_PT" });
-    expect(meta.title).toMatchObject({ template: `%s | ${C.practitioner.name}, osteopata em ${C.contact.locality}` });
+    expect(meta.title).toMatchObject({ template: `%s | ${C.practitioner.name}, osteopata em Dudelange e Luxembourg-Gare` });
   });
 
   it("sans JavaScript, les sections animées restent visibles (<noscript>)", async () => {
@@ -99,7 +99,8 @@ describe("layout racine : rendu", () => {
     const body = (await renderLayout()).querySelector("body")!;
     const first = body.childNodes.find((n) => n.nodeType === 1) as unknown as { getAttribute(n: string): string };
     expect(first.getAttribute("href")).toBe("#contenu");
-    const order = ["header", "main#contenu", "footer", 'a[aria-label^="Appeler le cabinet"]'].map((selector) =>
+    // Barre mobile : plusieurs cabinets, son bouton d'appel ouvre le choix du cabinet (fenêtre rendue juste après).
+    const order = ["header", "main#contenu", "footer", `button[popovertarget="choix-appel"][aria-label]`, "#choix-appel"].map((selector) =>
       body.innerHTML.indexOf(body.querySelector(selector)!.outerHTML),
     );
     expect(order).toEqual([...order].sort((a, b) => a - b));

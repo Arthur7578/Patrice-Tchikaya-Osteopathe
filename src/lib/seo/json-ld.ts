@@ -4,13 +4,16 @@ import type {
 import { LOCALE_META, localePath, type Locale } from "@/config/i18n";
 import { SITE_URL } from "@/config/site";
 import { getCopy } from "@/content/ui-copy";
-import type { Motif, MotifPage, SiteContent } from "@/lib/content/types";
+import { googleBusinessUrls, locationBooking, placeNames } from "@/lib/content/locations";
+import type { Motif, MotifPage, PracticeLocation, SiteContent } from "@/lib/content/types";
 import { googleMapsSearchUrl } from "@/lib/maps";
 
 export const ids = {
   website: `${SITE_URL}/#website`,
   organization: `${SITE_URL}/#organization`,
   person: `${SITE_URL}/#person`,
+  /** Un nœud par cabinet : « https://…/#osteopathe-dudelange ». */
+  location: (id: string) => `${SITE_URL}/#${id}`,
   webpage: (path = "/") => `${SITE_URL}${path}#webpage`,
   faq: (homePath = "/") => `${SITE_URL}${homePath}#faq`,
 };
@@ -24,49 +27,46 @@ const DAY_URI = {
   Su: "https://schema.org/Sunday",
 } as const;
 
-/** Graphe global (layout) : WebSite + cabinet (MedicalBusiness) + praticien (Person). */
-export function buildSiteGraph(c: SiteContent): Graph {
-  const copy = getCopy(c.locale);
-  const images = [c.images.hero.src, c.images.cabinet.src, c.images.portrait.src].filter(
-    (s): s is string => Boolean(s),
-  );
-  const openingHoursSpecification: OpeningHoursSpecification[] | undefined = c.openingHours?.map((r) => ({
+/** Horaires d'un cabinet au format schema.org ; undefined s'ils sont absents ou illisibles. */
+const openingHoursSpecification = (l: PracticeLocation): OpeningHoursSpecification[] | undefined =>
+  l.openingHours?.map((r) => ({
     "@type": "OpeningHoursSpecification",
     dayOfWeek: r.days.map((d) => DAY_URI[d]),
     opens: r.opens,
     closes: r.closes,
   }));
 
+/**
+ * Graphe global (layout) : WebSite + praticien (Person) + organisation (MedicalOrganization) + un MedicalBusiness par
+ * cabinet (LocalBusiness : adresse, coordonnées, horaires, fiche Google). Plusieurs établissements : un nœud
+ * LocalBusiness chacun, reliés à l'organisation (subOrganization / parentOrganization), voir DECISIONS 02/12/2026.
+ */
+export function buildSiteGraph(c: SiteContent): Graph {
+  const copy = getCopy(c.locale);
+  const images = [c.images.hero.src, c.images.cabinet.src, c.images.portrait.src].filter(
+    (s): s is string => Boolean(s),
+  );
+  const paymentAccepted = ["Wero", c.payment.otherMethods].filter(Boolean).join(", "); // cf. page /paiement
+  const single = c.locations.length === 1;
+
   // "Physician" = médecin au sens schema.org : titre protégé -> on ne l'affirme pas.
-  // MedicalBusiness (LocalBusiness) + MedicalOrganization (autorise medicalSpecialty / isAcceptingNewPatients).
+  // MedicalOrganization : autorise medicalSpecialty / isAcceptingNewPatients ; les lieux sont les MedicalBusiness.
   const organization = {
-    "@type": ["MedicalBusiness", "MedicalOrganization"],
+    "@type": "MedicalOrganization",
     "@id": ids.organization,
     name: `${c.practitioner.name} – ${c.practitioner.title}`,
     description: c.about.shortBio,
     url: SITE_URL,
     telephone: c.contact.phoneE164,
-    priceRange: "€€",
-    currenciesAccepted: "EUR",
-    paymentAccepted: ["Wero", c.payment.otherMethods].filter(Boolean).join(", "), // cf. page /paiement
     image: images.length > 0 ? images : undefined,
-    address: {
-      "@type": "PostalAddress",
-      streetAddress: c.contact.street,
-      postalCode: c.contact.postalCode,
-      addressLocality: c.contact.locality,
-      addressCountry: c.contact.countryCode,
-    },
-    geo: { "@type": "GeoCoordinates", latitude: c.contact.geo.latitude, longitude: c.contact.geo.longitude },
-    hasMap: googleMapsSearchUrl(c),
     areaServed: [
-      { "@type": "City", name: c.contact.locality },
+      ...placeNames(c).map((name) => ({ "@type": "City", name })),
       { "@type": "Country", name: "Luxembourg" },
     ],
     medicalSpecialty: "https://schema.org/Musculoskeletal",
     isAcceptingNewPatients: true,
-    openingHoursSpecification,
     sameAs: c.sameAs.length > 0 ? c.sameAs : undefined,
+    subOrganization: c.locations.map((l) => ({ "@id": ids.location(l.id) })),
     potentialAction: {
       "@type": "ReserveAction",
       name: copy.cta.book,
@@ -85,34 +85,65 @@ export function buildSiteGraph(c: SiteContent): Graph {
         },
       })),
     },
-  } as unknown as MedicalBusiness; // multi-type : schema-dts ne type pas les tableaux de @type
+  } as unknown as MedicalBusiness; // schema-dts ne type pas MedicalOrganization avec ces propriétés
+
+  const locations = c.locations.map((l) => {
+    const booking = locationBooking(c, l);
+    // Un cabinet sans numéro propre : le numéro principal s'il est seul (comme avant la base Cabinets), sinon aucun.
+    const telephone = l.phone?.e164 ?? (single ? c.contact.phoneE164 : undefined);
+    const image = l.image?.src ? [l.image.src] : single && images.length > 0 ? images : undefined;
+    return {
+      "@type": "MedicalBusiness",
+      "@id": ids.location(l.id),
+      name: `${c.practitioner.name} – ${c.practitioner.title}, ${l.name}`,
+      url: SITE_URL,
+      telephone,
+      priceRange: "€€",
+      currenciesAccepted: "EUR",
+      paymentAccepted,
+      image,
+      address: {
+        "@type": "PostalAddress",
+        streetAddress: l.street,
+        postalCode: l.postalCode,
+        addressLocality: l.locality,
+        addressCountry: l.countryCode,
+      },
+      geo: l.geo ? { "@type": "GeoCoordinates", latitude: l.geo.latitude, longitude: l.geo.longitude } : undefined,
+      hasMap: l.googleBusinessUrl ?? googleMapsSearchUrl(c.practitioner.name, l),
+      openingHoursSpecification: openingHoursSpecification(l),
+      sameAs: l.googleBusinessUrl ? [l.googleBusinessUrl] : undefined,
+      parentOrganization: { "@id": ids.organization },
+      potentialAction: { "@type": "ReserveAction", name: copy.cta.book, target: booking.url },
+    } as MedicalBusiness;
+  });
 
   const person: Person = {
     "@type": "Person",
     "@id": ids.person,
     name: c.practitioner.name,
     jobTitle: c.practitioner.title,
-    // Ligne directe (mobile) du praticien ; le cabinet (MedicalBusiness) garde le numéro principal du NAP.
+    // Ligne directe (mobile) du praticien ; l'organisation garde le numéro principal du NAP.
     telephone: c.contact.mobilePhone?.e164,
     description: c.about.longBio,
     image: c.images.portrait.src ?? undefined,
     worksFor: { "@id": ids.organization },
-    workLocation: { "@id": ids.organization },
+    workLocation: c.locations.map((l) => ({ "@id": ids.location(l.id) })),
     knowsAbout: [copy.meta.knowsAbout.osteopathy, ...c.motifs.map((m) => m.title), copy.meta.knowsAbout.msd, copy.meta.knowsAbout.handball],
     knowsLanguage: c.languages.length > 0 ? c.languages : undefined,
-    sameAs: c.sameAs.filter((u) => u !== c.googleBusinessUrl),
+    sameAs: c.sameAs.filter((u) => !googleBusinessUrls(c).includes(u)),
   };
 
   const website: WebSite = {
     "@type": "WebSite",
     "@id": ids.website,
     url: SITE_URL,
-    name: copy.meta.websiteName(c.practitioner.name, c.contact.locality),
+    name: copy.meta.websiteName(c.practitioner.name, placeNames(c)),
     inLanguage: LOCALE_META[c.locale].htmlLang,
     publisher: { "@id": ids.organization },
   };
 
-  return { "@context": "https://schema.org", "@graph": [website, organization, person] };
+  return { "@context": "https://schema.org", "@graph": [website, organization, ...locations, person] };
 }
 
 /** Graphe de la page d'accueil : WebPage + FAQPage (FAQ = contenu visible uniquement). */

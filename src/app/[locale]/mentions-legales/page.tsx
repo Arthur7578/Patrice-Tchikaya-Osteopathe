@@ -1,9 +1,11 @@
+import { Fragment } from "react";
 import type { Metadata } from "next";
 import { BackToHome } from "@/components/layout/back-to-home";
 import { localeAlternates } from "@/config/i18n";
 import { getCopy, LEGAL_PLACEHOLDERS } from "@/content/ui-copy";
 import { getSiteContent } from "@/lib/content/get-site-content";
 import { routeLocale } from "@/lib/i18n/route-locale";
+import { fullAddress, placeNames } from "@/lib/content/locations";
 
 const VERCEL_LEGAL_URL = "https://vercel.com/legal";
 
@@ -12,7 +14,7 @@ export async function generateMetadata({ params }: PageProps<"/[locale]/mentions
   const { legalNotice } = getCopy(c.locale);
   return {
     title: legalNotice.title,
-    description: legalNotice.metaDescription(c.practitioner.name, c.practitioner.title, c.contact.locality),
+    description: legalNotice.metaDescription(c.practitioner.name, c.practitioner.title, placeNames(c)),
     alternates: localeAlternates(c.locale, "/mentions-legales"),
   };
 }
@@ -35,8 +37,13 @@ export default async function MentionsLegalesPage({ params }: PageProps<"/[local
             <p className="mt-2">
               {c.practitioner.name} — {c.practitioner.title}
               <br />
-              {c.contact.street}, {c.contact.postalCode} {c.contact.locality}, {c.contact.countryName}
-              <br />
+              {/* Tous les lieux d'exercice, cabinet principal en premier. */}
+              {c.locations.map((l) => (
+                <Fragment key={l.id}>
+                  {fullAddress(l)}
+                  <br />
+                </Fragment>
+              ))}
               {t.phone} {c.contact.phoneDisplay}
               <br />
               {t.email} {c.contact.email ?? LEGAL_PLACEHOLDERS.email}
