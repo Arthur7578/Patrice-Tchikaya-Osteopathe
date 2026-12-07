@@ -17,6 +17,8 @@ export default defineConfig({
   fullyParallel: true,
   forbidOnly: Boolean(process.env.CI),
   retries: 0,
+  // Machine CI GitHub (dépôt public) : 4 cœurs. Par défaut Playwright n'en prend que la moitié (2 workers).
+  workers: process.env.CI ? 4 : undefined,
   reporter: [["list"]],
   use: {
     baseURL: `http://localhost:${PORT}`,

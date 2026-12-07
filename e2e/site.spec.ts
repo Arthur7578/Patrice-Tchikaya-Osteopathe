@@ -1,6 +1,16 @@
 import { expect, test } from "@playwright/test";
 import { E2E_ADMIN_UPLOAD_SECRET } from "./constants";
-import { axeViolations, blockExternal, bookingCtas, frenchPathsAndHomes, recordExternalRequests, sitemapPaths } from "./helpers";
+import {
+  axeViolations,
+  blockExternal,
+  bookingCtas,
+  frenchPathsAndHomes,
+  OVERFLOW_SLICES,
+  PAGE_SLICES,
+  recordExternalRequests,
+  sitemapPaths,
+  sliceOf,
+} from "./helpers";
 
 /**
  * e2e sur le build de production servi par `next start`, avec l'instantané Notion et les traductions du dépôt.
@@ -8,91 +18,106 @@ import { axeViolations, blockExternal, bookingCtas, frenchPathsAndHomes, recordE
  */
 
 test.describe("toutes les pages du sitemap", () => {
-  test("200, un seul <h1>, canonical = sa propre URL, noindex hors production, aucun hôte externe, axe (WCAG 2.2 AA)", async ({
-    page,
-    request,
-    baseURL,
-  }) => {
-    test.setTimeout(120_000);
-    // Mouvement réduit : aucune animation en cours pendant axe. Sinon, axe mesure des états transitoires (réponse de
-    // la FAQ ouverte qui apparaît en fondu) et ignore le contraste des sections animées encore à opacité 0 sous la
-    // ligne de flottaison (30 éléments de texte sur l'accueil). L'état final est le même dans les deux modes.
-    await page.emulateMedia({ reducedMotion: "reduce" });
-    const paths = await sitemapPaths(request);
-    expect(paths).toEqual(expect.arrayContaining(["/", "/paiement", "/mentions-legales", "/confidentialite"]));
-    const external = recordExternalRequests(page, baseURL!);
-    for (const path of paths) {
-      await test.step(path, async () => {
-        const res = await page.goto(path);
-        expect.soft(res?.status(), `${path} : statut`).toBe(200);
-        await expect.soft(page.locator("h1"), `${path} : un seul <h1> (règle 8)`).toHaveCount(1);
-        const canonical = (await page.locator('link[rel="canonical"]').getAttribute("href")) ?? "";
-        expect.soft(canonical, `${path} : canonical absolue (règle 9)`).toMatch(/^https:\/\//);
-        expect.soft(canonical && new URL(canonical).pathname, `${path} : canonical = la page elle-même`).toBe(path);
-        await expect
-          .soft(page.locator('meta[name="robots"]'), `${path} : noindex hors production`)
-          .toHaveAttribute("content", /noindex/);
-        await page.waitForLoadState("networkidle");
-        expect.soft(await axeViolations(page), `${path} : accessibilité`).toEqual([]);
-      });
-    }
-    expect(external, "règle 5 : aucune requête vers un autre hôte au chargement").toEqual([]);
+  // Les pages sont réparties en tranches fixes, chacune un test : les workers les vérifient en parallèle (une seule
+  // boucle sur les 60 pages durait 1,4 à 1,7 min). Chaque tranche relit le vrai sitemap : aucune page n'est oubliée.
+  test("le sitemap liste les pages de base", async ({ request }) => {
+    expect(await sitemapPaths(request)).toEqual(expect.arrayContaining(["/", "/paiement", "/mentions-legales", "/confidentialite"]));
   });
 
-  test("aucun débordement horizontal, de 320 à 1440 px (largeurs de la checklist du plan, §15.3)", async ({ page, request, isMobile }) => {
-    test.skip(isMobile, "les largeurs sont imposées ici : projet desktop");
-    test.setTimeout(120_000);
-    // Pages traduites : même mise en page que le français ; seul l'accueil de chaque langue (en-tête, libellés) est mesuré.
-    const paths = frenchPathsAndHomes(await sitemapPaths(request));
-    for (const width of [320, 360, 390, 768, 1024, 1280, 1440]) {
-      await page.setViewportSize({ width, height: 800 });
+  for (let slice = 0; slice < PAGE_SLICES; slice++) {
+    test(`200, un seul <h1>, canonical = sa propre URL, noindex hors production, aucun hôte externe, axe (WCAG 2.2 AA) — tranche ${slice + 1}/${PAGE_SLICES}`, async ({
+      page,
+      request,
+      baseURL,
+    }) => {
+      test.setTimeout(120_000);
+      // Mouvement réduit : aucune animation en cours pendant axe. Sinon, axe mesure des états transitoires (réponse de
+      // la FAQ ouverte qui apparaît en fondu) et ignore le contraste des sections animées encore à opacité 0 sous la
+      // ligne de flottaison (30 éléments de texte sur l'accueil). L'état final est le même dans les deux modes.
+      await page.emulateMedia({ reducedMotion: "reduce" });
+      const paths = sliceOf(await sitemapPaths(request), slice, PAGE_SLICES);
+      expect(paths.length, "tranche vide : réduire PAGE_SLICES").toBeGreaterThan(0);
+      const external = recordExternalRequests(page, baseURL!);
       for (const path of paths) {
-        await page.goto(path);
-        const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
-        expect.soft(overflow, `${path} à ${width} px : débordement horizontal (px)`).toBeLessThanOrEqual(0);
+        await test.step(path, async () => {
+          const res = await page.goto(path);
+          expect.soft(res?.status(), `${path} : statut`).toBe(200);
+          await expect.soft(page.locator("h1"), `${path} : un seul <h1> (règle 8)`).toHaveCount(1);
+          const canonical = (await page.locator('link[rel="canonical"]').getAttribute("href")) ?? "";
+          expect.soft(canonical, `${path} : canonical absolue (règle 9)`).toMatch(/^https:\/\//);
+          expect.soft(canonical && new URL(canonical).pathname, `${path} : canonical = la page elle-même`).toBe(path);
+          await expect
+            .soft(page.locator('meta[name="robots"]'), `${path} : noindex hors production`)
+            .toHaveAttribute("content", /noindex/);
+          await page.waitForLoadState("networkidle");
+          expect.soft(await axeViolations(page), `${path} : accessibilité`).toEqual([]);
+        });
       }
-    }
-  });
+      expect(external, "règle 5 : aucune requête vers un autre hôte au chargement").toEqual([]);
+    });
+  }
 
-  test("budgets de poids (plan §11.2) : JS ≤ 195 Ko, CSS ≤ 15 Ko, HTML ≤ 80 Ko transférés, une seule police", async ({
-    browser,
-    baseURL,
-    request,
-    browserName,
-    isMobile,
-  }) => {
-    test.skip(browserName !== "chromium" || isMobile, "tailles transférées mesurées dans Chromium desktop");
-    test.setTimeout(120_000);
-    const KIB = 1024;
-    for (const path of await sitemapPaths(request)) {
-      // Contexte neuf pour chaque page : cache vide, comme une première visite (sinon les fichiers communs
-      // viendraient du cache et ne compteraient que pour la première page).
-      const context = await browser.newContext({ baseURL });
-      const page = await context.newPage();
-      const bytes: Record<string, number> = {};
-      const files: Record<string, number> = {};
-      const pending: Promise<void>[] = [];
-      page.on("requestfinished", (req) =>
-        pending.push(
-          req.sizes().then(({ responseBodySize }) => {
-            const type = req.resourceType();
-            bytes[type] = (bytes[type] ?? 0) + responseBodySize;
-            files[type] = (files[type] ?? 0) + 1;
-          }),
-        ),
-      );
-      await page.goto(path);
-      await page.waitForLoadState("networkidle"); // chargements différés compris (animations)
-      await Promise.all(pending);
-      await context.close();
-      // Tailles compressées (gzip de `next start`), comme les mesures du plan (§11.1). JS : 195 Ko, budget relevé
-      // le 02/10 (190 Ko au départ, dépassés sur l'accueil : 191,1 Ko) ; il empêche toute hausse (docs/DECISIONS.md).
-      expect.soft(bytes.script ?? 0, `${path} : JS transféré (octets)`).toBeLessThanOrEqual(195 * KIB);
-      expect.soft(bytes.stylesheet ?? 0, `${path} : CSS transféré (octets)`).toBeLessThanOrEqual(15 * KIB);
-      expect.soft(bytes.document ?? 0, `${path} : HTML transféré (octets)`).toBeLessThanOrEqual(80 * KIB);
-      expect.soft(files.font ?? 0, `${path} : fichiers de police`).toBe(1);
-    }
-  });
+  for (let slice = 0; slice < OVERFLOW_SLICES; slice++) {
+    test(`aucun débordement horizontal, de 320 à 1440 px (largeurs de la checklist du plan, §15.3) — tranche ${slice + 1}/${OVERFLOW_SLICES}`, async ({ page, request, isMobile }) => {
+      test.skip(isMobile, "les largeurs sont imposées ici : projet desktop");
+      test.setTimeout(120_000);
+      // Pages traduites : même mise en page que le français ; seul l'accueil de chaque langue (en-tête, libellés) est mesuré.
+      const paths = sliceOf(frenchPathsAndHomes(await sitemapPaths(request)), slice, OVERFLOW_SLICES);
+      expect(paths.length, "tranche vide : réduire OVERFLOW_SLICES").toBeGreaterThan(0);
+      for (const width of [320, 360, 390, 768, 1024, 1280, 1440]) {
+        await page.setViewportSize({ width, height: 800 });
+        for (const path of paths) {
+          await page.goto(path);
+          const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+          expect.soft(overflow, `${path} à ${width} px : débordement horizontal (px)`).toBeLessThanOrEqual(0);
+        }
+      }
+    });
+  }
+
+  for (let slice = 0; slice < PAGE_SLICES; slice++) {
+    test(`budgets de poids (plan §11.2) : JS ≤ 195 Ko, CSS ≤ 15 Ko, HTML ≤ 80 Ko transférés, une seule police — tranche ${slice + 1}/${PAGE_SLICES}`, async ({
+      browser,
+      baseURL,
+      request,
+      browserName,
+      isMobile,
+    }) => {
+      test.skip(browserName !== "chromium" || isMobile, "tailles transférées mesurées dans Chromium desktop");
+      test.setTimeout(120_000);
+      const KIB = 1024;
+      const paths = sliceOf(await sitemapPaths(request), slice, PAGE_SLICES);
+      expect(paths.length, "tranche vide : réduire PAGE_SLICES").toBeGreaterThan(0);
+      for (const path of paths) {
+        // Contexte neuf pour chaque page : cache vide, comme une première visite (sinon les fichiers communs
+        // viendraient du cache et ne compteraient que pour la première page).
+        const context = await browser.newContext({ baseURL });
+        const page = await context.newPage();
+        const bytes: Record<string, number> = {};
+        const files: Record<string, number> = {};
+        const pending: Promise<void>[] = [];
+        page.on("requestfinished", (req) =>
+          pending.push(
+            req.sizes().then(({ responseBodySize }) => {
+              const type = req.resourceType();
+              bytes[type] = (bytes[type] ?? 0) + responseBodySize;
+              files[type] = (files[type] ?? 0) + 1;
+            }),
+          ),
+        );
+        await page.goto(path);
+        await page.waitForLoadState("networkidle"); // chargements différés compris (animations)
+        await Promise.all(pending);
+        await context.close();
+        // Tailles compressées (gzip de `next start`), comme les mesures du plan (§11.1). JS : 195 Ko, budget relevé
+        // le 02/10 (190 Ko au départ, dépassés sur l'accueil : 191,1 Ko) ; il empêche toute hausse (docs/DECISIONS.md).
+        expect.soft(bytes.script ?? 0, `${path} : JS transféré (octets)`).toBeLessThanOrEqual(195 * KIB);
+        expect.soft(bytes.stylesheet ?? 0, `${path} : CSS transféré (octets)`).toBeLessThanOrEqual(15 * KIB);
+        expect.soft(bytes.document ?? 0, `${path} : HTML transféré (octets)`).toBeLessThanOrEqual(80 * KIB);
+        expect.soft(files.font ?? 0, `${path} : fichiers de police`).toBe(1);
+      }
+    });
+  }
 });
 
 test.describe("accueil", () => {
