@@ -10,12 +10,14 @@
  * qui ne compile pas : à corriger dans cette liste, ce n'est pas une détection) ; « délai » au-delà de 3 min.
  *
  * Usage : npm run test:mutants [-- filtre]   (le filtre est cherché dans le nom du mutant)
- * Nécessite que les fichiers mutés n'aient aucune modification non commitée (restauration via git).
+ * Parallèle : chaque worker mute sa propre copie du dossier de travail (modifications non commitées comprises,
+ * `node_modules` partagé par lien), jamais le dépôt lui-même. Nombre de workers : MUTANT_JOBS (défaut : nombre de
+ * cœurs, 4 au plus).
  */
-import { execFileSync, spawnSync } from "node:child_process";
-import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
-import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { spawn } from "node:child_process";
+import { cpSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
+import { availableParallelism, tmpdir } from "node:os";
+import { join, relative, sep } from "node:path";
 
 type Mutant = { name: string; file: string; find: string; replace: string; tests: string[] };
 
@@ -221,32 +223,47 @@ const MUTANTS: Mutant[] = [
 const filter = process.argv[2] ?? "";
 const selected = MUTANTS.filter((m) => m.name.includes(filter));
 
-const dirty = execFileSync("git", ["status", "--porcelain", "--", ...new Set(selected.map((m) => m.file))], { encoding: "utf8" });
-if (dirty.trim()) {
-  console.error(`Fichiers à muter modifiés et non commités (la restauration passe par git) :\n${dirty}`);
-  process.exit(2);
-}
-
-let current: string | null = null;
-const restore = () => {
-  if (current) execFileSync("git", ["checkout", "--", current]);
-  current = null;
-};
-for (const signal of ["SIGINT", "SIGTERM"] as const) process.on(signal, () => (restore(), process.exit(130)));
-process.on("exit", restore);
-
 type Outcome = "passed" | "failed" | "error" | "timeout";
 
-/** Lance vitest (rapport JSON) : « failed » seulement si au moins une assertion échoue. */
-function runTests(tests: string[]): { outcome: Outcome; detail: string } {
+const ROOT = process.cwd();
+/** Copiés dans chaque espace de travail : tout sauf les dépendances (liées), l'historique et les sorties. */
+const SKIPPED = new Set(["node_modules", ".git", ".next", "coverage", "test-results", "playwright-report", ".stryker-tmp"]);
+
+/** Copie du dossier de travail où un worker peut muter des fichiers sans toucher au dépôt. */
+function createWorkspace(base: string, index: number): string {
+  const dir = join(base, `w${index}`);
+  cpSync(ROOT, dir, {
+    recursive: true,
+    filter: (source) => {
+      const rel = relative(ROOT, source);
+      return rel === "" || !SKIPPED.has(rel.split(sep)[0]!);
+    },
+  });
+  symlinkSync(join(ROOT, "node_modules"), join(dir, "node_modules"), "dir");
+  return dir;
+}
+
+/** Lance vitest (rapport JSON) dans `cwd` : « failed » seulement si au moins une assertion échoue. */
+async function runTests(cwd: string, tests: string[]): Promise<{ outcome: Outcome; detail: string }> {
   const dir = mkdtempSync(join(tmpdir(), "mutants-"));
   const report = join(dir, "vitest.json");
   try {
-    const run = spawnSync("npx", ["vitest", "run", "--reporter=json", `--outputFile=${report}`, ...tests], {
+    // --no-cache : les espaces de travail partagent node_modules, donc le cache de vitest.
+    const child = spawn("npx", ["vitest", "run", "--no-cache", "--reporter=json", `--outputFile=${report}`, ...tests], {
+      cwd,
       stdio: "ignore",
-      timeout: 180_000,
     });
-    if (run.signal || run.error) return { outcome: "timeout", detail: String(run.error ?? run.signal) };
+    let timedOut = false;
+    const timer = setTimeout(() => {
+      timedOut = true;
+      child.kill("SIGKILL");
+    }, 180_000);
+    const failure = await new Promise<Error | null>((resolve) => {
+      child.on("error", resolve);
+      child.on("close", () => resolve(null));
+    });
+    clearTimeout(timer);
+    if (timedOut || failure) return { outcome: "timeout", detail: String(failure ?? "SIGKILL (délai de 3 min)") };
     const result = JSON.parse(readFileSync(report, "utf8")) as {
       numFailedTests: number;
       numFailedTestSuites: number;
@@ -265,42 +282,65 @@ function runTests(tests: string[]): { outcome: Outcome; detail: string } {
   }
 }
 
-// La suite doit d'abord passer sans mutation, sinon « tué » ne veut rien dire.
-const baseline = runTests([...new Set(selected.flatMap((m) => m.tests))]);
-if (baseline.outcome !== "passed") {
-  console.error(`La suite échoue sans mutation (${baseline.outcome}) : ${baseline.detail}\nRelancer : npx vitest run`);
-  process.exit(2);
-}
-
-const survivors: string[] = [];
-const invalid: string[] = [];
+// Chaque extrait doit exister une seule fois, sinon la mutation ne casse pas ce qu'on croit.
 for (const mutant of selected) {
-  const source = readFileSync(mutant.file, "utf8");
-  const occurrences = source.split(mutant.find).length - 1;
+  const occurrences = readFileSync(mutant.file, "utf8").split(mutant.find).length - 1;
   if (occurrences !== 1) {
     console.error(`✗ ${mutant.name} : extrait trouvé ${occurrences} fois dans ${mutant.file} (attendu : 1)`);
     process.exit(2);
   }
-  current = mutant.file;
-  writeFileSync(mutant.file, source.replace(mutant.find, () => mutant.replace));
-  const { outcome, detail } = runTests(mutant.tests);
-  restore();
-  if (outcome === "failed") console.log(`✓ tué      ${mutant.name}`);
-  else if (outcome === "passed") {
-    console.log(`✗ SURVIVANT ${mutant.name}`);
-    survivors.push(mutant.name);
-  } else {
-    console.log(`! ${outcome === "timeout" ? "DÉLAI" : "ERREUR"}    ${mutant.name} : ${detail}`);
-    invalid.push(mutant.name);
-  }
 }
 
-const killed = selected.length - survivors.length - invalid.length;
-console.log(`\n${killed}/${selected.length} mutants tués.`);
-if (invalid.length > 0) {
-  console.error(`Mutants invalides (les tests n'ont pas pu s'exécuter : corriger la mutation) :\n- ${invalid.join("\n- ")}`);
+async function main() {
+  // La suite doit d'abord passer sans mutation, sinon « tué » ne veut rien dire.
+  const baseline = await runTests(ROOT, [...new Set(selected.flatMap((m) => m.tests))]);
+  if (baseline.outcome !== "passed") {
+    console.error(`La suite échoue sans mutation (${baseline.outcome}) : ${baseline.detail}\nRelancer : npx vitest run`);
+    process.exit(2);
+  }
+
+  const jobs = Math.max(1, Math.min(selected.length, Number(process.env.MUTANT_JOBS) || Math.min(4, availableParallelism())));
+  const base = mkdtempSync(join(tmpdir(), "mutants-ws-"));
+  const cleanup = () => rmSync(base, { recursive: true, force: true });
+  for (const signal of ["SIGINT", "SIGTERM"] as const) process.on(signal, () => (cleanup(), process.exit(130)));
+
+  const survivors: string[] = [];
+  const invalid: string[] = [];
+  let next = 0;
+  async function worker(index: number) {
+    const workspace = createWorkspace(base, index);
+    while (next < selected.length) {
+      const mutant = selected[next++]!;
+      const file = join(workspace, mutant.file);
+      const source = readFileSync(file, "utf8");
+      writeFileSync(file, source.replace(mutant.find, () => mutant.replace));
+      const { outcome, detail } = await runTests(workspace, mutant.tests);
+      writeFileSync(file, source);
+      if (outcome === "failed") console.log(`✓ tué      ${mutant.name}`);
+      else if (outcome === "passed") {
+        console.log(`✗ SURVIVANT ${mutant.name}`);
+        survivors.push(mutant.name);
+      } else {
+        console.log(`! ${outcome === "timeout" ? "DÉLAI" : "ERREUR"}    ${mutant.name} : ${detail}`);
+        invalid.push(mutant.name);
+      }
+    }
+  }
+  try {
+    await Promise.all(Array.from({ length: jobs }, (_, i) => worker(i)));
+  } finally {
+    cleanup();
+  }
+
+  const killed = selected.length - survivors.length - invalid.length;
+  console.log(`\n${killed}/${selected.length} mutants tués (${jobs} en parallèle).`);
+  if (invalid.length > 0) {
+    console.error(`Mutants invalides (les tests n'ont pas pu s'exécuter : corriger la mutation) :\n- ${invalid.join("\n- ")}`);
+  }
+  if (survivors.length > 0) {
+    console.error(`Survivants (tests manquants ou trop faibles) :\n- ${survivors.join("\n- ")}`);
+  }
+  if (invalid.length > 0 || survivors.length > 0) process.exit(1);
 }
-if (survivors.length > 0) {
-  console.error(`Survivants (tests manquants ou trop faibles) :\n- ${survivors.join("\n- ")}`);
-}
-if (invalid.length > 0 || survivors.length > 0) process.exit(1);
+
+void main();

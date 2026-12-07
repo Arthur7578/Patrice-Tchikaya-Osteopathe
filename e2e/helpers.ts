@@ -38,6 +38,14 @@ export async function sitemapPaths(request: APIRequestContext): Promise<string[]
   return [...xml.matchAll(/<loc>([^<]+)<\/loc>/g)].map((m) => new URL(m[1]!).pathname);
 }
 
+/** Nombre de tranches des tests qui parcourent tout le sitemap (une tranche = un test, exécutés en parallèle). */
+export const PAGE_SLICES = 6;
+/** Tranches du test de débordement (pages françaises + accueils, chacune à 7 largeurs). */
+export const OVERFLOW_SLICES = 3;
+
+/** Tranche n° `slice` (sur `count`) d'une liste : une page sur `count`, toutes les pages couvertes une seule fois. */
+export const sliceOf = <T>(items: T[], slice: number, count: number): T[] => items.filter((_, i) => i % count === slice);
+
 /** Pages françaises (sans préfixe de langue) d'une liste de chemins, plus l'accueil de chaque autre langue. */
 export function frenchPathsAndHomes(paths: string[]): string[] {
   const translated = /^\/(de|en|lb|pt)(\/|$)/;

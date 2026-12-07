@@ -18,11 +18,7 @@ jobs:
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@v5
-      - uses: actions/setup-node@v5
-        with:
-          node-version: 22
-          cache: npm
-      - run: npm ci
+      - uses: ./.github/actions/setup
       - run: npm run lint
       - run: npm run typecheck
       # Tests unitaires et de composants + couverture ; échoue si les seuils de vitest.config.mts ne sont plus tenus.
@@ -38,6 +34,8 @@ jobs:
           npx next start -p 3200 > /tmp/next-smoke.log 2>&1 &
           for i in $(seq 1 60); do curl -sf -o /dev/null http://localhost:3200/ && break; sleep 1; done
           npm run seo:smoke -- http://localhost:3200
+      # Pas de cache des navigateurs : mesuré le 07/12, restauration + bibliothèques système (77 s) plus lentes que
+      # l'installation complète (32 s). Voir docs/DECISIONS.md.
       - name: Navigateurs Playwright (Chromium, et WebKit pour Safari / iPhone)
         run: npx playwright install --with-deps chromium webkit
       - run: npm run test:e2e
@@ -55,14 +53,11 @@ jobs:
           retention-days: 7
 
   # Casse volontairement les règles critiques (sécurité, SEO, RDV, 404) : au moins un test doit échouer à chaque fois.
+  # Mutants testés 4 par 4, chacun dans sa copie du dossier de travail (scripts/mutation-check.ts).
   mutants:
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@v5
-      - uses: actions/setup-node@v5
-        with:
-          node-version: 22
-          cache: npm
-      - run: npm ci
+      - uses: ./.github/actions/setup
       - run: npm run test:mutants
