@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { joinPlaces } from "@/content/places";
 import { FALLBACK_CONTENT as C } from "./fallback";
-import { cabinetPhones, fullAddress, googleBusinessUrls, northToSouth, hasPerLocationBooking, locationBooking, mainLocation, placeName, placeNames } from "./locations";
+import { cabinetPhones, fullAddress, isMobileLine, googleBusinessUrls, northToSouth, hasPerLocationBooking, locationBooking, mainLocation, placeName, placeNames } from "./locations";
 import type { SiteContent } from "./types";
 
 const [dudelange, gare] = C.locations;
@@ -21,6 +21,14 @@ describe("lieux des cabinets", () => {
     expect(northToSouth([noGeo, dudelange!]).map((l) => l.id)).toEqual([dudelange!.id, "x"]);
     const twin = { ...dudelange!, id: "twin" };
     expect(northToSouth([dudelange!, twin]).map((l) => l.id)).toEqual([dudelange!.id, "twin"]);
+  });
+
+  it("numéro de cabinet = mobile du praticien : reconnu (cabinet sans standard) ; autre numéro, absence ou pas de mobile : non", () => {
+    const mobile = C.contact.mobilePhone!;
+    expect(isMobileLine(C, { ...mobile })).toBe(true);
+    expect(isMobileLine(C, dudelange!.phone)).toBe(false);
+    expect(isMobileLine(C, null)).toBe(false);
+    expect(isMobileLine({ ...C, contact: { ...C.contact, mobilePhone: null } }, mobile)).toBe(false);
   });
 
   it("numéros des cabinets : du nord au sud, jamais le mobile ; cabinet sans ligne ignoré", () => {
@@ -48,7 +56,7 @@ describe("lieux des cabinets", () => {
   });
 
   it("fiches Google : celles qui existent, sans doublon", () => {
-    expect(googleBusinessUrls(C)).toEqual([dudelange!.googleBusinessUrl]);
+    expect(googleBusinessUrls({ ...C, locations: [dudelange!, { ...gare!, googleBusinessUrl: null }] })).toEqual([dudelange!.googleBusinessUrl]);
     const both = { ...C, locations: [dudelange!, { ...gare!, googleBusinessUrl: dudelange!.googleBusinessUrl }] };
     expect(googleBusinessUrls(both)).toEqual([dudelange!.googleBusinessUrl]);
   });

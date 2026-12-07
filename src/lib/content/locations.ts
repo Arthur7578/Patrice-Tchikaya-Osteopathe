@@ -38,6 +38,16 @@ export const fullAddress = (location: PracticeLocation) =>
 export const northToSouth = (locations: PracticeLocation[]): PracticeLocation[] =>
   [...locations].sort((a, b) => (b.geo?.latitude ?? -90) - (a.geo?.latitude ?? -90));
 
-/** Numéros des cabinets qui en ont un (jamais le mobile du praticien), du nord au sud. */
+/**
+ * Vrai si le numéro d'un cabinet est le mobile du praticien (cabinet sans standard, ex. Luxembourg-Gare, DECISIONS
+ * 07/12/2026) : on l'annonce alors « Mobile », pas « Cabinet ».
+ */
+export const isMobileLine = (content: SiteContent, phone: Phone | null): boolean =>
+  phone !== null && phone.e164 === content.contact.mobilePhone?.e164;
+
+/**
+ * Numéros des cabinets qui en ont un, du nord au sud. Jamais le mobile ajouté d'office ; il n'y figure que s'il est
+ * le numéro saisi pour un cabinet dans Notion.
+ */
 export const cabinetPhones = (content: SiteContent): { id: string; place: string; phone: Phone }[] =>
   northToSouth(content.locations).flatMap((l) => (l.phone ? [{ id: l.id, place: placeName(l), phone: l.phone }] : []));
