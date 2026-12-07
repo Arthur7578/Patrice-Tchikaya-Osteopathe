@@ -56,7 +56,9 @@ describe("lieux des cabinets", () => {
   });
 
   it("fiches Google : celles qui existent, sans doublon", () => {
-    expect(googleBusinessUrls({ ...C, locations: [dudelange!, { ...gare!, googleBusinessUrl: null }] })).toEqual([dudelange!.googleBusinessUrl]);
+    expect(googleBusinessUrls(C)).toEqual([dudelange!.googleBusinessUrl, gare!.googleBusinessUrl]);
+    const single = { ...C, locations: [dudelange!, { ...gare!, googleBusinessUrl: null }] };
+    expect(googleBusinessUrls(single)).toEqual([dudelange!.googleBusinessUrl]);
     const both = { ...C, locations: [dudelange!, { ...gare!, googleBusinessUrl: dudelange!.googleBusinessUrl }] };
     expect(googleBusinessUrls(both)).toEqual([dudelange!.googleBusinessUrl]);
   });

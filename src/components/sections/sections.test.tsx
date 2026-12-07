@@ -531,15 +531,28 @@ describe("plusieurs cabinets", () => {
     expect(visibleText(block)).not.toContain(COPY.infos.bookingText); // pas d'agenda intégré : il ne vise qu'un lien
   });
 
-  it("Reviews : un lien « avis » par fiche Google, nommé par lieu dès qu'il y en a plusieurs", () => {
-    const one = visibleText(render(<Reviews content={two({ googleBusinessUrl: null })} />)); // seule Dudelange a une fiche
-    expect(one).toContain(COPY.reviews.seeAll);
-    expect(one).not.toContain(COPY.reviews.seeAllAt("Dudelange"));
+  it("Reviews : une fiche Google = liens directs ; plusieurs = un bouton par action qui déplie le choix du cabinet", () => {
+    const single = render(<Reviews content={two({ googleBusinessUrl: null })} />); // seule Dudelange a une fiche
+    expect(visibleText(single)).toContain(COPY.reviews.seeAll);
+    expect(single.querySelector("details")).toBeNull();
+    expect(single.querySelector(`a[href="${dudelange!.googleBusinessUrl}/review"]`)).not.toBeNull();
+
     const root = render(<Reviews content={two({ googleBusinessUrl: "https://g.page/r/GARE" })} />);
-    const text = visibleText(root);
-    expect(text).toContain(COPY.reviews.seeAllAt("Dudelange"));
-    expect(text).toContain(COPY.reviews.seeAllAt("Luxembourg-Gare"));
-    expect(text).toContain(COPY.reviews.leaveReviewAt("Luxembourg-Gare"));
-    expect(root.querySelector('a[href="https://g.page/r/GARE/review"]')).not.toBeNull();
+    const menus = root.querySelectorAll('details[name="avis-google"]');
+    expect(menus.map((m) => m.querySelector("summary")?.text.trim())).toEqual([COPY.reviews.seeAll, COPY.reviews.leaveReview]);
+    const links = (menu: (typeof menus)[number]) =>
+      menu.querySelectorAll("a").map((a) => [a.getAttribute("href"), a.text.trim(), a.getAttribute("aria-label")]);
+    expect(links(menus[0]!)).toEqual([
+      [dudelange!.googleBusinessUrl, "Dudelange", `${COPY.reviews.seeAllAt("Dudelange")} ${COPY.newTab}`],
+      ["https://g.page/r/GARE", "Luxembourg-Gare", `${COPY.reviews.seeAllAt("Luxembourg-Gare")} ${COPY.newTab}`],
+    ]);
+    expect(links(menus[1]!)).toEqual([
+      [`${dudelange!.googleBusinessUrl}/review`, "Dudelange", `${COPY.reviews.leaveReviewAt("Dudelange")} ${COPY.newTab}`],
+      ["https://g.page/r/GARE/review", "Luxembourg-Gare", `${COPY.reviews.leaveReviewAt("Luxembourg-Gare")} ${COPY.newTab}`],
+    ]);
+    expect(root.querySelectorAll('a[target="_blank"]').every((a) => a.getAttribute("rel") === "noopener")).toBe(true);
+    // lien qui n'est pas un g.page/r/… : pas de formulaire d'avis, donc pas de menu « Laisser un avis » pour ce lieu
+    const mixed = render(<Reviews content={two({ googleBusinessUrl: "https://maps.google.com/?cid=1" })} />);
+    expect(mixed.querySelectorAll('details[name="avis-google"]')[1]!.querySelectorAll("a")).toHaveLength(1);
   });
 });
