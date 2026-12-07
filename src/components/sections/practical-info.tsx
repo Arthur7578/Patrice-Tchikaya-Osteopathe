@@ -501,7 +501,8 @@ function accessRow(id: AccessRowId, content: SiteContent, location: PracticeLoca
     );
 
   switch (id) {
-    case "adresse":
+    case "adresse": {
+      const map = streetMap(location.id, location.geo);
       return (
         <InfoRow icon={MapPin} label={labels.address} id={anchor}>
           <address className="not-italic text-slate-600">
@@ -510,8 +511,15 @@ function accessRow(id: AccessRowId, content: SiteContent, location: PracticeLoca
             {location.postalCode} {location.locality}
           </address>
           <Directions content={content} location={location} className="mt-3 max-sm:w-full" />
+          {/* Un seul cabinet : le plan du quartier sous l'adresse (plusieurs : en tête de la fiche du cabinet). */}
+          {map && (
+            <div className="mt-4">
+              <StreetMap content={content} location={location} map={map} />
+            </div>
+          )}
         </InfoRow>
       );
+    }
     case "train":
       return text(TrainFront, labels.train, access.train);
     case "bus":

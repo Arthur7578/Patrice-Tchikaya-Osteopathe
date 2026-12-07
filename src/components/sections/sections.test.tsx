@@ -279,7 +279,8 @@ describe("PracticalInfo : photo, langues, accès", () => {
 
   it("adresse : un seul bouton « Itinéraire » (Google Maps dans un nouvel onglet sans JS), plus de liste d'applications", () => {
     const root = render(<PracticalInfo content={withLocation({ googleBusinessUrl: "https://g.page/r/ABC" })} />);
-    const directions = root.querySelectorAll('a[href^="https://www.google.com/maps/"]');
+    // Hors plan du quartier (lui aussi un lien vers l'itinéraire, s'il a été généré).
+    const directions = root.querySelectorAll('a[href^="https://www.google.com/maps/"]').filter((a) => !a.closest("figure"));
     expect(directions).toHaveLength(1);
     expect(directions[0]!.getAttribute("href")).toMatch(/^https:\/\/www\.google\.com\/maps\/dir\//);
     expect(directions[0]!.getAttribute("target")).toBe("_blank");

@@ -27,4 +27,12 @@ describe("PracticalInfo : plan du quartier", () => {
     expect(root.querySelector(`#${gare!.id} figure`)).toBeNull();
     expectSiteRules(root);
   });
+
+  it("un seul cabinet : plan sous l'adresse, dans la ligne Adresse", () => {
+    const root = render(<PracticalInfo content={{ ...C, locations: [dudelange!] }} />);
+    expect(root.querySelector('[role="tablist"], nav[aria-label]')).toBeNull();
+    const figure = root.querySelector("#acces + dd figure")!;
+    expect(figure.querySelector("img")?.getAttribute("alt")).toBe(COPY.infos.streetMapAlt("Dudelange"));
+    expectSiteRules(root);
+  });
 });
