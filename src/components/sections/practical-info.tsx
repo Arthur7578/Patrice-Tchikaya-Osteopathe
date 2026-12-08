@@ -122,76 +122,88 @@ export function PracticalInfo({ content }: { content: SiteContent }) {
 
   return (
     <Section id="infos" labelledBy="infos-title">
-      <div className="grid gap-8 lg:grid-cols-2">
-        <div className="min-w-0 rounded-2xl border border-slate-200/80 bg-white p-6 md:p-8">
+      {/* Mobile : un seul bloc blanc (photo, titre, cabinets, infos communes), puis la réservation. Desktop (lg) : le
+          bloc s'efface (`contents`), ses parties se placent sur deux colonnes : à gauche titre et cabinets, à droite
+          photo, infos communes et réservation, empilées (la dernière rangée, 1fr, absorbe la hauteur de la colonne
+          gauche). L'ordre du HTML reste celui du mobile. DECISIONS 08/12/2026. */}
+      <div className="grid gap-8 lg:grid-cols-[minmax(0,7fr)_minmax(0,5fr)] lg:grid-rows-[auto_auto_auto_1fr] lg:gap-x-12">
+        <div className="min-w-0 rounded-2xl border border-slate-200/80 bg-white p-6 md:p-8 lg:contents">
           {images.cabinet.src && (
-            <div className="mb-6 aspect-[3/2] overflow-hidden rounded-2xl bg-sage-100">
+            <div className="mb-6 aspect-[3/2] overflow-hidden rounded-2xl bg-sage-100 lg:col-start-2 lg:mb-0">
               <SiteImage
                 image={images.cabinet}
-                sizes="(min-width: 1024px) 45vw, 100vw"
+                sizes="(min-width: 1152px) 440px, (min-width: 1024px) 40vw, 100vw"
                 placeholder={<ImagePlaceholder />}
               />
             </div>
           )}
-          <Eyebrow>{copy.infos.eyebrow}</Eyebrow>
-          <h2 id="infos-title" className="mt-3 text-3xl font-bold tracking-tight text-balance text-ink md:text-4xl">
-            {copy.infos.title}
-          </h2>
-          {multi ? (
-            <>
-              <p className="mt-4 text-pretty text-slate-600">{copy.infos.locationsIntro(locations.length)}</p>
-              {/* Les cabinets restent visibles ensemble (carte et onglets) ; la fiche du cabinet choisi s'affiche dessous. */}
-              <LocationChooser
-                locations={ordered.map((l) => ({ id: l.id, place: placeName(l), geo: l.geo, anchors: l === locations[0] ? ["acces"] : [] }))}
-                labels={{
-                  nav: copy.infos.chooseLabel,
-                  locate: copy.infos.locate,
-                  locating: copy.infos.locating,
-                  nearest: copy.infos.nearest,
-                  distance: copy.infos.distance,
-                  distanceNote: copy.infos.distanceNote,
-                  error: copy.infos.locateError,
-                  privacy: copy.infos.locatePrivacy,
-                  mapLabel: copy.infos.mapLabel(locations.filter((l) => l.geo).map(placeName)),
-                  countries: copy.infos.countries,
-                }}
-                panels={ordered.map((location) => (
-                  <LocationPanel
-                    key={location.id}
-                    content={content}
-                    location={location}
-                    anchor={location === locations[0] ? "acces" : undefined}
-                  />
-                ))}
-              />
-              <h3 className="mt-8 font-semibold text-ink">{copy.infos.sharedTitle(locations.length)}</h3>
-              <dl className={`mt-5 ${DL}`}>
+          <div className="min-w-0 lg:col-start-1 lg:row-span-4 lg:row-start-1">
+            <Eyebrow>{copy.infos.eyebrow}</Eyebrow>
+            <h2 id="infos-title" className="mt-3 text-3xl font-bold tracking-tight text-balance text-ink md:text-4xl">
+              {copy.infos.title}
+            </h2>
+            {multi ? (
+              <>
+                <p className="mt-4 text-pretty text-slate-600">{copy.infos.locationsIntro(locations.length)}</p>
+                {/* Les cabinets restent visibles ensemble (carte et onglets) ; la fiche du cabinet choisi s'affiche dessous. */}
+                <LocationChooser
+                  locations={ordered.map((l) => ({ id: l.id, place: placeName(l), geo: l.geo, anchors: l === locations[0] ? ["acces"] : [] }))}
+                  labels={{
+                    nav: copy.infos.chooseLabel,
+                    locate: copy.infos.locate,
+                    locating: copy.infos.locating,
+                    nearest: copy.infos.nearest,
+                    distance: copy.infos.distance,
+                    distanceNote: copy.infos.distanceNote,
+                    error: copy.infos.locateError,
+                    privacy: copy.infos.locatePrivacy,
+                    mapLabel: copy.infos.mapLabel(locations.filter((l) => l.geo).map(placeName)),
+                    countries: copy.infos.countries,
+                  }}
+                  panels={ordered.map((location) => (
+                    <LocationPanel
+                      key={location.id}
+                      content={content}
+                      location={location}
+                      anchor={location === locations[0] ? "acces" : undefined}
+                    />
+                  ))}
+                />
+              </>
+            ) : (
+              <dl className={`mt-8 ${DL}`}>
                 {INFO_ROW_IDS.filter(isEssential).map((id) => (
                   <Fragment key={id}>{blocks[id]}</Fragment>
                 ))}
               </dl>
-            </>
-          ) : (
-            <dl className={`mt-8 ${DL}`}>
-              {INFO_ROW_IDS.filter(isEssential).map((id) => (
-                <Fragment key={id}>{blocks[id]}</Fragment>
-              ))}
-            </dl>
-          )}
-          <div className="mt-8 divide-y divide-slate-200/80 border-y border-slate-200/80">
-            {!multi && <Folded title={copy.infos.transportTitle} rows={transportRows(content, locations[0]!)} />}
-            <Folded
-              title={copy.infos.moreTitle}
-              rows={[
-                ...INFO_ROW_IDS.filter((id) => !isEssential(id)).map((id) => ({ id, label: foldedLabels[id as FoldedId], node: blocks[id] })),
-                // Plusieurs cabinets : le mobile du praticien, dernier recours, rangé ici plutôt qu'entre les cabinets.
-                ...(multi ? [{ id: "mobile", label: copy.infos.mobileLabel, node: mobileRow(content) }] : []),
-              ]}
-            />
+            )}
+          </div>
+          <div className="mt-8 min-w-0 lg:col-start-2 lg:mt-0 lg:rounded-2xl lg:border lg:border-slate-200/80 lg:bg-white lg:p-8">
+            {multi && (
+              <>
+                <h3 className="font-semibold text-ink">{copy.infos.sharedTitle(locations.length)}</h3>
+                <dl className={`mt-5 ${DL}`}>
+                  {INFO_ROW_IDS.filter(isEssential).map((id) => (
+                    <Fragment key={id}>{blocks[id]}</Fragment>
+                  ))}
+                </dl>
+              </>
+            )}
+            <div className={cn("divide-y divide-slate-200/80 border-y border-slate-200/80", multi && "mt-8")}>
+              {!multi && <Folded title={copy.infos.transportTitle} rows={transportRows(content, locations[0]!)} />}
+              <Folded
+                title={copy.infos.moreTitle}
+                rows={[
+                  ...INFO_ROW_IDS.filter((id) => !isEssential(id)).map((id) => ({ id, label: foldedLabels[id as FoldedId], node: blocks[id] })),
+                  // Plusieurs cabinets : le mobile du praticien, dernier recours, rangé ici plutôt qu'entre les cabinets.
+                  ...(multi ? [{ id: "mobile", label: copy.infos.mobileLabel, node: mobileRow(content) }] : []),
+                ]}
+              />
+            </div>
           </div>
         </div>
 
-        <div id="rendez-vous" className="min-w-0">
+        <div id="rendez-vous" className="min-w-0 lg:col-start-2">
           <h3 className="text-lg font-semibold text-ink">{copy.infos.bookingTitle}</h3>
           {perLocationBooking ? (
             // Un lien de RDV par cabinet : un bouton par lieu, toujours un vrai lien (règle 6), sans agenda intégré.
