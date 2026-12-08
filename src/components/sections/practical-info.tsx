@@ -346,7 +346,8 @@ function MobileLine({ content }: { content: SiteContent }) {
  * Fiche d'un cabinet (plusieurs cabinets), affichée par LocationChooser. Le titre ne sert qu'aux lecteurs d'écran et
  * au rendu sans JS (l'onglet nomme déjà le cabinet). Puis le plan du quartier (s'il a été généré), l'adresse et, juste
  * dessous, « Itinéraire », le numéro et, juste dessous, « Appeler » : même règle pour les deux, boutons de même taille
- * alignés sur le texte (DECISIONS 07/12/2026). Puis les horaires de la semaine et « Venir au cabinet » replié.
+ * alignés sur le texte (DECISIONS 07/12/2026). À partir de `md`, chaque bouton passe à droite de son information,
+ * toujours (jamais selon la longueur de l'adresse) ; les deux boutons forment une colonne (DECISIONS 08/12/2026). Puis les horaires de la semaine et « Venir au cabinet » replié.
  * `n` : numéro du cabinet (carte du pays seulement) ; `anchor` : ancre #acces (liens des guides), sur le cabinet
  * principal. Le conseil de choix (Notion) n'est pas affiché pour l'instant (DECISIONS 06/12/2026).
  */
@@ -355,9 +356,11 @@ function LocationPanel({ content, location, n, anchor }: { content: SiteContent;
   const { phone } = location;
   // Cabinet sans standard (Luxembourg-Gare) : son numéro est le mobile du praticien, annoncé comme tel.
   const mobile = isMobileLine(content, phone);
-  const line = "grid grid-cols-[auto_1fr] items-start gap-x-3 text-slate-700";
-  const icon = "mt-0.5 size-5 shrink-0 text-sage-700";
-  const action = "mt-2 min-w-36 px-4";
+  const line = "grid grid-cols-[auto_1fr] items-start gap-x-3 text-slate-700 md:items-center";
+  const icon = "mt-0.5 size-5 shrink-0 text-sage-700 md:mt-0";
+  // md+ : information à gauche (elle se replie dans sa colonne si besoin), bouton à droite, centré sur elle.
+  const body = "min-w-0 md:grid md:grid-cols-[minmax(0,1fr)_auto] md:items-center md:gap-x-6";
+  const action = "mt-2 min-w-36 px-4 md:mt-0";
   const map = streetMap(location.id, location.geo);
   return (
     <>
@@ -370,7 +373,7 @@ function LocationPanel({ content, location, n, anchor }: { content: SiteContent;
         {/* <div> et non <p> : <address> est un bloc, interdit dans un paragraphe (erreur d'hydratation). */}
         <div className={line}>
           <MapPin aria-hidden="true" className={icon} />
-          <div className="min-w-0">
+          <div className={body}>
             <span className="sr-only">{copy.infos.labels.address}</span>
             <address className="not-italic">
               {location.street}
@@ -384,7 +387,7 @@ function LocationPanel({ content, location, n, anchor }: { content: SiteContent;
         {phone && (
           <div className={line}>
             {mobile ? <Smartphone aria-hidden="true" className={icon} /> : <Phone aria-hidden="true" className={icon} />}
-            <div>
+            <div className={body}>
               <span className="sr-only">{mobile ? copy.infos.mobileLabel : copy.infos.labels.phone}</span>
               <p className="tabular-nums">{phone.display}</p>
               <a href={`tel:${phone.e164}`} className={cn(buttonVariants({ variant: "secondary", size: "md" }), action)}>
