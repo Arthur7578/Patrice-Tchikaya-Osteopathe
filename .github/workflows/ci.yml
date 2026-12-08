@@ -97,7 +97,8 @@ jobs:
           retention-days: 7
 
   # Casse volontairement les règles critiques (sécurité, SEO, RDV, 404) : au moins un test doit échouer à chaque fois.
-  # Mutants testés 4 par 4, chacun dans sa copie du dossier de travail (scripts/mutation-check.ts).
+  # Mutants testés 4 par 4, chacun dans sa copie du dossier de travail, avec vitest gardé ouvert par worker
+  # (scripts/mutation-check.ts, DECISIONS du 08/12).
   mutants:
     runs-on: ubuntu-latest
     timeout-minutes: 20

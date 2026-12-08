@@ -13,11 +13,18 @@
  * Parallèle : chaque worker mute sa propre copie du dossier de travail (modifications non commitées comprises,
  * `node_modules` partagé par lien), jamais le dépôt lui-même. Nombre de workers : MUTANT_JOBS (défaut : nombre de
  * cœurs, 4 au plus).
+ * Rapidité : chaque worker est un processus enfant (dossier courant = sa copie : des tests lisent des fichiers par
+ * chemin relatif) qui garde UNE instance de vitest ouverte (API `vitest/node`) au lieu de relancer vitest à chaque
+ * mutant (~1 s de démarrage économisée par mutant) ; le fichier muté puis restauré est invalidé dans vitest.
+ * Garde-fous : la suite complète des tests concernés passe d'abord sans mutation (vitest en ligne de commande, en
+ * parallèle des mutants), et chaque worker relance à la fin tous les tests qu'il a utilisés sur sa copie restaurée
+ * (un fichier mal invalidé ferait sinon passer pour « tué » un mutant qui ne l'est pas).
  */
-import { spawn } from "node:child_process";
+import { fork, spawn, type ChildProcess } from "node:child_process";
 import { cpSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { availableParallelism, tmpdir } from "node:os";
 import { join, relative, sep } from "node:path";
+import type { Vitest } from "vitest/node";
 
 type Mutant = { name: string; file: string; find: string; replace: string; tests: string[] };
 
@@ -224,8 +231,10 @@ const filter = process.argv[2] ?? "";
 const selected = MUTANTS.filter((m) => m.name.includes(filter));
 
 type Outcome = "passed" | "failed" | "error" | "timeout";
+type Result = { outcome: Outcome; detail: string };
 
 const ROOT = process.cwd();
+const TIMEOUT_MS = 180_000;
 /** Copiés dans chaque espace de travail : tout sauf les dépendances (liées), l'historique et les sorties. */
 const SKIPPED = new Set(["node_modules", ".git", ".next", "coverage", "test-results", "playwright-report", ".stryker-tmp"]);
 
@@ -243,21 +252,21 @@ function createWorkspace(base: string, index: number): string {
   return dir;
 }
 
-/** Lance vitest (rapport JSON) dans `cwd` : « failed » seulement si au moins une assertion échoue. */
-async function runTests(cwd: string, tests: string[]): Promise<{ outcome: Outcome; detail: string }> {
+/** Contrôle de départ : vitest en ligne de commande (rapport JSON), exactement comme `npx vitest run`. */
+async function runBaseline(tests: string[]): Promise<Result> {
   const dir = mkdtempSync(join(tmpdir(), "mutants-"));
   const report = join(dir, "vitest.json");
   try {
     // --no-cache : les espaces de travail partagent node_modules, donc le cache de vitest.
     const child = spawn("npx", ["vitest", "run", "--no-cache", "--reporter=json", `--outputFile=${report}`, ...tests], {
-      cwd,
+      cwd: ROOT,
       stdio: "ignore",
     });
     let timedOut = false;
     const timer = setTimeout(() => {
       timedOut = true;
       child.kill("SIGKILL");
-    }, 180_000);
+    }, TIMEOUT_MS);
     const failure = await new Promise<Error | null>((resolve) => {
       child.on("error", resolve);
       child.on("close", () => resolve(null));
@@ -282,40 +291,108 @@ async function runTests(cwd: string, tests: string[]): Promise<{ outcome: Outcom
   }
 }
 
-// Chaque extrait doit exister une seule fois, sinon la mutation ne casse pas ce qu'on croit.
-for (const mutant of selected) {
-  const occurrences = readFileSync(mutant.file, "utf8").split(mutant.find).length - 1;
-  if (occurrences !== 1) {
-    console.error(`✗ ${mutant.name} : extrait trouvé ${occurrences} fois dans ${mutant.file} (attendu : 1)`);
-    process.exit(2);
+/** Instance de vitest gardée ouverte pour un espace de travail (sa propre config, ses propres fichiers). */
+async function openVitest(cwd: string): Promise<Vitest> {
+  (process.env as Record<string, string | undefined>).NODE_ENV ??= "test"; // posé par la ligne de commande de vitest ; sans lui, next/image refuse les URL des tests
+  const { createVitest } = await import("vitest/node");
+  return createVitest({ root: cwd, config: join(cwd, "vitest.config.mts"), watch: false, cache: false, reporters: [] });
+}
+
+/** Lance des fichiers de test dans une instance ouverte : « failed » seulement si au moins un test échoue. */
+async function runTests(vitest: Vitest, cwd: string, tests: string[]): Promise<Result> {
+  let timer: NodeJS.Timeout | undefined;
+  const timeout = new Promise<"timeout">((resolve) => (timer = setTimeout(() => resolve("timeout"), TIMEOUT_MS)));
+  try {
+    const files = tests.map((t) => join(cwd, t));
+    const result = await Promise.race([vitest.runTestFiles(files), timeout]);
+    if (result === "timeout") return { outcome: "timeout", detail: "délai de 3 min" };
+    // `testModules` cumule les fichiers des lancements précédents de l'instance : ne garder que ceux demandés.
+    const run = { ...result, testModules: result.testModules.filter((m) => files.includes(m.moduleId)) };
+    const failed = run.testModules.flatMap((m) => [...m.children.allTests()]).filter((t) => t.result().state === "failed");
+    if (failed.length > 0) return { outcome: "failed", detail: `${failed.length} test(s) en échec` };
+    const broken = run.testModules.filter((m) => m.errors().length > 0 || m.state() === "failed");
+    if (broken.length > 0 || run.unhandledErrors.length > 0 || run.testModules.length !== tests.length) {
+      const messages = broken.map((m) => `${relative(cwd, m.moduleId)} : ${String(m.errors()[0]?.message).split("\n")[0]}`);
+      if (run.testModules.length !== tests.length) messages.push(`${run.testModules.length}/${tests.length} fichiers de test lancés`);
+      if (run.unhandledErrors.length > 0) messages.push(`${run.unhandledErrors.length} erreur(s) non gérée(s)`);
+      return { outcome: "error", detail: messages.join(" ; ") };
+    }
+    return { outcome: "passed", detail: "" };
+  } catch (error) {
+    return { outcome: "error", detail: String(error) };
+  } finally {
+    clearTimeout(timer);
   }
 }
 
+type Request = { kind: "mutant"; index: number } | { kind: "control"; tests: string[] } | { kind: "exit" };
+
+/** Processus enfant : une instance de vitest ouverte dans sa copie (dossier courant), une demande à la fois. */
+async function serveWorker() {
+  const cwd = process.cwd();
+  const vitest = await openVitest(cwd);
+  process.on("message", async (request: Request) => {
+    if (request.kind === "exit") process.exit(0);
+    if (request.kind === "control") return process.send!(await runTests(vitest, cwd, request.tests));
+    const mutant = MUTANTS[request.index]!;
+    const file = join(cwd, mutant.file);
+    const source = readFileSync(file, "utf8");
+    writeFileSync(file, source.replace(mutant.find, () => mutant.replace));
+    vitest.invalidateFile(file);
+    const result = await runTests(vitest, cwd, mutant.tests);
+    writeFileSync(file, source);
+    vitest.invalidateFile(file);
+    process.send!(result);
+  });
+  process.send!({ outcome: "passed", detail: "prêt" } satisfies Result);
+}
+
+/** Côté parent : envoie une demande à un worker et attend sa réponse (erreur si le processus s'arrête avant). */
+function ask(child: ChildProcess, request?: Request): Promise<Result> {
+  return new Promise((resolve) => {
+    const onMessage = (result: Result) => (child.off("exit", onExit), resolve(result));
+    const onExit = (code: number | null) => (child.off("message", onMessage), resolve({ outcome: "error", detail: `worker arrêté (code ${code})` }));
+    child.once("message", onMessage);
+    child.once("exit", onExit);
+    if (request) child.send(request);
+  });
+}
+
 async function main() {
-  // La suite doit d'abord passer sans mutation, sinon « tué » ne veut rien dire.
-  const baseline = await runTests(ROOT, [...new Set(selected.flatMap((m) => m.tests))]);
-  if (baseline.outcome !== "passed") {
-    console.error(`La suite échoue sans mutation (${baseline.outcome}) : ${baseline.detail}\nRelancer : npx vitest run`);
-    process.exit(2);
+  // Chaque extrait doit exister une seule fois, sinon la mutation ne casse pas ce qu'on croit.
+  for (const mutant of selected) {
+    const occurrences = readFileSync(mutant.file, "utf8").split(mutant.find).length - 1;
+    if (occurrences !== 1) {
+      console.error(`✗ ${mutant.name} : extrait trouvé ${occurrences} fois dans ${mutant.file} (attendu : 1)`);
+      process.exit(2);
+    }
   }
+
+  // La suite doit passer sans mutation, sinon « tué » ne veut rien dire. Lancée en même temps que les mutants (le
+  // verdict attend les deux) : elle ne retarde plus le premier mutant.
+  const baseline = runBaseline([...new Set(selected.flatMap((m) => m.tests))]);
 
   const jobs = Math.max(1, Math.min(selected.length, Number(process.env.MUTANT_JOBS) || Math.min(4, availableParallelism())));
   const base = mkdtempSync(join(tmpdir(), "mutants-ws-"));
-  const cleanup = () => rmSync(base, { recursive: true, force: true });
+  const children: ChildProcess[] = [];
+  const cleanup = () => (children.forEach((c) => c.kill("SIGKILL")), rmSync(base, { recursive: true, force: true }));
   for (const signal of ["SIGINT", "SIGTERM"] as const) process.on(signal, () => (cleanup(), process.exit(130)));
 
   const survivors: string[] = [];
   const invalid: string[] = [];
+  const unrestored: string[] = [];
   let next = 0;
   async function worker(index: number) {
     const workspace = createWorkspace(base, index);
+    const child = fork(process.argv[1]!, [], { cwd: workspace, env: { ...process.env, MUTANT_WORKER: "1" }, stdio: ["ignore", "ignore", "inherit", "ipc"] });
+    children.push(child);
+    const ready = await ask(child);
+    if (ready.outcome !== "passed") return void unrestored.push(`worker ${index} : ${ready.detail}`);
+    const used = new Set<string>();
     while (next < selected.length) {
       const mutant = selected[next++]!;
-      const file = join(workspace, mutant.file);
-      const source = readFileSync(file, "utf8");
-      writeFileSync(file, source.replace(mutant.find, () => mutant.replace));
-      const { outcome, detail } = await runTests(workspace, mutant.tests);
-      writeFileSync(file, source);
+      const { outcome, detail } = await ask(child, { kind: "mutant", index: MUTANTS.indexOf(mutant) });
+      mutant.tests.forEach((t) => used.add(t));
       if (outcome === "failed") console.log(`✓ tué      ${mutant.name}`);
       else if (outcome === "passed") {
         console.log(`✗ SURVIVANT ${mutant.name}`);
@@ -323,13 +400,30 @@ async function main() {
       } else {
         console.log(`! ${outcome === "timeout" ? "DÉLAI" : "ERREUR"}    ${mutant.name} : ${detail}`);
         invalid.push(mutant.name);
+        if (outcome === "timeout" || child.exitCode !== null) return void child.kill("SIGKILL"); // les autres prennent la suite
       }
     }
+    // Copie restaurée : tous les tests utilisés doivent repasser, sinon une mutation est restée en mémoire.
+    if (used.size > 0) {
+      const control = await ask(child, { kind: "control", tests: [...used] });
+      if (control.outcome !== "passed") unrestored.push(`worker ${index} : ${control.outcome} ${control.detail}`);
+    }
+    child.send({ kind: "exit" } satisfies Request);
   }
+  let check: Result;
   try {
     await Promise.all(Array.from({ length: jobs }, (_, i) => worker(i)));
+    check = await baseline;
   } finally {
     cleanup();
+  }
+  if (check.outcome !== "passed") {
+    console.error(`La suite échoue sans mutation (${check.outcome}) : ${check.detail}\nRelancer : npx vitest run`);
+    process.exit(2);
+  }
+  if (unrestored.length > 0) {
+    console.error(`Copie restaurée en échec (résultats non fiables, à signaler) :\n- ${unrestored.join("\n- ")}`);
+    process.exit(2);
   }
 
   const killed = selected.length - survivors.length - invalid.length;
@@ -343,4 +437,4 @@ async function main() {
   if (invalid.length > 0 || survivors.length > 0) process.exit(1);
 }
 
-void main();
+void (process.env.MUTANT_WORKER === "1" ? serveWorker() : main());
