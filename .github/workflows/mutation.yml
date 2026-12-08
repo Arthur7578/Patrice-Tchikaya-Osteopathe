@@ -83,3 +83,45 @@ jobs:
       - run: npm run test:mutants
         env:
           MUTANT_VERIFY: "1"
+
+  # Alerte (chaque nuit ou à la demande ; sur une PR, le job tourne mais ne touche à aucune issue) : sur le modèle de smoke-production.yml. Un échec de
+  # `mutants-verify`, ou du job Stryker lui-même (plantage, délai dépassé : `thresholds.break` est null, des survivants
+  # ne font donc jamais échouer le job), ouvre une issue « Tests de mutation nocturnes en échec » (étiquette
+  # mutation-nightly) assignée au propriétaire du dépôt ; un nouvel échec y ajoute un commentaire. Fermée quand tous
+  # les jobs repassent au vert. Annulé ou sauté : rien n'est décidé.
+  alert:
+    needs: [groups, stryker, mutants-verify]
+    # Condition sur l'étape, pas sur le job : sur une PR, le job passe au vert au lieu d'apparaître « Skipped ».
+    if: ${{ !cancelled() }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      issues: write # ouvrir, commenter et fermer l'issue d'alerte
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      GROUPS_RESULT: ${{ needs.groups.result }}
+      STRYKER_RESULT: ${{ needs.stryker.result }}
+      VERIFY_RESULT: ${{ needs['mutants-verify'].result }}
+      RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+    steps:
+      - name: Ouvrir, commenter ou fermer l'issue d'alerte
+        if: ${{ github.event_name != 'pull_request' }}
+        run: |
+          failed=""
+          [ "$GROUPS_RESULT" != failure ] || failed="${failed}- stryker : préparation des groupes (job groups)\n"
+          [ "$STRYKER_RESULT" != failure ] || failed="${failed}- stryker : échec du job (plantage ou délai dépassé, pas des survivants)\n"
+          [ "$VERIFY_RESULT" != failure ] || failed="${failed}- mutants-verify : un test ne repasse pas après restauration d'un mutant\n"
+          open="$(gh issue list --label mutation-nightly --state open --json number --jq '.[0].number')"
+          if [ -n "$failed" ]; then
+            body="$(printf 'Les tests de mutation nocturnes ont échoué le %s.\n\n**Jobs en échec :**\n%b\nJournal complet : %s\n\nCette issue se fermera toute seule au prochain passage réussi.' "$(date -u '+%d/%m/%Y')" "$failed" "$RUN_URL")"
+            if [ -n "$open" ]; then
+              gh issue comment "$open" --body "$body"
+            else
+              gh label create mutation-nightly --color B60205 --description "Tests de mutation nocturnes en échec" --force
+              gh issue create --title "Tests de mutation nocturnes en échec" --label mutation-nightly \
+                --assignee "${{ github.repository_owner }}" --body "$body"
+            fi
+          elif [ "$GROUPS_RESULT" = success ] && [ "$STRYKER_RESULT" = success ] && [ "$VERIFY_RESULT" = success ]; then
+            [ -z "$open" ] || gh issue close "$open" --comment "Tests de mutation nocturnes de nouveau réussis le $(date -u '+%d/%m/%Y') : alerte levée."
+          fi

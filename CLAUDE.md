@@ -46,7 +46,8 @@ Toute décision non couverte par le plan va dans `docs/DECISIONS.md` (date, déc
 - Tests de pages/sections : `src/test/render.tsx` (rendu statique + `expectSiteRules`) ; toute nouvelle page a son test.
   `src/test/architecture.test.ts` : règles 1 et 2, aucun gestionnaire `on…={}` dans un Server Component.
 - CI : `.github/workflows/ci.yml` (lint, typecheck, couverture, build, `seo:smoke`, e2e desktop ; jobs à part : `e2e-mobile`
-  (Chromium Pixel 7), `e2e-iphone` (WebKit), `mutants`) ; `mutation.yml` : Stryker et `mutants-verify` chaque nuit ;
+  (Chromium Pixel 7), `e2e-iphone` (WebKit), `mutants`) ; `mutation.yml` : Stryker et `mutants-verify` chaque nuit (échec d'un job, pas des survivants : issue `mutation-nightly`
+  assignée au propriétaire, fermée au premier passage vert) ;
   `smoke-production.yml` lance `seo:smoke` chaque matin sur la production (secret `NOTION_TOKEN` recommandé) ; en cas
   d'échec, issue assignée au propriétaire du dépôt (étiquette `production-smoke`), fermée au premier contrôle vert.
   Notion modifié mais pas encore publié : issue à part (étiquette `notion-non-publie`), mise à jour chaque jour, sans
