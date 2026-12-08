@@ -84,14 +84,15 @@ jobs:
         env:
           MUTANT_VERIFY: "1"
 
-  # Alerte (chaque nuit ou à la demande, jamais sur une PR) : sur le modèle de smoke-production.yml. Un échec de
+  # Alerte (chaque nuit ou à la demande ; sur une PR, le job tourne mais ne touche à aucune issue) : sur le modèle de smoke-production.yml. Un échec de
   # `mutants-verify`, ou du job Stryker lui-même (plantage, délai dépassé : `thresholds.break` est null, des survivants
   # ne font donc jamais échouer le job), ouvre une issue « Tests de mutation nocturnes en échec » (étiquette
   # mutation-nightly) assignée au propriétaire du dépôt ; un nouvel échec y ajoute un commentaire. Fermée quand tous
   # les jobs repassent au vert. Annulé ou sauté : rien n'est décidé.
   alert:
     needs: [groups, stryker, mutants-verify]
-    if: ${{ !cancelled() && github.event_name != 'pull_request' }}
+    # Condition sur l'étape, pas sur le job : sur une PR, le job passe au vert au lieu d'apparaître « Skipped ».
+    if: ${{ !cancelled() }}
     runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions:
@@ -105,6 +106,7 @@ jobs:
       RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
     steps:
       - name: Ouvrir, commenter ou fermer l'issue d'alerte
+        if: ${{ github.event_name != 'pull_request' }}
         run: |
           failed=""
           [ "$GROUPS_RESULT" != failure ] || failed="${failed}- stryker : préparation des groupes (job groups)\n"
