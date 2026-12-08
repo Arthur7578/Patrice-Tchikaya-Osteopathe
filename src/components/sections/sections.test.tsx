@@ -362,7 +362,7 @@ describe("PracticalInfo : essentiel visible, détails repliés", () => {
   const sumOf = (d: ReturnType<typeof render>) => d.querySelector("summary h3")?.text;
   const folded = (root: ReturnType<typeof render>) => root.querySelectorAll("#infos details");
   const essentialLabels = (root: ReturnType<typeof render>) =>
-    root.querySelectorAll("#infos > div > div > div > dl > dd > p.font-semibold").map((p) => p.text);
+    root.querySelectorAll("#infos > div > div > div > div > dl > dd > p.font-semibold").map((p) => p.text);
 
   it("adresse, téléphone, durée, tarif et horaires (ordre du code, jamais de Notion) hors des blocs repliables ; transports et « bon à savoir » repliés", () => {
     const root = render(<PracticalInfo content={{ ...withLocation({ openingHoursLines: ["Lundi : 8h – 19h"] }), consultation: { ...C.consultation, price: "60 €" } }} />);
