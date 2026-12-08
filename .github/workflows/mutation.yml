@@ -4,6 +4,7 @@ name: Mutation testing (Stryker)
 # stryker/groups.json. Sur une PR qui modifie cet outillage : un seul petit groupe, pour vérifier le workflow.
 # Un mutant « survivant » = une modification du code qu'aucun test ne remarque. Résumé et survivants dans le
 # résumé du job ; rapport HTML complet en artefact.
+# Job `mutants-verify` : `test:mutants` en mode vérification (MUTANT_VERIFY=1) ; voir docs/DECISIONS.md (08/12).
 on:
   schedule:
     - cron: "17 2 * * *"
@@ -13,6 +14,7 @@ on:
       - .github/workflows/mutation.yml
       - stryker/**
       - scripts/stryker.ts
+      - scripts/mutation-check.ts
 
 permissions:
   contents: read
@@ -68,3 +70,16 @@ jobs:
           path: reports/mutation/${{ matrix.group }}
           if-no-files-found: ignore
           retention-days: 14
+
+  # `test:mutants` (bloquant dans ci.yml) garde vitest ouvert entre deux mutants : ici, après chaque restauration, les
+  # tests du mutant sont relancés et doivent repasser (une mutation restée en mémoire donnerait de faux « tués »).
+  # Échoue si ce n'est pas le cas, par exemple après une mise à jour de vitest. Trop lent pour chaque PR.
+  mutants-verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v5
+      - uses: ./.github/actions/setup
+      - run: npm run test:mutants
+        env:
+          MUTANT_VERIFY: "1"
