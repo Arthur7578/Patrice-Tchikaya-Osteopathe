@@ -1,10 +1,35 @@
-import { localePath } from "@/config/i18n";
+import { ENABLED_LOCALES, LOCALE_META, localePath } from "@/config/i18n";
 import { getCopy } from "@/content/ui-copy";
 import type { Motif, SiteContent } from "@/lib/content/types";
 import { placeNames } from "@/lib/content/locations";
 
 /** Longueur maximale d'un <title> (contrôlée par scripts/seo-smoke.ts). */
 export const TITLE_MAX = 65;
+
+/** Image de partage du site (app/[locale]/opengraph-image.tsx), à redonner dans tout `openGraph` / `twitter` de page. */
+export function siteOgImage(c: SiteContent) {
+  return {
+    url: localePath(c.locale, "/opengraph-image"),
+    width: 1200,
+    height: 630,
+    alt: getCopy(c.locale).meta.imageAlt(c.practitioner.name, c.practitioner.title, placeNames(c)),
+  };
+}
+
+/**
+ * Champs Open Graph communs à toutes les pages. Un `openGraph` de page remplace celui du layout en entier :
+ * chaque page le reprend donc avec `{ ...siteOpenGraph(c), url }`, sinon og:image, og:locale, og:site_name ou og:url
+ * manquent (l'image du fichier opengraph-image n'est plus héritée par les pages enfants).
+ */
+export function siteOpenGraph(c: SiteContent) {
+  return {
+    images: [siteOgImage(c)],
+    type: "website" as const,
+    locale: LOCALE_META[c.locale].ogLocale,
+    alternateLocale: ENABLED_LOCALES.filter((l) => l !== c.locale).map((l) => LOCALE_META[l].ogLocale),
+    siteName: `${c.practitioner.name} – ${c.practitioner.title}`,
+  };
+}
 
 export function homeMeta(c: SiteContent) {
   const { meta } = getCopy(c.locale);
@@ -13,11 +38,15 @@ export function homeMeta(c: SiteContent) {
   return { title, description };
 }
 
-/** Page d'information (Type = Page d'information) : « {titre} | {praticien} » ; le titre Notion est déjà une phrase complète. */
+/**
+ * Page d'information (Type = Page d'information) : « {titre} | {praticien} » ; le titre Notion est déjà une phrase
+ * complète. Sans le nom du praticien au-delà de 65 caractères (comme les pages motifs).
+ */
 export function guideMeta(c: SiteContent, guide: Motif) {
+  const withName = `${guide.title} | ${c.practitioner.name}`;
   return {
     path: localePath(c.locale, `/${guide.slug}`),
-    title: `${guide.title} | ${c.practitioner.name}`,
+    title: withName.length <= TITLE_MAX ? withName : guide.title,
     description: guide.description.trim(),
   };
 }

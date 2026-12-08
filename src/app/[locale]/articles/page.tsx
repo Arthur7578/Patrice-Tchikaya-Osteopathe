@@ -1,9 +1,10 @@
 import type { Metadata } from "next";
+import { siteOpenGraph } from "@/lib/seo/metadata";
 import { notFound } from "next/navigation";
 import { PageCards } from "@/components/content/page-cards";
 import { BackToHome } from "@/components/layout/back-to-home";
 import { JsonLd } from "@/components/seo/json-ld";
-import { localeAlternates } from "@/config/i18n";
+import { localeAlternates, localePath } from "@/config/i18n";
 import { getCopy } from "@/content/ui-copy";
 import { getSiteContent } from "@/lib/content/get-site-content";
 import { routeLocale } from "@/lib/i18n/route-locale";
@@ -19,6 +20,7 @@ export async function generateMetadata({ params }: PageProps<"/[locale]/articles
     title: copy.articles.metaTitle,
     description: copy.articles.metaDescription(placeNames(content)),
     alternates: localeAlternates(locale, "/articles"),
+    openGraph: { ...siteOpenGraph(content), url: localePath(locale, "/articles") },
   };
 }
 

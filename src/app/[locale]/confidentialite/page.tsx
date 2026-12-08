@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
+import { siteOpenGraph } from "@/lib/seo/metadata";
 import { BackToHome } from "@/components/layout/back-to-home";
-import { localeAlternates } from "@/config/i18n";
+import { localeAlternates, localePath } from "@/config/i18n";
 import { getCopy } from "@/content/ui-copy";
 import { getSiteContent } from "@/lib/content/get-site-content";
 import { routeLocale } from "@/lib/i18n/route-locale";
@@ -13,6 +14,7 @@ export async function generateMetadata({ params }: PageProps<"/[locale]/confiden
     title: privacy.title,
     description: privacy.metaDescription(c.practitioner.name, c.practitioner.title, placeNames(c)),
     alternates: localeAlternates(c.locale, "/confidentialite"),
+    openGraph: { ...siteOpenGraph(c), url: localePath(c.locale, "/confidentialite") },
   };
 }
 

@@ -36,7 +36,7 @@ describe("layout racine : métadonnées", () => {
     expect(meta.metadataBase?.toString()).toBe(`${SITE_URL}/`);
     expect(meta.title).toEqual({
       default: title,
-      template: `%s | ${C.practitioner.name}, ostéopathe à Dudelange et Luxembourg-Gare`,
+      template: `%s | ${C.practitioner.name}, ostéopathe`,
     });
     expect(meta.description).toBe(description);
     expect(meta.applicationName).toBe(`${C.practitioner.name} – ${C.practitioner.title}`);
@@ -87,7 +87,9 @@ describe("layout racine : rendu", () => {
     expect(getSiteContent).toHaveBeenCalledWith("pt");
     const meta = await generateMetadata(routeProps({ locale: "pt" }) as never);
     expect(meta.openGraph).toMatchObject({ locale: "pt_PT" });
-    expect(meta.title).toMatchObject({ template: `%s | ${C.practitioner.name}, osteopata em Dudelange e Luxembourg-Gare` });
+    expect((meta.openGraph as { alternateLocale: string[] }).alternateLocale).toContain("fr_LU");
+    expect((meta.openGraph as { alternateLocale: string[] }).alternateLocale).not.toContain("pt_PT");
+    expect(meta.title).toMatchObject({ template: `%s | ${C.practitioner.name}, osteopata` });
   });
 
   it("sans JavaScript, les sections animées restent visibles (<noscript>)", async () => {

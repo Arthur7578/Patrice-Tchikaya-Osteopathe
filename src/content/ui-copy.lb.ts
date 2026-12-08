@@ -211,7 +211,7 @@ export const COPY_LB: UiCopy = {
       places.length > 1 ? `Osteopath zu ${all(places)} | ${name}` : `Osteopath zu ${all(places)} – ${name}, D.O.`,
     homeDescription: (places, duration) =>
       `${places.length > 1 ? "Osteopathie-Cabineten" : "Osteopathie-Cabinet"} zu ${all(places)} (Lëtzebuerg): Réck, Nacken, Gelenker, Sport a Belaaschtung op der Aarbecht. Sëtzung vun ${duration}. Rendez-vous online.`,
-    titleTemplate: (name, places) => `%s | ${name}, Osteopath zu ${all(places)}`,
+    titleTemplate: (name) => `%s | ${name}, Osteopath`,
     motifLocal: (places) => `Osteopath zu ${all(places)}, ouni Ordonnance.`,
     imageAlt: (name, title, places) => `${name}, ${title} zu ${all(places)}`,
     websiteName: (name, places) => `${name} – Osteopath zu ${all(places)}`,
