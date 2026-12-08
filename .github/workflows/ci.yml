@@ -48,7 +48,8 @@ jobs:
           cat "$RUNNER_TEMP/pw-install.log"
           [ -f "$RUNNER_TEMP/pw-install.exit" ] || { echo "Installation du navigateur : pas finie après 10 min"; exit 1; }
           exit "$(cat "$RUNNER_TEMP/pw-install.exit")"
-      - run: npm run test:e2e -- --project=desktop --project=mobile
+      # Projet « mobile » (Pixel 7) dans le job e2e-mobile, en parallèle (DECISIONS du 08/12).
+      - run: npm run test:e2e -- --project=desktop
         env:
           CI: "true"
       - uses: actions/upload-artifact@v7
@@ -57,6 +58,38 @@ jobs:
           name: rapports-tests
           path: |
             coverage/
+            playwright-report/
+            test-results/
+          if-no-files-found: ignore
+          retention-days: 7
+
+  # e2e mobile Chromium (projet « mobile », Pixel 7) en parallèle du job checks, même principe que e2e-iphone ci-dessous :
+  # l'e2e desktop + mobile (~80-100 s) était la plus longue étape de checks, devenu le goulot (DECISIONS du 08/12).
+  e2e-mobile:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v5
+      - uses: ./.github/actions/setup
+      - name: Navigateur Playwright (Chromium), en arrière-plan
+        run: |
+          (code=0; npx playwright install --with-deps chromium > "$RUNNER_TEMP/pw-install.log" 2>&1 || code=$?
+           echo "$code" > "$RUNNER_TEMP/pw-install.tmp" && mv "$RUNNER_TEMP/pw-install.tmp" "$RUNNER_TEMP/pw-install.exit") &
+      - run: npm run build
+      - name: Attente de l'installation du navigateur
+        run: |
+          for i in $(seq 1 600); do [ -f "$RUNNER_TEMP/pw-install.exit" ] && break; sleep 1; done
+          cat "$RUNNER_TEMP/pw-install.log"
+          [ -f "$RUNNER_TEMP/pw-install.exit" ] || { echo "Installation du navigateur : pas finie après 10 min"; exit 1; }
+          exit "$(cat "$RUNNER_TEMP/pw-install.exit")"
+      - run: npm run test:e2e -- --project=mobile
+        env:
+          CI: "true"
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: rapports-tests-mobile
+          path: |
             playwright-report/
             test-results/
           if-no-files-found: ignore
