@@ -19,6 +19,12 @@ jobs:
     steps:
       - uses: actions/checkout@v5
       - uses: ./.github/actions/setup
+      # Navigateur installé en arrière-plan pendant les étapes suivantes : `--with-deps` télécharge des paquets apt dont la
+      # durée varie de 19 s à 145 s selon le miroir Ubuntu (mesures du 07/12, docs/DECISIONS.md). Attendu avant l'e2e.
+      - name: Navigateur Playwright (Chromium), en arrière-plan
+        run: |
+          (code=0; npx playwright install --with-deps chromium > "$RUNNER_TEMP/pw-install.log" 2>&1 || code=$?
+           echo "$code" > "$RUNNER_TEMP/pw-install.tmp" && mv "$RUNNER_TEMP/pw-install.tmp" "$RUNNER_TEMP/pw-install.exit") &
       - run: npm run lint
       - run: npm run typecheck
       # Tests unitaires et de composants + couverture ; échoue si les seuils de vitest.config.mts ne sont plus tenus.
@@ -36,9 +42,13 @@ jobs:
           npm run seo:smoke -- http://localhost:3200
       # Pas de cache des navigateurs : mesuré le 07/12, restauration + bibliothèques système (77 s) plus lentes que
       # l'installation complète (32 s). Voir docs/DECISIONS.md.
-      - name: Navigateurs Playwright (Chromium, et WebKit pour Safari / iPhone)
-        run: npx playwright install --with-deps chromium webkit
-      - run: npm run test:e2e
+      - name: Attente de l'installation du navigateur
+        run: |
+          for i in $(seq 1 600); do [ -f "$RUNNER_TEMP/pw-install.exit" ] && break; sleep 1; done
+          cat "$RUNNER_TEMP/pw-install.log"
+          [ -f "$RUNNER_TEMP/pw-install.exit" ] || { echo "Installation du navigateur : pas finie après 10 min"; exit 1; }
+          exit "$(cat "$RUNNER_TEMP/pw-install.exit")"
+      - run: npm run test:e2e -- --project=desktop --project=mobile
         env:
           CI: "true"
       - uses: actions/upload-artifact@v7
@@ -47,6 +57,40 @@ jobs:
           name: rapports-tests
           path: |
             coverage/
+            playwright-report/
+            test-results/
+          if-no-files-found: ignore
+          retention-days: 7
+
+  # e2e Safari (projet « iphone », WebKit) en parallèle du job checks : même build (refait ici, ~20 s, plus simple et
+  # plus rapide qu'un job de build partageant `.next` par artefact, qui retarderait les deux jobs). Voir docs/DECISIONS.md.
+  e2e-iphone:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v5
+      - uses: ./.github/actions/setup
+      # Navigateur installé en arrière-plan pendant les étapes suivantes : `--with-deps` télécharge des paquets apt dont la
+      # durée varie de 19 s à 145 s selon le miroir Ubuntu (mesures du 07/12, docs/DECISIONS.md). Attendu avant l'e2e.
+      - name: Navigateur Playwright (WebKit), en arrière-plan
+        run: |
+          (code=0; npx playwright install --with-deps webkit > "$RUNNER_TEMP/pw-install.log" 2>&1 || code=$?
+           echo "$code" > "$RUNNER_TEMP/pw-install.tmp" && mv "$RUNNER_TEMP/pw-install.tmp" "$RUNNER_TEMP/pw-install.exit") &
+      - run: npm run build
+      - name: Attente de l'installation du navigateur
+        run: |
+          for i in $(seq 1 600); do [ -f "$RUNNER_TEMP/pw-install.exit" ] && break; sleep 1; done
+          cat "$RUNNER_TEMP/pw-install.log"
+          [ -f "$RUNNER_TEMP/pw-install.exit" ] || { echo "Installation du navigateur : pas finie après 10 min"; exit 1; }
+          exit "$(cat "$RUNNER_TEMP/pw-install.exit")"
+      - run: npm run test:e2e -- --project=iphone
+        env:
+          CI: "true"
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: rapports-tests-iphone
+          path: |
             playwright-report/
             test-results/
           if-no-files-found: ignore
