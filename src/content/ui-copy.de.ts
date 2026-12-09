@@ -117,7 +117,7 @@ export const COPY_DE: UiCopy = {
   payment: {
     metaTitle: "Ihre Sitzung mit Wero bezahlen",
     metaDescription: (places) =>
-      `Ihre Osteopathie-Sitzung in ${all(places)} mit Wero bezahlen: die Schritte, warum es sicher ist und was Sie tun können, wenn Sie Wero noch nicht haben.`,
+      `Ihre Osteopathie-Sitzung in ${all(places)} mit Wero bezahlen: die Schritte, warum es sicher ist und was tun, wenn Sie Wero noch nicht haben.`,
     step: (n) => `Schritt ${n}: `,
   },
   articles: {
@@ -207,8 +207,8 @@ export const COPY_DE: UiCopy = {
     homeTitle: (places, name) =>
       places.length > 1 ? `Osteopath in ${all(places)} | ${name}` : `Osteopath in ${all(places)} – ${name}, D.O.`,
     homeDescription: (places, duration) =>
-      `${places.length > 1 ? "Osteopathie-Praxen" : "Osteopathie-Praxis"} in ${all(places)} (Luxemburg): Rücken, Nacken, Gelenke, Sport und Belastungen am Arbeitsplatz. Sitzung von ${duration}. Online-Terminbuchung.`,
-    titleTemplate: (name, places) => `%s | ${name}, Osteopath in ${all(places)}`,
+      `${places.length > 1 ? "Osteopathie-Praxen" : "Osteopathie-Praxis"} in ${all(places)} (Luxemburg): Rücken, Nacken, Gelenke, Sport und Arbeitsbelastung. Sitzung von ${duration}. Termine online.`,
+    titleTemplate: (name) => `%s | ${name}, Osteopath`,
     motifLocal: (places) => `Osteopath in ${all(places)}, ohne Verordnung.`,
     imageAlt: (name, title, places) => `${name}, ${title} in ${all(places)}`,
     websiteName: (name, places) => `${name} – Osteopath in ${all(places)}`,

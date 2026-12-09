@@ -1,7 +1,8 @@
 import { Fragment } from "react";
 import type { Metadata } from "next";
+import { siteOpenGraph } from "@/lib/seo/metadata";
 import { BackToHome } from "@/components/layout/back-to-home";
-import { localeAlternates } from "@/config/i18n";
+import { localeAlternates, localePath } from "@/config/i18n";
 import { getCopy, LEGAL_PLACEHOLDERS } from "@/content/ui-copy";
 import { getSiteContent } from "@/lib/content/get-site-content";
 import { routeLocale } from "@/lib/i18n/route-locale";
@@ -16,6 +17,7 @@ export async function generateMetadata({ params }: PageProps<"/[locale]/mentions
     title: legalNotice.title,
     description: legalNotice.metaDescription(c.practitioner.name, c.practitioner.title, placeNames(c)),
     alternates: localeAlternates(c.locale, "/mentions-legales"),
+    openGraph: { ...siteOpenGraph(c), url: localePath(c.locale, "/mentions-legales") },
   };
 }
 

@@ -342,7 +342,8 @@ describe("confidentialité et accueil : métadonnées", () => {
       card: "summary_large_image",
       title: (m.title as { absolute: string }).absolute,
       description: m.description,
-      images: ["/opengraph-image"],
+      images: [expect.objectContaining({ url: expect.stringMatching(/^\/opengraph-image\?v=[0-9a-f]{12}$/), width: 1200, height: 630 })],
     });
+    expect((m.openGraph as { images: unknown[] }).images).toEqual((m.twitter as { images: unknown[] }).images);
   });
 });

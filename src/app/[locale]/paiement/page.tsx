@@ -1,9 +1,10 @@
 import type { Metadata } from "next";
+import { siteOpenGraph } from "@/lib/seo/metadata";
 import type { LucideIcon } from "lucide-react";
 import { Building2, Fingerprint, Info, Landmark, Lock, Receipt, Smartphone, UserCheck } from "lucide-react";
 import { BackToHome } from "@/components/layout/back-to-home";
 import { Eyebrow } from "@/components/ui/eyebrow";
-import { localeAlternates } from "@/config/i18n";
+import { localeAlternates, localePath } from "@/config/i18n";
 import { getCopy } from "@/content/ui-copy";
 import { typography, withColon } from "@/lib/content/format";
 import { getSiteContent } from "@/lib/content/get-site-content";
@@ -26,8 +27,8 @@ const paragraphs = (text: string) =>
     .map((line) => line.trim())
     .filter(Boolean);
 
-// Pas d'`openGraph` ici : la page hérite de celui du layout (image OG, site_name, locale), utile
-// quand le lien est partagé aux patients par SMS ou e-mail (fusion superficielle de Next).
+// openGraph : champs communs du site (site_name, locale) + og:url ; l'image OG du segment reste celle du layout,
+// utile quand le lien est partagé aux patients par SMS ou e-mail.
 export async function generateMetadata({ params }: PageProps<"/[locale]/paiement">): Promise<Metadata> {
   const content = await getSiteContent(await routeLocale(params));
   const { payment, locale } = content;
@@ -36,6 +37,7 @@ export async function generateMetadata({ params }: PageProps<"/[locale]/paiement
     title: payment.page.metaTitle ?? copy.payment.metaTitle,
     description: payment.page.metaDescription ?? copy.payment.metaDescription(placeNames(content)),
     alternates: localeAlternates(locale, "/paiement"),
+    openGraph: { ...siteOpenGraph(content), url: localePath(locale, "/paiement") },
   };
 }
 

@@ -8,7 +8,7 @@ import { ContentBlocks } from "@/components/content/content-blocks";
 import { PageCards } from "@/components/content/page-cards";
 import { JsonLd } from "@/components/seo/json-ld";
 import { buttonVariants } from "@/components/ui/button";
-import { DEFAULT_LOCALE, isLocale, localeAlternates, localePath, LOCALE_META, pagePaths, type Locale } from "@/config/i18n";
+import { DEFAULT_LOCALE, isLocale, localeAlternates, localePath, pagePaths, type Locale } from "@/config/i18n";
 import { RESERVED_SLUGS } from "@/config/site";
 import { getCopy } from "@/content/ui-copy";
 import { getSiteContent } from "@/lib/content/get-site-content";
@@ -16,7 +16,7 @@ import { publishedPages } from "@/lib/content/published";
 import { routeLocale } from "@/lib/i18n/route-locale";
 import { MOTIF_ICONS, type MotifIconName } from "@/lib/icons";
 import { buildGuideGraph, buildMotifGraph } from "@/lib/seo/json-ld";
-import { guideMeta, motifMeta } from "@/lib/seo/metadata";
+import { guideMeta, motifMeta, siteOgImage, siteOpenGraph } from "@/lib/seo/metadata";
 import { cn } from "@/lib/utils";
 import { placeNames } from "@/lib/content/locations";
 import { CallAction } from "@/components/ui/call-action";
@@ -66,22 +66,13 @@ export async function generateMetadata({ params }: PageProps<"/[locale]/[slug]">
   if (!found) return {};
   const { content, motif, kind } = found;
   const { path, title, description } = (kind === "motif" ? motifMeta : guideMeta)(content, motif);
-  const copy = getCopy(content.locale);
-  const siteName = `${content.practitioner.name} – ${content.practitioner.title}`;
-  // openGraph / twitter d'une page remplacent ceux du layout en entier : l'image de partage du site
-  // (app/[locale]/opengraph-image.tsx) doit donc être redonnée ici, sinon les pages motifs n'en ont pas.
-  const image = {
-    url: localePath(content.locale, "/opengraph-image"),
-    width: 1200,
-    height: 630,
-    alt: copy.meta.imageAlt(content.practitioner.name, content.practitioner.title, placeNames(content)),
-  };
-  const ogLocale = LOCALE_META[content.locale].ogLocale;
+  // twitter d'une page remplace celui du layout en entier : l'image de partage doit être redonnée.
+  const image = siteOgImage(content);
   return {
     title: { absolute: title },
     description,
     alternates: localeAlternates(content.locale, pagePaths(motif)),
-    openGraph: { type: "article", locale: ogLocale, siteName, url: path, title, description, images: [image] },
+    openGraph: { ...siteOpenGraph(content), type: "article", url: path, title, description },
     twitter: { card: "summary_large_image", title, description, images: [image] },
   };
 }

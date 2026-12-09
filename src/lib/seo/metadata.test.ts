@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { FALLBACK_CONTENT as C } from "@/lib/content/fallback";
 import type { Motif } from "@/lib/content/types";
-import { homeMeta, motifMeta } from "./metadata";
+import { guideMeta, homeMeta, motifMeta, siteOgImage, siteOpenGraph } from "./metadata";
 
 const motif = (description: string): Motif => ({ ...C.motifs[0]!, description });
 /** Contenu de secours réduit au cabinet principal (forme du site avant le second cabinet). */
@@ -74,5 +74,36 @@ describe("métadonnées dans une autre langue", () => {
     const motif = pt.motifs[0]!;
     expect(motifMeta(pt, motif).path).toBe(`/pt/${motif.slug}`);
     expect(motifMeta(pt, motif).title).toBe(`${motif.title} em Dudelange e Luxembourg-Gare`);
+  });
+});
+
+describe("guideMeta", () => {
+  it("« {titre} | {praticien} » ; sans le praticien au-delà de 65 caractères", () => {
+    const base = { ...C.motifs[0]!, slug: "guide", description: "  Description du guide.  " };
+    const suffix = ` | ${C.practitioner.name}`;
+    const short = guideMeta(C, { ...base, title: "Court" });
+    expect(short).toEqual({ path: "/guide", title: `Court${suffix}`, description: "Description du guide." });
+    const limit = "x".repeat(65 - suffix.length);
+    expect(guideMeta(C, { ...base, title: limit }).title).toBe(`${limit}${suffix}`);
+    expect(guideMeta(C, { ...base, title: `${limit}y` }).title).toBe(`${limit}y`);
+  });
+});
+
+describe("siteOpenGraph", () => {
+  it("locale de la page, autres langues en alternateLocale, nom du site", () => {
+    const og = siteOpenGraph({ ...C, locale: "de" });
+    expect(og).toMatchObject({ type: "website", locale: "de_LU", siteName: `${C.practitioner.name} – ${C.practitioner.title}` });
+    expect(og.alternateLocale).toContain("fr_LU");
+    expect(og.alternateLocale).not.toContain("de_LU");
+  });
+});
+
+describe("siteOgImage", () => {
+  it("URL versionnée par les textes de l'image : change quand ils changent, stable sinon", () => {
+    const url = siteOgImage(C).url;
+    expect(url).toMatch(/^\/opengraph-image\?v=[0-9a-f]{12}$/);
+    expect(siteOgImage({ ...C }).url).toBe(url);
+    expect(siteOgImage({ ...C, practitioner: { ...C.practitioner, name: "Autre Nom" } }).url).not.toBe(url);
+    expect(siteOgImage({ ...C, locale: "de" }).url).toMatch(/^\/de\/opengraph-image\?v=/);
   });
 });

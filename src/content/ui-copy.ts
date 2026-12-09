@@ -242,7 +242,7 @@ export const COPY_FR = {
       places.length > 1 ? `Ostéopathe à ${all(places)} | ${name}` : `Ostéopathe à ${all(places)} – ${name}, D.O.`,
     homeDescription: (places: Places, duration: string) =>
       `${places.length > 1 ? "Cabinets" : "Cabinet"} d'ostéopathie à ${all(places)} (Luxembourg) : dos, cou, articulations, sport et TMS. Séance de ${duration}. Prise de rendez-vous en ligne.`,
-    titleTemplate: (name: string, places: Places) => `%s | ${name}, ostéopathe à ${all(places)}`,
+    titleTemplate: (name: string) => `%s | ${name}, ostéopathe`,
     motifLocal: (places: Places) => `Ostéopathe à ${all(places)}, sans ordonnance.`,
     imageAlt: (name: string, title: string, places: Places) => `${name}, ${title} à ${all(places)}`,
     websiteName: (name: string, places: Places) => `${name} – Ostéopathe à ${all(places)}`,

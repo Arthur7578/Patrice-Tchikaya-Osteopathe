@@ -79,6 +79,8 @@ npm run lint && npm run typecheck && npm test && npm run build
 - `i18n:check --strict` doit être vert (aucune traduction ni aucun slug manquant ou invalide) ; `--prune` retire les
   traductions devenues inutiles et trie les clés.
 - `i18n:todo` doit annoncer 0 texte et 0 page ; `maps:check --strict` doit être vert.
+- Puis `npm start` et `npm run seo:smoke` : longueurs des titres (≤ 65 car.) et descriptions (≤ 160) dans les 5
+  langues. Une traduction trop longue : la resserrer (`docs/traduction.md`, règles impératives).
 - Corrige toute erreur avant de continuer. Ne désactive jamais un test.
 
 ## 6. Commiter et ouvrir la PR

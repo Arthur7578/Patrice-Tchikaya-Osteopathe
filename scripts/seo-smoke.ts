@@ -182,6 +182,29 @@ async function main() {
     }
   }
 
+  // Toutes les pages du sitemap, dans toutes les langues : longueurs du <title> et de la meta description (au-delà,
+  // Google coupe), titres et descriptions uniques par langue, Open Graph complet (partage WhatsApp, Facebook…).
+  const seen = new Map<string, string>();
+  for (const loc of [...sitemap.matchAll(/<loc>([^<]+)<\/loc>/g)].map((m) => m[1])) {
+    const path = new URL(loc).pathname;
+    const { locale } = splitLocalePath(path);
+    const page = parse(await (await fetch(`${base}${path}`)).text());
+    const pageTitle = page.querySelector("title")?.text ?? "";
+    check(pageTitle.length >= 30 && pageTitle.length <= 65, `${path} : <title> 30–65 car. (${pageTitle.length}) : ${pageTitle}`);
+    const pageDesc = page.querySelector('meta[name="description"]')?.getAttribute("content") ?? "";
+    check(pageDesc.length >= 70 && pageDesc.length <= 160, `${path} : meta description 70–160 car. (${pageDesc.length})`);
+    for (const [kind, value] of [["<title>", pageTitle], ["meta description", pageDesc]] as const) {
+      const other = seen.get(`${locale} ${kind} ${value}`);
+      check(!other, `${path} : ${kind} unique${other ? ` (identique à ${other})` : ""}`);
+      seen.set(`${locale} ${kind} ${value}`, path);
+    }
+    const og = (property: string) => page.querySelector(`meta[property="og:${property}"]`)?.getAttribute("content") ?? "";
+    const pageCanonical = page.querySelector('link[rel="canonical"]')?.getAttribute("href") ?? "";
+    check(og("url") === pageCanonical, `${path} : og:url = canonical (${og("url")})`);
+    check(og("locale") === LOCALE_META[locale].ogLocale, `${path} : og:locale ${LOCALE_META[locale].ogLocale} (${og("locale")})`);
+    check(Boolean(og("site_name")) && /\/opengraph-image\?v=\w+$/.test(og("image")), `${path} : og:site_name et og:image versionnée (${og("image")})`);
+  }
+
   // /articles : liste de toutes les pages publiées, liée depuis le pied de page (donc depuis l'accueil).
   if (published.length > 0) {
     check(root.querySelectorAll('a[href="/articles"]').length >= 1, "lien vers /articles présent sur l'accueil (pied de page)");

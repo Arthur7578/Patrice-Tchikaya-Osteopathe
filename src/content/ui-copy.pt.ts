@@ -207,8 +207,8 @@ export const COPY_PT: UiCopy = {
     homeTitle: (places, name) =>
       places.length > 1 ? `Osteopata em ${all(places)} | ${name}` : `Osteopata em ${all(places)} – ${name}, D.O.`,
     homeDescription: (places, duration) =>
-      `${places.length > 1 ? "Consultórios" : "Consultório"} de osteopatia em ${all(places)} (Luxemburgo): costas, pescoço, articulações, desporto e lesões ligadas ao trabalho. Sessão de ${duration}. Marcação online.`,
-    titleTemplate: (name, places) => `%s | ${name}, osteopata em ${all(places)}`,
+      `Osteopatia em ${all(places)} (Luxemburgo): costas, pescoço, articulações, desporto e lesões laborais. Sessão de ${duration}. Marcação online.`,
+    titleTemplate: (name) => `%s | ${name}, osteopata`,
     motifLocal: (places) => `Osteopata em ${all(places)}, sem receita médica.`,
     imageAlt: (name, title, places) => `${name}, ${title} em ${all(places)}`,
     websiteName: (name, places) => `${name} – Osteopata em ${all(places)}`,

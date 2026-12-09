@@ -14,9 +14,8 @@ import { jakarta } from "@/app/fonts";
 import { getSiteContent } from "@/lib/content/get-site-content";
 import { routeLocale } from "@/lib/i18n/route-locale";
 import { buildSiteGraph } from "@/lib/seo/json-ld";
-import { homeMeta } from "@/lib/seo/metadata";
+import { homeMeta, siteOpenGraph } from "@/lib/seo/metadata";
 import "../globals.css";
-import { placeNames } from "@/lib/content/locations";
 import { CALL_CHOICE_ID, CallChoice, hasCallChoice } from "@/components/ui/call-action";
 
 /**
@@ -34,11 +33,11 @@ export async function generateMetadata({ params }: LayoutProps<"/[locale]">): Pr
   const siteName = `${c.practitioner.name} – ${c.practitioner.title}`;
   return {
     metadataBase: new URL(SITE_URL),
-    title: { default: title, template: getCopy(c.locale).meta.titleTemplate(c.practitioner.name, placeNames(c)) },
+    title: { default: title, template: getCopy(c.locale).meta.titleTemplate(c.practitioner.name) },
     description,
     applicationName: siteName,
     robots: ALLOW_INDEXING ? { index: true, follow: true } : { index: false, follow: false },
-    openGraph: { type: "website", locale: LOCALE_META[c.locale].ogLocale, siteName },
+    openGraph: siteOpenGraph(c),
     twitter: { card: "summary_large_image" },
     formatDetection: { telephone: false }, // numéros gérés via liens tel: explicites
     verification: process.env.GOOGLE_SITE_VERIFICATION ? { google: process.env.GOOGLE_SITE_VERIFICATION } : undefined,

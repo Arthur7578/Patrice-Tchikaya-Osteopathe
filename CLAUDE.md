@@ -30,7 +30,8 @@ Toute décision non couverte par le plan va dans `docs/DECISIONS.md` (date, déc
   `npm run maps:check [-- --strict]` : plans manquants ou faits pour une ancienne position ; lancé en CI (avertissement)
   et par `/publier-notion` (qui régénère les plans si besoin)
 - `npm run seo:smoke` : contrôles SEO sur un serveur lancé (`npm run build && npm start`), y compris chaque langue
-  annoncée en hreflang (`<h1>` réellement traduit) ; signale aussi les textes
+  annoncée en hreflang (`<h1>` réellement traduit) et, sur chaque URL du sitemap, `<title>` 30–65 car., description
+  70–160, uniques par langue, Open Graph complet (og:url = canonical, og:locale, image versionnée `?v=`) ; signale aussi les textes
   d'attente « [À COMPLÉTER …] » visibles (avertissement). Avec `SMOKE_CHECK_BOOKING=1` (production seulement),
   vérifie que le lien de RDV répond chez le prestataire (404 ou 410 : échec ; autre réponse hors 2xx : avertissement)
 - `npm run test:coverage` : couverture v8 (rapport HTML dans `coverage/`, seuils dans `vitest.config.mts`)
