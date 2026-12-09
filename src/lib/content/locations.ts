@@ -10,6 +10,12 @@ export const placeName = (location: PracticeLocation) =>
 /** Lieux de consultation, sans doublon, dans l'ordre des cabinets : « Dudelange », « Luxembourg-Gare ». */
 export const placeNames = (content: SiteContent): string[] => [...new Set(content.locations.map(placeName))];
 
+/**
+ * Villes des cabinets, sans doublon ni quartier : « Dudelange », « Luxembourg ». Pour schema.org (`City`), où un
+ * quartier comme « Luxembourg-Gare » n'est pas une ville.
+ */
+export const cityNames = (content: SiteContent): string[] => [...new Set(content.locations.map((l) => l.locality))];
+
 /** Cabinet principal (le premier de Notion) : adresse des pages juridiques. */
 export const mainLocation = (content: SiteContent): PracticeLocation => content.locations[0]!;
 
