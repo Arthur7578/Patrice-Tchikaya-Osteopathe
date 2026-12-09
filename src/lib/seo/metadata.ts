@@ -1,15 +1,33 @@
+import { createHash } from "node:crypto";
 import { ENABLED_LOCALES, LOCALE_META, localePath } from "@/config/i18n";
 import { getCopy } from "@/content/ui-copy";
 import type { Motif, SiteContent } from "@/lib/content/types";
-import { placeNames } from "@/lib/content/locations";
+import { mainLocation, placeNames } from "@/lib/content/locations";
 
 /** Longueur maximale d'un <title> (contrôlée par scripts/seo-smoke.ts). */
 export const TITLE_MAX = 65;
 
-/** Image de partage du site (app/[locale]/opengraph-image.tsx), à redonner dans tout `openGraph` / `twitter` de page. */
-export function siteOgImage(c: SiteContent) {
+/** Version du dessin de l'image de partage : l'augmenter quand app/[locale]/opengraph-image.tsx change d'apparence. */
+export const OG_IMAGE_DESIGN = 1;
+
+/** Textes de l'image de partage (app/[locale]/opengraph-image.tsx), aussi utilisés pour versionner son URL. */
+export function ogImageText(c: SiteContent) {
   return {
-    url: localePath(c.locale, "/opengraph-image"),
+    kicker: `${c.practitioner.title} • ${placeNames(c).join(" • ")}, ${mainLocation(c).countryName}`,
+    name: c.practitioner.name,
+    tagline: getCopy(c.locale).ogImage.tagline(placeNames(c)),
+  };
+}
+
+/**
+ * Image de partage du site, à redonner dans tout `openGraph` / `twitter` de page. URL suivie de `?v=` (empreinte des
+ * textes et du dessin) : Facebook, WhatsApp ou LinkedIn gardent une image en cache par URL ; une nouvelle URL quand
+ * l'image change les oblige à la recharger.
+ */
+export function siteOgImage(c: SiteContent) {
+  const version = createHash("sha256").update(JSON.stringify([OG_IMAGE_DESIGN, ogImageText(c)])).digest("hex").slice(0, 12);
+  return {
+    url: `${localePath(c.locale, "/opengraph-image")}?v=${version}`,
     width: 1200,
     height: 630,
     alt: getCopy(c.locale).meta.imageAlt(c.practitioner.name, c.practitioner.title, placeNames(c)),

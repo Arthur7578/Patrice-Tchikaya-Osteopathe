@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { FALLBACK_CONTENT as C } from "@/lib/content/fallback";
 import type { Motif } from "@/lib/content/types";
-import { guideMeta, homeMeta, motifMeta, siteOpenGraph } from "./metadata";
+import { guideMeta, homeMeta, motifMeta, siteOgImage, siteOpenGraph } from "./metadata";
 
 const motif = (description: string): Motif => ({ ...C.motifs[0]!, description });
 /** Contenu de secours réduit au cabinet principal (forme du site avant le second cabinet). */
@@ -95,5 +95,15 @@ describe("siteOpenGraph", () => {
     expect(og).toMatchObject({ type: "website", locale: "de_LU", siteName: `${C.practitioner.name} – ${C.practitioner.title}` });
     expect(og.alternateLocale).toContain("fr_LU");
     expect(og.alternateLocale).not.toContain("de_LU");
+  });
+});
+
+describe("siteOgImage", () => {
+  it("URL versionnée par les textes de l'image : change quand ils changent, stable sinon", () => {
+    const url = siteOgImage(C).url;
+    expect(url).toMatch(/^\/opengraph-image\?v=[0-9a-f]{12}$/);
+    expect(siteOgImage({ ...C }).url).toBe(url);
+    expect(siteOgImage({ ...C, practitioner: { ...C.practitioner, name: "Autre Nom" } }).url).not.toBe(url);
+    expect(siteOgImage({ ...C, locale: "de" }).url).toMatch(/^\/de\/opengraph-image\?v=/);
   });
 });

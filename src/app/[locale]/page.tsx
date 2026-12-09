@@ -11,7 +11,7 @@ import { getSiteContent } from "@/lib/content/get-site-content";
 import { getGoogleRating } from "@/lib/google/get-google-rating";
 import { routeLocale } from "@/lib/i18n/route-locale";
 import { buildHomeGraph } from "@/lib/seo/json-ld";
-import { homeMeta, siteOpenGraph } from "@/lib/seo/metadata";
+import { homeMeta, siteOgImage, siteOpenGraph } from "@/lib/seo/metadata";
 
 export async function generateMetadata({ params }: PageProps<"/[locale]">): Promise<Metadata> {
   const c = await getSiteContent(await routeLocale(params));
@@ -22,7 +22,7 @@ export async function generateMetadata({ params }: PageProps<"/[locale]">): Prom
     alternates: localeAlternates(c.locale, "/"),
     openGraph: { ...siteOpenGraph(c), url: localePath(c.locale, "/"), title, description },
     // twitter remplace celui du layout en entier : `card` doit être redonné, sinon X retombe sur « summary ».
-    twitter: { card: "summary_large_image", title, description, images: [localePath(c.locale, "/opengraph-image")] },
+    twitter: { card: "summary_large_image", title, description, images: [siteOgImage(c)] },
   };
 }
 

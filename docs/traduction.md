@@ -31,6 +31,10 @@ des traductions, « você »/forme polie en portugais). Rester cohérent avec le
   balises, mêmes valeurs `n`, bien imbriquées), déplacées seulement si l'ordre des mots l'exige. Garder `&lt;` `&gt;`
   `&amp;` tels quels. N'ajouter aucun balisage.
 - Garder les retours à la ligne présents dans le texte français.
+- **Titres et descriptions de page** (titre d'un motif ou d'une page d'information, `Meta_Description`,
+  `Description_Courte`) : Google coupe un `<title>` au-delà de 65 caractères et une meta description au-delà de 160.
+  `seo:smoke` (CI) échoue au-delà, dans chaque langue. Si la traduction dépasse, la resserrer (tournure plus courte,
+  mot redondant retiré) sans retirer d'information de santé ; le titre affiché d'un motif est suivi de « à {lieux} ».
 - **Avis patients** (champs `reviews.*`) : traduire fidèlement, dans la voix et le registre du patient, sans les
   améliorer, raccourcir ni corriger. Un avis écrit dans une autre langue que le français est traduit aussi ; s'il est
   déjà dans la langue cible, le garder tel quel.

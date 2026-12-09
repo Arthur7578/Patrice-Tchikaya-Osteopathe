@@ -60,6 +60,7 @@ const MUTANTS: Mutant[] = [
   { name: "metadata : rappel local ajouté même au-delà de 160 car.", file: "src/lib/seo/metadata.ts", find: "withLocal.length <= 160 ? withLocal : base", replace: "withLocal", tests: ["src/lib/seo/metadata.test.ts"] },
   { name: "metadata : page d'information toujours suffixée du praticien (titre > 65 car.)", file: "src/lib/seo/metadata.ts", find: "withName.length <= TITLE_MAX ? withName : guide.title", replace: "withName", tests: ["src/lib/seo/metadata.test.ts"] },
   { name: "metadata : og:locale absent des pages", file: "src/lib/seo/metadata.ts", find: "    locale: LOCALE_META[c.locale].ogLocale,\n", replace: "", tests: ["src/lib/seo/metadata.test.ts"] },
+  { name: "metadata : image de partage sans version (cache des réseaux sociaux)", file: "src/lib/seo/metadata.ts", find: "JSON.stringify([OG_IMAGE_DESIGN, ogImageText(c)])", replace: "JSON.stringify([OG_IMAGE_DESIGN])", tests: ["src/lib/seo/metadata.test.ts"] },
   { name: "robots : indexation inversée", file: "src/app/robots.ts", find: "if (!ALLOW_INDEXING)", replace: "if (ALLOW_INDEXING)", tests: ["src/app/robots.test.ts"] },
   { name: "sitemap : motifs non publiés listés", file: "src/lib/content/published.ts", find: ".filter((entry) => entry.page)", replace: "", tests: ["src/app/sitemap.test.ts"] },
   { name: "layout : canonical défini dans le layout racine (règle 9)", file: "src/app/[locale]/layout.tsx", find: "    metadataBase: new URL(SITE_URL),", replace: '    metadataBase: new URL(SITE_URL),\n    alternates: { canonical: "/" },', tests: [PAGES] },
