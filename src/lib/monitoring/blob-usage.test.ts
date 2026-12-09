@@ -75,13 +75,13 @@ describe("countDeployments", () => {
 
 describe("judgeDay", () => {
   const day = (total: number) => ({ start: "s", end: "e", total, byProject: {}, simple: 0, cost: 0 });
-  it("seuil 30 sans déploiement, strictement au-dessus", () => {
-    expect(judgeDay(day(30), 0)).toMatchObject({ limit: 30, over: false });
-    expect(judgeDay(day(31), 0)).toMatchObject({ limit: 30, over: true, deployments: 0 });
+  it("seuil 20 sans déploiement, strictement au-dessus", () => {
+    expect(judgeDay(day(20), 0)).toMatchObject({ limit: 20, over: false });
+    expect(judgeDay(day(21), 0)).toMatchObject({ limit: 20, over: true, deployments: 0 });
   });
-  it("seuil 80 avec au moins un déploiement", () => {
-    expect(judgeDay(day(80), 1)).toMatchObject({ limit: 80, over: false });
-    expect(judgeDay(day(81), 2)).toMatchObject({ limit: 80, over: true, deployments: 2 });
+  it("même seuil les jours de déploiement (un build ne lit plus le store)", () => {
+    expect(judgeDay(day(20), 1)).toMatchObject({ limit: 20, over: false });
+    expect(judgeDay(day(21), 2)).toMatchObject({ limit: 20, over: true, deployments: 2 });
   });
 });
 
@@ -98,22 +98,22 @@ describe("verdictLine et renderReport", () => {
     judgeDay({ start: D1.ChargePeriodStart, end: D1.ChargePeriodEnd, total, byProject, simple: 12, cost }, deployments);
 
   it("lignes de verdict au format du brief", () => {
-    expect(verdictLine(v(31, 0))).toBe("Blob : ~31 ops avancées le 18/11, 0 builds, seuil dépassé (30)");
-    expect(verdictLine(v(12, 2))).toBe("Blob OK : ~12 ops le 18/11, 2 builds (seuil 80)");
+    expect(verdictLine(v(31, 0))).toBe("Blob : ~31 ops avancées le 18/11, 0 builds, seuil dépassé (20)");
+    expect(verdictLine(v(12, 2))).toBe("Blob OK : ~12 ops le 18/11, 2 builds (seuil 20)");
   });
 
   it("signale le dépassement du dernier jour, avec les pistes et le détail trié par projet", () => {
     const text = renderReport([v(5, 0), v(31.456, 0, { a: 1, site: 30.456 }, 0.000159)], 36);
-    expect(text).toMatch(/^\*\*Blob : ~31\.46 ops avancées le 18\/11, 0 builds, seuil dépassé \(30\)\*\*\n\nPistes : /);
+    expect(text).toMatch(/^\*\*Blob : ~31\.46 ops avancées le 18\/11, 0 builds, seuil dépassé \(20\)\*\*\n\nPistes : /);
     expect(text).toContain("/api/admin/upload");
-    expect(text).toContain("| 18/11 | 31.46 ⚠ | ~30 | 12 | 0 | 30 | site : 30.46, a : 1 |");
-    expect(text).toContain("| 18/11 | 5 | ~0 | 12 | 0 | 30 | — |");
+    expect(text).toContain("| 18/11 | 31.46 ⚠ | ~30 | 12 | 0 | 20 | site : 30.46, a : 1 |");
+    expect(text).toContain("| 18/11 | 5 | ~0 | 12 | 0 | 20 | — |");
     expect(text).toContain("Total depuis le 1er du mois (indicatif) : 36 / 2000.");
   });
 
   it("sous le seuil : ligne OK sans pistes ; aucune donnée : le dit", () => {
     const text = renderReport([v(50, 0), v(12, 1)], 62);
-    expect(text).toMatch(/^Blob OK : ~12 ops le 18\/11, 1 builds \(seuil 80\)\n/);
+    expect(text).toMatch(/^Blob OK : ~12 ops le 18\/11, 1 builds \(seuil 20\)\n/);
     expect(text).not.toContain("Pistes");
     expect(renderReport([], 0)).toMatch(/^Aucune ligne/);
   });

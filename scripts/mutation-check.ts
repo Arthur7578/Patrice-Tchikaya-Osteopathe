@@ -213,7 +213,7 @@ const MUTANTS: Mutant[] = [
   { name: "LanguageSwitcher : toutes les langues cochées", file: "src/components/layout/language-switcher.tsx", find: "{option.locale === current && <Check", replace: "{true && <Check", tests: ["src/components/layout/language-switcher.test.tsx"] },
   { name: "slugs : sélecteur de langue vers le slug de la langue courante", file: "src/components/layout/language-switcher.tsx", find: "(page?.[locale] ? `/${page[locale]}` : path)", replace: "path", tests: ["src/components/layout/language-switcher.test.tsx"] },
   // --- Suivi Vercel Blob (workflow blob-usage.yml) ---
-  { name: "blob : seuil sans déploiement ignoré", file: "src/lib/monitoring/blob-usage.ts", find: "deployments > 0 ? DAILY_LIMIT.withDeployment : DAILY_LIMIT.withoutDeployment", replace: "DAILY_LIMIT.withDeployment", tests: ["src/lib/monitoring/blob-usage.test.ts"] },
+  { name: "blob : seuil relevé les jours de build", file: "src/lib/monitoring/blob-usage.ts", find: "over: day.total > DAILY_LIMIT }", replace: "over: day.total > (deployments > 0 ? 80 : DAILY_LIMIT) }", tests: ["src/lib/monitoring/blob-usage.test.ts"] },
   { name: "blob : autres services comptés", file: "src/lib/monitoring/blob-usage.ts", find: "const advanced = row.ServiceName === BLOB_ADVANCED_SERVICE;", replace: "const advanced = true;", tests: ["src/lib/monitoring/blob-usage.test.ts"] },
   // Contenu et traductions dans le dépôt (issue #52).
   { name: "dépôt : texte non traduit affiché vide (au lieu du français)", file: "src/lib/i18n/localize.ts", find: "if (translated !== undefined) (groups[group] ??= {})[key] = translated;", replace: '(groups[group] ??= {})[key] = translated ?? "";', tests: ["src/lib/i18n/localize.test.ts"] },

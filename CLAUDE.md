@@ -55,7 +55,7 @@ Toute décision non couverte par le plan va dans `docs/DECISIONS.md` (date, déc
   échec, fermée une fois la publication fusionnée. C'est le filet de sécurité si Patrice oublie de prévenir.
   Plans de quartier à régénérer (`maps:check`) : issue à part (étiquette `plans-quartier`), même principe.
   `blob-usage.yml` (`npm run blob:check`, secret `VERCEL_TOKEN`) : opérations Blob avancées du dernier jour, issue
-  `blob-usage` au-delà de 30 (80 si déploiement ce jour-là). Depuis le 03/12/2026, Blob ne sert plus qu'aux photos.
+  `blob-usage` au-delà de 20 par jour. Depuis le 03/12/2026, Blob ne sert plus qu'aux photos.
 
 ## Environnement cloud
 
