@@ -5,7 +5,8 @@
  * Sources (API REST Vercel, jeton `VERCEL_TOKEN`) :
  * - `GET /v1/billing/charges` : lignes FOCUS en JSONL, une par service, jour, région et projet ;
  *   les jours suivent le fuseau de Vercel (début à 08:00 UTC en hiver), pas le jour UTC.
- * - `GET /v6/deployments` : déploiements du projet (previews comprises : chaque build lit le store).
+ * - `GET /v6/deployments` : déploiements du projet (previews comprises), affichés pour le diagnostic seulement : depuis le
+ *   03/12/2026, un build ne lit plus le store (docs/DECISIONS.md, 09/12/2026).
  */
 
 export const BLOB_ADVANCED_SERVICE = "Blob Advanced Operations";
@@ -14,8 +15,11 @@ export const BLOB_SIMPLE_SERVICE = "Blob Simple Operations";
 export const ADVANCED_UNIT_PRICE = 0.0000053;
 export const API = "https://api.vercel.com";
 
-/** Seuils par jour (demande d'Arthur) : au-delà, alerte. Un jour avec déploiement a droit aux lectures du build. */
-export const DAILY_LIMIT = { withoutDeployment: 30, withDeployment: 80 } as const;
+/**
+ * Seuil par jour, avec ou sans déploiement : au-delà, alerte. 20 par jour tenus un mois restent sous le quota (600 / 2 000) ;
+ * l'ancien seuil de 80 les jours de build l'aurait dépassé avant d'alerter (docs/DECISIONS.md, 09/12/2026).
+ */
+export const DAILY_LIMIT = 20;
 
 export type ChargeRow = {
   ServiceName?: string;
@@ -88,8 +92,7 @@ export function countDeployments(createdAt: number[], start: string, end: string
 }
 
 export function judgeDay(day: BlobDay, deployments: number): DayVerdict {
-  const limit = deployments > 0 ? DAILY_LIMIT.withDeployment : DAILY_LIMIT.withoutDeployment;
-  return { ...day, deployments, limit, over: day.total > limit };
+  return { ...day, deployments, limit: DAILY_LIMIT, over: day.total > DAILY_LIMIT };
 }
 
 /** Somme depuis le 1er du mois (UTC) du dernier jour : indicatif, le cycle de facturation Hobby peut différer. */

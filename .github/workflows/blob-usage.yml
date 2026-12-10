@@ -2,8 +2,8 @@ name: Suivi des opérations Vercel Blob
 
 # Chaque jour, ou à la demande : nombre d'opérations Blob « avancées » (list, put…) du dernier jour terminé, pour tout le
 # compte Vercel (quota Hobby de 2 000 par mois, commun à tous les projets), via l'API de facturation de Vercel.
-# Seuils : plus de 30 sur un jour sans déploiement du site, plus de 80 sur un jour avec au moins un déploiement
-# (previews comprises). Le rapport (7 derniers jours, détail par projet) est dans le résumé de chaque exécution.
+# Seuil : plus de 20 sur un jour, avec ou sans déploiement (un build ne lit plus le store depuis le 03/12/2026 ;
+# docs/DECISIONS.md, 09/12/2026). Le rapport (7 derniers jours, détail par projet) est dans le résumé de chaque exécution.
 # Remplace la routine Claude du 02/11, qui n'avait pas accès à Vercel (docs/DECISIONS.md, 21/11/2026).
 #
 # Secret requis : VERCEL_TOKEN (Vercel > Account Settings > Tokens, portée « tout le compte » : limité au projet,
