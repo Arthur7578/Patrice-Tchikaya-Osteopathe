@@ -582,7 +582,7 @@ export const NOTION_SNAPSHOT: SiteContent = {
       title: "Ostéopathe ou kiné : quelle différence ?",
     },
     {
-      description: "Cabinet d'ostéopathie à Dudelange ouvert aux patients de Bettembourg, Kayl, Esch-sur-Alzette et de la région frontalière : réservation et accès.",
+      description: "Cabinet d'ostéopathie à Dudelange, près de Bettembourg, Kayl, Frisange et de la frontière française (Volmerange-les-Mines, Zoufftgen) : accès et rendez-vous.",
       icon: "Footprints",
       notionPageId: "3ed4bf3f-c728-81f6-a0f6-d498781755ca",
       page: {
@@ -613,12 +613,17 @@ export const NOTION_SNAPSHOT: SiteContent = {
               ],
               [
                 {
-                  text: "Les habitants de Dudelange et des communes proches : Bettembourg, Kayl, Rumelange, Esch-sur-Alzette.",
+                  text: "Les habitants des communes qui touchent Dudelange : Bettembourg au nord, Kayl à l'ouest, Frisange à l'est.",
                 },
               ],
               [
                 {
-                  text: "Les habitants de la région frontalière côté français, par exemple Volmerange-les-Mines ou Zoufftgen.",
+                  text: "Les habitants des communes un peu plus éloignées du sud du pays, comme Rumelange, Esch-sur-Alzette, Schifflange, Mondercange ou Roeser.",
+                },
+              ],
+              [
+                {
+                  text: "Les habitants de la région frontalière côté français : Volmerange-les-Mines et Zoufftgen, qui touchent Dudelange, mais aussi Ottange, Kanfen, Hettange-Grande ou Thionville.",
                 },
               ],
               [
@@ -634,6 +639,78 @@ export const NOTION_SNAPSHOT: SiteContent = {
             level: 2,
             text: [
               {
+                text: "Venir au cabinet",
+              },
+            ],
+            type: "heading",
+          },
+          {
+            text: [
+              {
+                text: "Le cabinet est situé 46 Avenue Grande-Duchesse Charlotte, 3440 Dudelange, à 280 mètres de la gare de Dudelange-Ville.",
+              },
+            ],
+            type: "paragraph",
+          },
+          {
+            items: [
+              [
+                {
+                  bold: true,
+                  text: "En train",
+                },
+                {
+                  text: " : la ligne CFL qui relie Bettembourg, Dudelange et Volmerange-les-Mines dessert la gare de Dudelange-Ville. Elle est pratique depuis Bettembourg comme depuis la Moselle.",
+                },
+              ],
+              [
+                {
+                  bold: true,
+                  text: "En voiture, en bus, à pied",
+                },
+                {
+                  text: " : stationnement, arrêts de bus et accessibilité sont à jour dans la rubrique ",
+                },
+                {
+                  href: "/#acces",
+                  text: "Infos pratiques",
+                },
+                {
+                  text: " de la page d'accueil.",
+                },
+              ],
+            ],
+            ordered: false,
+            type: "list",
+          },
+          {
+            level: 2,
+            text: [
+              {
+                text: "Vous habitez plus au nord ?",
+              },
+            ],
+            type: "heading",
+          },
+          {
+            text: [
+              {
+                text: "Patrice consulte aussi dans un second cabinet, à Luxembourg-Gare (5 Rue Caspar-Mathias Spoo, 2546 Luxembourg) : mêmes séances, même tarif. Si vous habitez ou travaillez à Luxembourg-Ville, il sera sans doute plus pratique. Les deux adresses sont dans la rubrique ",
+              },
+              {
+                href: "/#acces",
+                text: "Infos pratiques",
+              },
+              {
+                text: ".",
+              },
+            ],
+            type: "paragraph",
+          },
+          {
+            level: 2,
+            text: [
+              {
                 text: "Prendre rendez-vous depuis la région frontalière",
               },
             ],
@@ -643,30 +720,6 @@ export const NOTION_SNAPSHOT: SiteContent = {
             text: [
               {
                 text: "La réservation se fait en ligne, à toute heure, en choisissant un créneau : aucun appel n'est nécessaire. Vous pouvez aussi appeler le cabinet, y compris pour demander si une séance est adaptée à votre cas. La séance dure 45 minutes et ne nécessite pas d'ordonnance.",
-              },
-            ],
-            type: "paragraph",
-          },
-          {
-            level: 2,
-            text: [
-              {
-                text: "Venir au cabinet",
-              },
-            ],
-            type: "heading",
-          },
-          {
-            text: [
-              {
-                text: "Le cabinet est situé 46 Avenue Grande-Duchesse Charlotte, 3440 Dudelange. Les informations sur le train, le bus, le stationnement et l'accessibilité sont à jour dans la rubrique ",
-              },
-              {
-                href: "/#acces",
-                text: "Infos pratiques",
-              },
-              {
-                text: " de la page d'accueil.",
               },
             ],
             type: "paragraph",
@@ -735,6 +788,23 @@ export const NOTION_SNAPSHOT: SiteContent = {
             level: 3,
             text: [
               {
+                text: "Je viens de Bettembourg ou de Kayl : quel cabinet choisir ?",
+              },
+            ],
+            type: "heading",
+          },
+          {
+            text: [
+              {
+                text: "Le cabinet de Dudelange, le plus proche du sud du pays. Celui de Luxembourg-Gare convient mieux si vous passez par la capitale.",
+              },
+            ],
+            type: "paragraph",
+          },
+          {
+            level: 3,
+            text: [
+              {
                 text: "Comment réserver si je viens de l'autre côté de la frontière ?",
               },
             ],
@@ -766,8 +836,8 @@ export const NOTION_SNAPSHOT: SiteContent = {
             type: "paragraph",
           },
         ],
-        lastEdited: "2026-10-02T22:32:00.000Z",
-        wordCount: 361,
+        lastEdited: "2026-12-12T09:39:00.000Z",
+        wordCount: 504,
       },
       slug: "osteopathe-pres-de-dudelange",
       title: "Ostéopathe près de Dudelange",
