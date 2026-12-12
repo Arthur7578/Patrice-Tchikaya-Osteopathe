@@ -15,12 +15,14 @@ jobs:
       - name: curl brut
         run: |
           curl -sS -o curl.html -w "status=%{http_code} size=%{size_download}\n" -A "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0 Safari/537.36" https://www.doctena.lu/fr/practitioner/patrice-tchikaya || true
+          grep -o -i -E "cloudflare|captcha|challenge|datadome|akamai|access denied|<title>[^<]*" curl.html | sort | uniq -c | head || true
           grep -o -i "horaires d.ouverture" curl.html | head -3 || true
           grep -o -E "[0-9]{2}:[0-9]{2}\s*[–-]\s*[0-9]{2}:[0-9]{2}" curl.html | head -20 || true
       - name: navigateur
         run: |
-          npm init -y >/dev/null && npm i playwright@1.57.0 >/dev/null && npx playwright install --with-deps chromium >/dev/null
-          node scripts/probe/doctena-probe.mjs
+          mkdir -p /tmp/pw && (cd /tmp/pw && npm init -y >/dev/null && npm i playwright-core@1.57.0 >/dev/null)
+          cp scripts/probe/doctena-probe.mjs /tmp/pw/ && CHROME=$(which google-chrome) node /tmp/pw/doctena-probe.mjs
+          echo "--- page.txt (début) ---"; head -c 6000 probe-out/page.txt
       - uses: actions/upload-artifact@v4
         if: always()
         with:

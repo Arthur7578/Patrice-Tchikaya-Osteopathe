@@ -1,9 +1,10 @@
 // Sonde temporaire : la page Doctena est-elle lisible depuis GitHub Actions ? (à supprimer après le test)
-import { chromium } from "playwright";
+import { chromium } from "playwright-core";
 import { writeFileSync, mkdirSync } from "node:fs";
+process.chdir(process.env.GITHUB_WORKSPACE);
 mkdirSync("probe-out", { recursive: true });
 const url = "https://www.doctena.lu/fr/practitioner/patrice-tchikaya";
-const browser = await chromium.launch();
+const browser = await chromium.launch({ executablePath: process.env.CHROME });
 const page = await browser.newPage({ locale: "fr-FR" });
 const api = [];
 page.on("response", async (r) => {
