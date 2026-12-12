@@ -1,6 +1,6 @@
 <!--
-Brouillon élargi du 09/12/2026 (communes voisines), à valider avant d'être collé dans Notion. Voir README.md,
-section « Près de Dudelange : version élargie ». Description courte proposée (157 caractères) :
+Version élargie (communes voisines), validée par Patrice et collée dans Notion le 12/12/2026. Voir README.md,
+section « Près de Dudelange : version élargie ». Description courte (157 caractères) :
 Cabinet d'ostéopathie à Dudelange, près de Bettembourg, Kayl, Frisange et de la frontière française (Volmerange-les-Mines, Zoufftgen) : accès et rendez-vous.
 -->
 Le cabinet de Patrice Tchikaya se trouve à Dudelange, dans le sud du Luxembourg, tout près de la frontière française. Il est ouvert à tous les patients, qu'ils habitent Dudelange, une commune voisine ou l'autre côté de la frontière. Cette page vous aide à préparer votre venue, où que vous habitiez.

@@ -39,22 +39,21 @@ Colonnes Notion : titre de la ligne (= h1 et début du `<title>`), `slug URL`, `
 - Langues parlées au cabinet : non mentionnées (clé `Langues_Parlees` vide dans Notion). À ajouter si utile aux frontaliers.
 - Les infos train / bus / stationnement renvoient vers « Infos pratiques » (`/#acces`) au lieu d'être recopiées.
 
-## Près de Dudelange : version élargie (09/12/2026, à valider)
+## Près de Dudelange : version élargie (validée par Patrice, collée dans Notion le 12/12/2026)
 
 Demande d'Arthur : être visible sur une douzaine de communes autour de Dudelange. Une seule page enrichie, pas une
 page par commune (pages satellites, PLAN §10.1). Le fichier `osteopathe-pres-de-dudelange.md` contient la nouvelle
-version ; elle n'est **pas encore dans Notion**.
+version, identique au corps de la page Notion depuis le 12/12/2026 (`Description_Courte` mise à jour aussi).
 
 - **Vérifié** (recherche web du 09/12) : communes qui touchent Dudelange = Bettembourg (nord), Kayl (ouest), Frisange
   (est), Volmerange-les-Mines et Zoufftgen (France). La ligne CFL Bettembourg – Dudelange – Volmerange-les-Mines dessert
   Dudelange-Ville. Le cabinet est à 280 m de cette gare (déjà dans Notion).
-- **À confirmer par Patrice** : les communes plus éloignées (Rumelange, Esch-sur-Alzette, Schifflange, Mondercange,
-  Roeser ; Ottange, Kanfen, Hettange-Grande, Thionville). Ne garder que celles d'où viennent vraiment des patients.
-- **À confirmer** : la phrase sur le cabinet de Luxembourg-Gare (« plus pratique depuis Luxembourg-Ville ») et la
+- **Confirmé par Patrice (10/12)** : les communes plus éloignées (Rumelange, Esch-sur-Alzette, Schifflange, Mondercange,
+  Roeser ; Ottange, Kanfen, Hettange-Grande, Thionville).
+- **Validés avec la liste** : la phrase sur le cabinet de Luxembourg-Gare (« plus pratique depuis Luxembourg-Ville ») et la
   nouvelle question « Je viens de Bettembourg ou de Kayl : quel cabinet choisir ? ».
 - Aucun temps de trajet ni distance depuis les communes : toujours non vérifiés.
-- Une fois validé : coller le texte dans le corps de la page Notion, mettre à jour `Description_Courte`, puis `/publier-notion`
-  (traductions dans les 4 langues, PR).
+- Reste : `/publier-notion` (instantané, traductions dans les 4 langues).
 
 ## Hors périmètre (décision d'Arthur, 30/09/2026)
 Aucune page sur le remboursement ou la prise en charge : sujet jugé trop incertain. Les pages n'en parlent pas.
