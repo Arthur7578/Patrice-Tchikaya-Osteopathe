@@ -4,7 +4,7 @@ import type {
 import { LOCALE_META, localePath, type Locale } from "@/config/i18n";
 import { SITE_URL } from "@/config/site";
 import { getCopy } from "@/content/ui-copy";
-import { googleBusinessUrls, locationBooking, placeNames } from "@/lib/content/locations";
+import { cityNames, googleBusinessUrls, locationBooking, placeNames } from "@/lib/content/locations";
 import type { Motif, MotifPage, PracticeLocation, SiteContent } from "@/lib/content/types";
 import { googleMapsSearchUrl } from "@/lib/maps";
 
@@ -60,7 +60,7 @@ export function buildSiteGraph(c: SiteContent): Graph {
     telephone: c.contact.phoneE164,
     image: images.length > 0 ? images : undefined,
     areaServed: [
-      ...placeNames(c).map((name) => ({ "@type": "City", name })),
+      ...cityNames(c).map((name) => ({ "@type": "City", name })),
       { "@type": "Country", name: "Luxembourg" },
     ],
     medicalSpecialty: "https://schema.org/Musculoskeletal",
