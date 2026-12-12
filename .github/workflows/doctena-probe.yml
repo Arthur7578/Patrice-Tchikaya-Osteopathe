@@ -1,0 +1,30 @@
+name: Sonde Doctena (temporaire)
+# Test ponctuel : la page Doctena de Patrice est-elle lisible depuis GitHub Actions ? À supprimer après le test.
+on:
+  push:
+    branches: [claude/peaceful-heisenberg-s3fq9x]
+    paths: [".github/workflows/doctena-probe.yml", "scripts/probe/**"]
+permissions:
+  contents: read
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v5
+      - name: curl brut
+        run: |
+          curl -sS -o curl.html -w "status=%{http_code} size=%{size_download}\n" -A "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0 Safari/537.36" https://www.doctena.lu/fr/practitioner/patrice-tchikaya || true
+          grep -o -i "horaires d.ouverture" curl.html | head -3 || true
+          grep -o -E "[0-9]{2}:[0-9]{2}\s*[–-]\s*[0-9]{2}:[0-9]{2}" curl.html | head -20 || true
+      - name: navigateur
+        run: |
+          npm init -y >/dev/null && npm i playwright@1.57.0 >/dev/null && npx playwright install --with-deps chromium >/dev/null
+          node scripts/probe/doctena-probe.mjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: doctena-probe
+          path: |
+            probe-out
+            curl.html
