@@ -56,5 +56,24 @@ version, identique au corps de la page Notion depuis le 12/12/2026 (`Description
   par « Le cabinet reçoit tous les patients, d'où qu'ils viennent. » (plus court, même sens).
 - Aucun temps de trajet ni distance depuis les communes : toujours non vérifiés.
 
+## Enfant et nourrisson : brouillons du 13/12/2026 (issue #80, non validés)
+
+Deux lignes créées dans Notion (`Motifs_Consultation`, `Type` = Page d'information, `Page_Validée` **décochée**) :
+`osteopathe-enfant-dudelange.md` (`/osteopathe-enfant-dudelange`, icône `PersonStanding`) et
+`osteopathe-nourrisson-dudelange.md` (`/osteopathe-nourrisson-dudelange`, icône `Baby`). Rien n'est publié tant que Patrice
+n'a pas coché `Page_Validée`. Ensuite : `/publier-notion`.
+
+Points à faire valider par Patrice :
+- **Les deux pages** : déroulement de séance décrit (questions, examen, gestes doux, conseils). Durée et tarif volontairement
+  absents : sont-ils les mêmes que pour un adulte (45 min, même tarif) ? « Des créneaux sont souvent disponibles le jour même » :
+  d'accord pour l'écrire ?
+- **Enfant** : motifs listés (cartable, écrans, sport, croissance, suites d'entorse après avis médical). Présence d'un parent
+  pendant toute la séance pour un mineur : est-ce sa règle ? Signaux d'alerte : justes et suffisants ?
+- **Nourrisson** : motifs listés (tête toujours du même côté, tête qui s'aplatit, inconfort, naissance difficile). Coliques,
+  reflux et sommeil volontairement non cités comme motifs (preuves faibles, risque de promesse). Formation spécifique à
+  l'ostéopathie du nourrisson : à mentionner s'il en a une. Signaux d'alerte et renvoi vers le pédiatre et le 112 : justes ?
+- Type : « Page d'information » (listée dans « Bon à savoir », pas de carte sur l'accueil). Passer en « Motif » si Patrice
+  veut une carte sur l'accueil.
+
 ## Hors périmètre (décision d'Arthur, 30/09/2026)
 Aucune page sur le remboursement ou la prise en charge : sujet jugé trop incertain. Les pages n'en parlent pas.
