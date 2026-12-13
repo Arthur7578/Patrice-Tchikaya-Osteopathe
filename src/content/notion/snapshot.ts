@@ -608,7 +608,7 @@ export const NOTION_SNAPSHOT: SiteContent = {
             items: [
               [
                 {
-                  text: "Tout patient est le bienvenu. De passage, résident de proximité, ou résident lointain.",
+                  text: "Le cabinet reçoit tous les patients, d'où qu'ils viennent.",
                 },
               ],
               [
@@ -836,8 +836,8 @@ export const NOTION_SNAPSHOT: SiteContent = {
             type: "paragraph",
           },
         ],
-        lastEdited: "2026-12-12T09:39:00.000Z",
-        wordCount: 504,
+        lastEdited: "2026-12-13T21:50:00.000Z",
+        wordCount: 500,
       },
       slug: "osteopathe-pres-de-dudelange",
       title: "Ostéopathe près de Dudelange",
