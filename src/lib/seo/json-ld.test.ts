@@ -92,7 +92,7 @@ describe("buildSiteGraph", () => {
     expect(org.subOrganization).toEqual([{ "@id": dudelange!["@id"] }, { "@id": gare!["@id"] }]);
     expect(org.areaServed).toEqual([
       { "@type": "City", name: "Dudelange" },
-      { "@type": "City", name: "Luxembourg-Gare" },
+      { "@type": "City", name: "Luxembourg" }, // la ville, pas le quartier « Luxembourg-Gare »
       { "@type": "Country", name: "Luxembourg" },
     ]);
     expect(site.find((n) => n["@type"] === "Person")!.workLocation).toEqual([{ "@id": dudelange!["@id"] }, { "@id": gare!["@id"] }]);
