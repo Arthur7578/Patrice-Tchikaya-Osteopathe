@@ -52,8 +52,10 @@ version, identique au corps de la page Notion depuis le 12/12/2026 (`Description
   Roeser ; Ottange, Kanfen, Hettange-Grande, Thionville).
 - **Validés avec la liste** : la phrase sur le cabinet de Luxembourg-Gare (« plus pratique depuis Luxembourg-Ville ») et la
   nouvelle question « Je viens de Bettembourg ou de Kayl : quel cabinet choisir ? ».
+- 13/12 (Arthur) : « Tout patient est le bienvenu. De passage, résident de proximité, ou résident lointain. » remplacée
+  par « Le cabinet reçoit tous les patients, d'où qu'ils viennent. » (plus court, même sens). Patrice avait écrit la
+  phrase d'origine : à lui signaler.
 - Aucun temps de trajet ni distance depuis les communes : toujours non vérifiés.
-- Reste : `/publier-notion` (instantané, traductions dans les 4 langues).
 
 ## Hors périmètre (décision d'Arthur, 30/09/2026)
 Aucune page sur le remboursement ou la prise en charge : sujet jugé trop incertain. Les pages n'en parlent pas.
