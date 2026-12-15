@@ -526,6 +526,14 @@ describe("plusieurs cabinets", () => {
     expect(text).toContain(COPY.infos.sharedTitle(2));
     expect(text.indexOf(COPY.infos.sharedTitle(2))).toBeGreaterThan(text.indexOf(dudelange!.street));
     expect(text.split(C.consultation.durationLabel)).toHaveLength(2);
+    // Infos communes visibles : seulement l'essentiel ; paiement, remboursement, langues restent repliés.
+    const shared = root.querySelectorAll("h3").find((h) => h.text === COPY.infos.sharedTitle(2))!;
+    const dl = shared.nextElementSibling!;
+    expect(dl.tagName).toBe("DL");
+    const { labels } = COPY.infos;
+    const sharedLabels = dl.querySelectorAll("dd > p.font-semibold").map((p) => p.text);
+    expect(sharedLabels.length).toBeGreaterThan(0);
+    for (const folded of [labels.payment, labels.reimbursement, labels.languages]) expect(sharedLabels).not.toContain(folded);
   });
 
   it("PracticalInfo : carte du pays gardée en réserve (pas affichée) ; sans plan de quartier généré, pas de plan", () => {

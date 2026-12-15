@@ -89,7 +89,7 @@ mutant qui a survécu aux deux passages.
 | `paiement/page.tsx` | Clés React `` `${i}-${card.title}` `` | Une clé ne change pas le HTML rendu. |
 | `paiement/page.tsx` | `paragraphs` : `split(/\n+/)` sans `+`, `line.trim()` retiré | Lignes vides filtrées ensuite ; les espaces en début et fin de paragraphe ne s'affichent pas en HTML. |
 | `confidentialite/page.tsx` | `process.env.NEXT_PUBLIC_GTM_ID ?? ""` → autre texte | Sans identifiant, un texte quelconque est refusé comme la chaîne vide. |
-| `layout.tsx` | Options de `Plus_Jakarta_Sans` (`subsets`, `display`, `variable`) | `next/font` est remplacé dans les tests (il n'existe qu'au build) ; le build et l'e2e (une seule police chargée) le vérifient. |
+| `fonts.ts` | Options de `Plus_Jakarta_Sans` (`subsets`, `display`, `variable`) | `next/font` est remplacé dans les tests (il n'existe qu'au build) ; le build et l'e2e (une seule police chargée) le vérifient. |
 
 ## src/components (groupe `components`)
 
@@ -108,4 +108,21 @@ mutant qui a survécu aux deux passages.
 | `sections/practical-info.tsx` | Classes de la grille (`DL`) | Style seulement. |
 | `sections/reviews.tsx` | Clé React des avis | Une clé ne change pas le HTML rendu. |
 | `sections/about.tsx`, `motifs.tsx`, `reviews.tsx` | Délai d'apparition `i * 0.08` → `i / 0.08` | Animation : vérifiée par l'e2e (chaque section animée finit visible), pas par vitest. |
+| `layout/language-switcher.tsx`, `sections/location-chooser.tsx`, `ui/directions-link.tsx` | `noSubscribe` (`() => () => {}` → `() => undefined`), `isServer` (`false` → `undefined`), `noHash` (`""` → autre texte) | Abonnement sans effet (rien à désabonner) ; `undefined` se comporte comme `false` ; aucune ancre ne vaut « Stryker was here! ». |
+| `layout/language-switcher.tsx` | `pages = []` → `["…"]`, `variant = "dropdown"` → `""` | Une chaîne n'a la clé d'aucune langue : aucune page trouvée, comme avec `[]` ; seul `"inline"` change l'affichage. |
+| `layout/language-switcher.tsx` | `if (!details)` → `if (false)`, `querySelector("summary")?.` → `.`, dépendances `[]` → `["…"]` | Ref et `<summary>` toujours présents quand l'effet s'exécute ; tableau constant. |
+| `layout/language-switcher.tsx`, `layout/mobile-menu.tsx` (`ITEM_LINK`), `layout/site-header.tsx` (`NAV_LINK`) | Classes CSS des liens | Style seulement. |
+| `layout/site-header.tsx` | `m.slugs ? [m.slugs] : []` → `: ["…"]` | Comme `pages = ["…"]` ci-dessus : une chaîne ne correspond à aucune page. |
+| `ui/call-action.tsx` | Clés React `"main"` et `` `sep-${i}` `` → `""` | Une clé ne change pas le HTML rendu. |
+| `sections/location-chooser.tsx` | Carte du pays : `MAP_VIEWBOX`, `COUNTRY`, `labelLeft`, coordonnées et `textAnchor` des textes, `active` des pastilles (lignes `PinNumber` et `const active = !interactive \|\| …`) | Carte réservée à `countryMap`, que `PracticalInfo` ne passe pas (carte gardée en réserve) ; positions et couleurs seulement. |
+| `sections/location-chooser.tsx` | `const active = interactive && i === selected` (toutes variantes), `tabClass`, `listClass` | Style des onglets seulement ; `aria-selected` et `hidden` utilisent `selected` directement (testés). |
+| `sections/location-chooser.tsx` | `useState({ status: "idle" })` → `{}` ou `""`, `state.status === "done" ?` → `true ?` | Statut inconnu : aucun message, comme « idle » ; hors « done », `state.distances` vaut `undefined`, traité comme `null`. |
+| `sections/location-chooser.tsx` | `closestId` : `[0]?.[0]` → `[0][0]`, `tabs.current[index]?.focus()` → `.focus()` | Appelé seulement avec au moins une distance ; l'onglet visé est toujours monté. |
+| `sections/location-chooser.tsx`, `sections/practical-info.tsx` | `anchors ?? []` / `anchors: … : []` → `["…"]`, `useRef([])` → `["…"]`, dépendances `[]` → `["…"]` | Aucune ancre ne vaut « #Stryker was here » ; les refs sont réécrites au rendu ; tableau constant. |
+| `sections/practical-info.tsx` | `mapLabel` : `filter((l) => l.geo)` retiré ou remplacé | Libellé de la carte du pays, jamais affichée depuis `PracticalInfo` (`countryMap` absent). |
+| `sections/practical-info.tsx` | Ligne « mobile » : `id: "mobile"` → `""`, `: []` → `["…"]` | L'id n'est qu'une clé React ; `Folded` ignore les lignes sans contenu (`filter((row) => row.node)`). |
+| `sections/practical-info.tsx` | `n !== undefined && <LocationNumber …>` → `true` / `false` | `LocationPanel` n'est jamais appelé avec `n` (pas de carte du pays) ; `true` ne s'affiche pas en React. |
+| `sections/practical-info.tsx` | Classes `line`, `icon`, `body`, `action` des fiches | Style seulement. |
+| `sections/practical-info.tsx` | `splitHoursLine` : `/^…(.+)$/` → sans `$` | `(.+)` va déjà jusqu'au bout d'une ligne sans saut de ligne. |
+| `sections/reviews.tsx` | `buttonVariants({ variant: "secondary" })` → `{}` ou `""` | Style du bouton « voir plus » seulement. |
 | `ui/reveal.tsx` | Paramètres de l'animation (opacité, décalage, `once`, marge, durée, courbe) | Idem : l'e2e vérifie que tout finit visible, sans JavaScript et en mouvement réduit compris. |

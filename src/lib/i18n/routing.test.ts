@@ -14,6 +14,7 @@ describe("preferredLocale (Accept-Language)", () => {
     ["de;q=0.5, pt; q=0.8", "pt"], // espace après « ; »
     ["fr;q=0.1, de ;q=0.9", "de"], // espace avant « ; »
     ["pt; q=0.5, de;q=0.8", "de"], // espace après « ; » sur la langue la moins préférée
+    ["pt;q=0.5, de;level=1", "de"], // paramètre autre que q : poids 1 par défaut
     ["it,es", null],
     ["*", null],
     ["pt;q=0", null], // q=0 : refusée
