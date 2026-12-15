@@ -44,3 +44,20 @@ describe("texte enrichi ↔ balisage de traduction", () => {
     expect(markupToRichText(markup, ["https://a.test"])).toBeNull();
   });
 });
+
+describe("markupToRichText : balisage invalide ou cas limites", () => {
+  it("lien ouvert dans un lien, ou jamais fermé : null", () => {
+    expect(markupToRichText('<a n="0">x <a n="1">y</a></a>', ["/a", "/b"])).toBeNull();
+    expect(markupToRichText('<a n="0">x', ["/a"])).toBeNull();
+  });
+
+  it("numéro de lien à deux chiffres", () => {
+    const hrefs = Array.from({ length: 11 }, (_, i) => `/p${i}`);
+    expect(markupToRichText('<a n="10">dix</a>', hrefs)).toEqual([{ text: "dix", href: "/p10" }]);
+  });
+
+  it("italique ou code différent : segments séparés", () => {
+    expect(markupToRichText("<i>a</i>b", [])).toEqual([{ text: "a", italic: true }, { text: "b" }]);
+    expect(markupToRichText("<code>a</code>b", [])).toEqual([{ text: "a", code: true }, { text: "b" }]);
+  });
+});

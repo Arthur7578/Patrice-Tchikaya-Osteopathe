@@ -57,3 +57,30 @@ describe("validateTranslation", () => {
   });
 });
 
+describe("validateTranslation : cas limites", () => {
+  it("réponse qui n'est pas un objet (texte) : une seule erreur « json », expliquée", () => {
+    expect(validateTranslation({ a: "x" }, "texte")).toEqual([{ key: null, code: "json", reason: "the reply was not a JSON object" }]);
+  });
+
+  it("balises dans un autre ordre : acceptées ; numéro de lien à deux chiffres changé : refusé", () => {
+    expect(check({ a: "<b>un</b> <i>deux</i>" }, { a: "<i>two</i> <b>one</b>" })).toEqual([]);
+    expect(check({ a: '<a n="10">x</a>' }, { a: '<a n="11">x</a>' })).toEqual(["a tags"]);
+  });
+
+  it("chaque problème est expliqué au traducteur (raison renvoyée avec la demande de correction)", () => {
+    const problems = validateTranslation(
+      { a: "x", b: "<b>y</b>", c: "Bonjour", d: "Patrice Tchikaya" },
+      { a: " ", b: "y", c: "Hallo Arzt", d: "Dr Tchikaya" },
+      ["Tchikaya"],
+    );
+    const doctor = (word: string) =>
+      `it mentions a doctor ("${word}") more often than the French text does; the osteopath must never be presented as a doctor, so translate without that mention`;
+    expect(problems.map((p) => [p.key, p.code, p.reason])).toEqual([
+      ["a", "missing", "the translation is missing or empty"],
+      ["b", "tags", "the inline tags differ from the French text; keep exactly the same tags"],
+      ["c", "doctor", doctor("Arzt")],
+      ["d", "doctor", doctor("Dr")],
+      ["d", "title", "it gives the practitioner a doctor title; remove it"],
+    ]);
+  });
+});
