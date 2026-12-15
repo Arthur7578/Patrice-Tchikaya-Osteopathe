@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { formatOpeningHours, formatRating, formatReviewDate, frenchNbsp } from "./format";
+import { formatOpeningHours, formatRating, formatReviewDate, frenchNbsp, typography, withColon } from "./format";
 
 describe("format", () => {
   it("formate note, date et horaires en français", () => {
@@ -49,5 +49,14 @@ describe("format : cas limites", () => {
 
   it("espaces insécables : plusieurs espaces saisis deviennent une seule insécable", () => {
     expect(frenchNbsp("«  Wero  »  :  oui")).toBe("« Wero » :  oui");
+  });
+
+  it("typographie et deux-points : espace insécable en français seulement", () => {
+    expect(typography("fr")("Tarif : 80 €")).toBe("Tarif\u00a0: 80 €");
+    for (const locale of ["de", "en", "lb", "pt"] as const) {
+      expect(typography(locale)("Preis : 80 €")).toBe("Preis : 80 €");
+      expect(withColon("Price", locale)).toBe("Price:");
+    }
+    expect(withColon("Tarif", "fr")).toBe("Tarif :");
   });
 });

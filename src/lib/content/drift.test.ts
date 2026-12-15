@@ -54,4 +54,14 @@ describe("contentDrift", () => {
     expect(line).toContain("…");
     expect(line.length).toBeLessThan(260);
   });
+
+  it("tronque au-delà de 90 caractères, pas à 90 exactement", () => {
+    const exact = "x".repeat(88); // 90 caractères avec les guillemets JSON
+    expect(contentDrift({ a: exact }, { a: "y" })).toEqual([`a : publié ${JSON.stringify(exact)} ≠ Notion "y"`]);
+  });
+
+  it("liste remplacée par un objet (ou l'inverse) : écart signalé, même vides", () => {
+    expect(contentDrift({ a: [] }, { a: {} })).toEqual(["a : publié [] ≠ Notion {}"]);
+    expect(contentDrift({ a: {} }, { a: [] })).toEqual(["a : publié {} ≠ Notion []"]);
+  });
 });

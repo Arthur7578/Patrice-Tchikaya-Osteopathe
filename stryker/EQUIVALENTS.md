@@ -29,6 +29,9 @@ mutant qui a survécu aux deux passages.
 | `parse.ts` | `Number(m[2] ?? "0")` → `Number(m[2] ?? "")` | `Number("")` vaut 0. |
 | `payment-page.ts` | `keyOf` : `/^_+\|_+$/g` → `/^_\|_+$/g` ou `/^_+\|_$/g` ; `fold` : `.trim()` retiré | Les caractères non alphanumériques (espaces compris) deviennent un seul « _ », retiré aux extrémités ; `fold` ne sert qu'à `keyOf`. |
 | `rows.ts` | `/[^a-z0-9]+/g` → `/[^a-z0-9]/g` ; `split(/[,;\n]+/)` sans `+` | Remplacement par une chaîne vide identique ; les morceaux vides sont ignorés. |
+| `rows.ts` | `parseIds` : `!chosen.includes(id)` → `true` | Un doublon dans la liste choisie ne change rien : `resolveRowSelection` filtre `allowed` avec `includes`. |
+| `snapshot-file.ts` | Comparateur du tri des clés (`a < b ? -1 : a > b ? 1 : 0`) : `<=`, `>=`, `true`, `false` | Les clés d'un objet sont uniques (jamais égales), et le tri de V8 ne distingue qu'un résultat négatif du reste : 0 et 1 donnent le même ordre. |
+| `variables.ts` | `isTextVariable` : `name !== null` → `true` | `Object.hasOwn(TEXT_VARIABLES, null)` vaut déjà `false`. |
 
 ## src/lib/notion (groupe `notion`)
 
