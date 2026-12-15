@@ -86,6 +86,20 @@ describe("MobileMenu", () => {
     expect(toggle()).toHaveAttribute("aria-expanded", "false");
   });
 
+  it("choisir une section (lien d'ancre) ferme aussi le menu ; contenu ajouté (langues) sous la navigation, séparé", () => {
+    render(
+      <MobileMenu home={HOME_LINK} links={NAV} labels={COPY.menu}>
+        <p>Langues</p>
+      </MobileMenu>,
+    );
+    fireEvent.click(toggle());
+    fireEvent.click(screen.getByRole("link", { name: NAV[0]!.label }));
+    expect(toggle()).toHaveAttribute("aria-expanded", "false");
+    const extra = screen.getByText("Langues", { selector: "p" }).parentElement!;
+    expect(extra.tagName).toBe("DIV");
+    expect(extra.parentElement!.tagName).toBe("NAV");
+  });
+
   it("passer en largeur desktop (≥ 1024 px) ferme le menu", () => {
     render(<MobileMenu home={HOME_LINK} links={NAV} labels={COPY.menu} />);
     fireEvent.click(toggle());

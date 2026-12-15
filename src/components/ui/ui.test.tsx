@@ -3,6 +3,7 @@ import { JsonLd } from "@/components/seo/json-ld";
 import { render } from "@/test/render";
 import { ImagePlaceholder } from "./image-placeholder";
 import { Button, buttonVariants } from "./button";
+import { LocationNumber } from "./location-number";
 import { StarRating } from "./star-rating";
 
 describe("StarRating", () => {
@@ -77,5 +78,13 @@ describe("ImagePlaceholder", () => {
     const root = render(<ImagePlaceholder />);
     expect(root.querySelector('[aria-hidden="true"]')?.text.trim()).toBe("PT");
     expect(render(<ImagePlaceholder monogram="JT" />).text.trim()).toBe("JT");
+  });
+});
+
+describe("LocationNumber", () => {
+  it("pastille décorative avec le numéro du cabinet", () => {
+    const span = render(<LocationNumber n={2} />).querySelector("span")!;
+    expect(span.text).toBe("2");
+    expect(span.getAttribute("aria-hidden")).toBe("true");
   });
 });
