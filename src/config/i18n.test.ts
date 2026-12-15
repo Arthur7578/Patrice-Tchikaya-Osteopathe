@@ -78,5 +78,8 @@ describe("LOCALE_META", () => {
 describe("localeAlternates : chemin absent pour une langue", () => {
   it("ni la langue ni le français : accueil", () => {
     expect(localeAlternates("de", { en: "/back-pain" }).canonical).toBe("/de");
+    // En français, l'accueil garde sa barre : « / », jamais une adresse vide.
+    expect(localeAlternates("fr", { en: "/back-pain" }).canonical).toBe("/");
+    expect(localeAlternates("de", { en: "/back-pain" }).languages?.["x-default"]).toBe("/");
   });
 });

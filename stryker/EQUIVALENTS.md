@@ -5,7 +5,7 @@ tuer. S'y ajoutent, pour les pages (groupe `app`), des mutants qui ne changent q
 générées, colonnes d'une grille) ou une configuration que seuls le build et l'e2e voient (`next/font`). Cette liste évite de refaire l'analyse à chaque rapport (`mutation.yml`, résumé du job). Elle est repérée
 par le code d'origine plutôt que par numéro de ligne, qui change au fil des modifications.
 
-Un survivant absent de cette liste est un trou de test à examiner. Dernière revue complète : 01/10/2026, après un
+Un survivant absent de cette liste est un trou de test à examiner. Dernière revue complète : 15/12/2026 (issue #79), après un
 passage complet sans cache puis une relance de chaque survivant sur toute son étendue (plages `fichier:début-fin` :
 une plage d'une seule ligne ignore les mutants écrits sur plusieurs lignes). Chaque ligne ci-dessous correspond à un
 mutant qui a survécu aux deux passages.
@@ -53,6 +53,15 @@ mutant qui a survécu aux deux passages.
 | `todo.ts` | `name.split(/\s+/)` → `split(/\s/)` | Les morceaux vides sont écartés par `hasTitleBeforeName` (noms d'une lettre ou moins). |
 | `validate.ts` | `tagsOf` : `?? []` → `?? ["…"]` ; `names = []` → `["…"]` | Deux textes sans balise donnent le même tableau ; le nom de remplacement n'apparaît dans aucun texte. |
 
+## src/config et src/lib (groupe `lib-config`)
+
+| Fichier | Code d'origine → mutant | Pourquoi rien ne change |
+| --- | --- | --- |
+| `config/i18n.ts` | `if (ENABLED_LOCALES.length < 2) return { canonical }` → `if (false)`, `<= 2`, `{}` | Les 5 langues sont publiées : la branche « une seule langue » n'est jamais prise. À revoir si une langue est retirée. |
+| `lib/street-map-build.ts` | Valeurs par défaut de `out` (`public/maps`, `src/content/street-maps.json`) | Les tests passent toujours un dossier temporaire ; le script `maps:build` utilise ces valeurs, vérifiées par `maps:check` en CI. |
+| `lib/street-map-build.ts` | `.webp({ quality: 80 })` → `{}` ; message `console.log` | Qualité de compression et message de progression seulement. |
+| `lib/street-map.ts` | `< 1e-6` → `<= 1e-6` (latitude ou longitude) | Écart d'exactement un millionième de degré (environ 10 cm) : sans effet sur un plan de quartier. |
+
 ## src/lib/notion (groupe `notion`)
 
 | Fichier | Code d'origine → mutant | Pourquoi rien ne change |
@@ -64,6 +73,7 @@ mutant qui a survécu aux deux passages.
 | `fetch-content.ts` | `required` : `value.trim()` → `value` | `getText` rogne déjà le texte (`richTextToPlain`). |
 | `fetch-content.ts` | `g.url("Url_Booking") ?? ""` → autre texte | Un texte qui n'est pas une URL donne le même résultat (`null`, valeur de secours). |
 | `fetch-content.ts` | `profiles` : dernier `.filter(Boolean)` retiré | Les URL nulles sont retirées ensuite, en construisant `sameAs`. |
+| `fetch-content.ts` | `gbps` : `.filter(Boolean)` retiré ; `sameAs` : `.filter(Boolean)` retiré | Filtres redondants : chacun retire seul les URL vides (`gbps` et `profiles` passent tous deux par le filtre de `sameAs`, et chacun est déjà filtré). |
 | `properties.ts` | `getUrl` : `.trim()` retiré | L'analyseur d'URL rogne lui-même les espaces. |
 | `properties.ts` | `getUrl` : `catch { return null; }` → `catch {}` | La fonction se termine de toute façon par `return null`. |
 
@@ -71,7 +81,7 @@ mutant qui a survécu aux deux passages.
 
 | Fichier | Code d'origine → mutant | Pourquoi rien ne change |
 | --- | --- | --- |
-| `json-ld.ts` | `webpage: (path = "/")` → `path = ""` | Chaque appel passe un chemin : la valeur par défaut ne sert jamais. |
+| `json-ld.ts` | `webpage: (path = "/")` et `faq: (homePath = "/")` → `""` | Chaque appel passe un chemin : la valeur par défaut ne sert jamais. |
 | `llms-txt.ts` | `/[\xa0\s]*:$/` sans `$` ou sans `*` | Le libellé `COPY.infos.labels.phoneMobile` (« Mobile : ») donne le même résultat. |
 
 ## src/lib/google (groupe `google`)
@@ -79,6 +89,7 @@ mutant qui a survécu aux deux passages.
 | Fichier | Code d'origine → mutant | Pourquoi rien ne change |
 | --- | --- | --- |
 | `places.ts` | `typeof d.userRatingCount === "number"` → `true` | `Number.isInteger` renvoie déjà `false` pour tout ce qui n'est pas un nombre. |
+| `get-google-rating.ts` | `placeIds.length === 0` → `false` | Sans Place ID, `Promise.all([])` puis `combineRatings([])` renvoient aussi `null`, sans appel réseau ni message. |
 
 ## src/app (groupe `app`)
 

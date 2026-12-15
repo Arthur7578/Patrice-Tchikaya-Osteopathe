@@ -393,6 +393,13 @@ describe("JSON-LD dans une autre langue", () => {
 });
 
 describe("buildArticlesGraph (/articles)", () => {
+  it("en français : l'accueil du fil d'Ariane est la racine du site, barre finale comprise", () => {
+    const graph = buildArticlesGraph("fr", [], { title: "Articles", description: "Pages." });
+    const crumbs = (nodesOf(graph).find((n) => n["@type"] === "BreadcrumbList")!.itemListElement as Node[]);
+    expect(crumbs[0]).toMatchObject({ position: 1, item: `${SITE_URL}/` });
+    expect(crumbs[1]).toMatchObject({ item: `${SITE_URL}/articles` });
+  });
+
   it("CollectionPage qui liste les pages publiées, et fil d'Ariane Accueil › Articles, dans la langue de la page", () => {
     const pages = FALLBACK_CONTENT.motifs.slice(0, 2);
     const graph = buildArticlesGraph("en", pages, { title: "Articles", description: "Pages." });
