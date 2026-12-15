@@ -8,7 +8,7 @@ import { About } from "./about";
 import { Faq } from "./faq";
 import { Hero } from "./hero";
 import { Motifs } from "./motifs";
-import { PracticalInfo } from "./practical-info";
+import { PracticalInfo, splitHoursLine } from "./practical-info";
 import { Reviews } from "./reviews";
 
 const sections = { Hero, About, Motifs, Reviews, Faq, PracticalInfo };
@@ -63,6 +63,12 @@ describe("Faq", () => {
       expect(text).toContain(item.question.slice(0, 30));
       expect(text).toContain(item.answer.slice(0, 30));
     }
+  });
+
+  it("cinq questions ou moins : pas de bouton « voir plus » vide", () => {
+    const root = render(<Faq content={{ ...C, faq: C.faq.slice(0, 5) }} />);
+    expect(root.querySelectorAll("details.faq-more")).toHaveLength(0);
+    expect(visibleText(root)).not.toContain(COPY.faq.more(0));
   });
 
   it("n'affiche rien si la FAQ est vide", () => {
@@ -202,6 +208,16 @@ describe("Reviews : avis et note Google", () => {
     expect(visibleText(render(<Reviews content={{ ...C, rating: { value: 4.8, count: 23 } }} />))).toContain("23 avis sur Google Maps");
     expect(visibleText(render(<Reviews content={{ ...C, rating: { value: 4.8, count: null } }} />))).toContain("Note sur Google Maps");
     expect(visibleText(render(<Reviews content={{ ...C, rating: null }} />))).not.toContain("Google Maps");
+  });
+
+  it("plusieurs fiches Google sans lien d'avis : pas de menu « Laisser un avis » vide ; aucune fiche : pas de bloc vide", () => {
+    const [dudelange, gare] = C.locations;
+    const two = { ...C, locations: [{ ...dudelange!, googleBusinessUrl: "https://maps.google.com/?cid=1" }, { ...gare!, googleBusinessUrl: "https://maps.google.com/?cid=2" }] };
+    const root = render(<Reviews content={two} />);
+    expect(visibleText(root)).toContain(COPY.reviews.seeAll);
+    expect(visibleText(root)).not.toContain(COPY.reviews.leaveReview);
+    const none = render(<Reviews content={withLocation({ googleBusinessUrl: null })} />);
+    expect(none.querySelectorAll("div").filter((d) => d.childNodes.length === 0)).toHaveLength(0);
   });
 
   it("« Laisser un avis » seulement pour un lien d'avis Google (g.page/r/…)", () => {
@@ -391,6 +407,20 @@ describe("PracticalInfo : essentiel visible, détails repliés", () => {
     expect(blocks.map(sumOf)).toEqual([COPY.infos.moreTitle]);
   });
 
+  it("un cabinet sans numéro propre : numéro principal du site", () => {
+    const root = render(<PracticalInfo content={withLocation({ phone: null })} />);
+    const link = root.querySelector(`#infos dl a[href="tel:${C.contact.phoneE164}"]`)!;
+    expect(link.text).toBe(C.contact.phoneDisplay);
+  });
+
+  it("un cabinet : la liste visible ne contient que l'essentiel (règlement, remboursement et langues restent repliés)", () => {
+    const root = render(<PracticalInfo content={ONE} />);
+    const visible = root.querySelectorAll("#infos dl").filter((dl) => !dl.closest("details"));
+    expect(visible).toHaveLength(1);
+    expect(visibleText(visible[0]!)).not.toContain(COPY.infos.labels.payment);
+    expect(visibleText(visible[0]!)).not.toContain(COPY.infos.labels.languages);
+  });
+
   it("l'ancre #acces (liens des guides) vise la ligne Adresse, toujours visible", () => {
     const root = render(<PracticalInfo content={ONE} />);
     expect(root.querySelectorAll("#acces")).toHaveLength(1);
@@ -437,6 +467,7 @@ describe("plusieurs cabinets", () => {
     const blocks = root.querySelectorAll(`#${dudelange!.id}, #${gare!.id}`);
     expect(blocks.map((b) => b.getAttribute("id"))).toEqual([gare!.id, dudelange!.id]);
     expect(blocks.map((b) => b.querySelector("h3")?.text)).toEqual([gare!.name, dudelange!.name]); // sans numéro : pas de carte du pays
+    expect(blocks.flatMap((b) => b.querySelector("h3")!.querySelectorAll("*"))).toHaveLength(0); // ni pastille de numéro vide
     const [gareBlock, dudelangeBlock] = blocks;
     expect(visibleText(dudelangeBlock!)).not.toContain(dudelange!.hint!); // conseil de choix masqué pour l'instant
     expect(visibleText(dudelangeBlock!)).toContain(dudelange!.street);
@@ -554,5 +585,13 @@ describe("plusieurs cabinets", () => {
     // lien qui n'est pas un g.page/r/… : pas de formulaire d'avis, donc pas de menu « Laisser un avis » pour ce lieu
     const mixed = render(<Reviews content={two({ googleBusinessUrl: "https://maps.google.com/?cid=1" })} />);
     expect(mixed.querySelectorAll('details[name="avis-google"]')[1]!.querySelectorAll("a")).toHaveLength(1);
+  });
+});
+
+describe("splitHoursLine", () => {
+  it("« jour : horaires » ; espaces multiples après les deux-points ignorés ; jour sans deux-points seulement", () => {
+    expect(splitHoursLine("Lundi :  08:30–19:00")).toEqual({ day: "Lundi", hours: "08:30–19:00" });
+    expect(splitHoursLine("Sur RDV:samedi : 9h")).toBeNull();
+    expect(splitHoursLine("Fermé les jours fériés")).toBeNull();
   });
 });
