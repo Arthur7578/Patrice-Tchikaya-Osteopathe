@@ -17,6 +17,18 @@ describe("RESERVED_SLUGS", () => {
     expect(routes.filter((name) => !RESERVED_SLUGS.has(name))).toEqual([]);
   });
 
+  it("contient aussi les routes rangées dans un groupe (« (admin)/admin » sert « /admin »)", () => {
+    const grouped = ROUTE_ROOTS.flatMap((dir) =>
+      readdirSync(join(process.cwd(), dir), { withFileTypes: true })
+        .filter((entry) => entry.isDirectory() && entry.name.startsWith("("))
+        .flatMap((group) => readdirSync(join(process.cwd(), dir, group.name), { withFileTypes: true })),
+    )
+      .filter((entry) => entry.isDirectory() && !/^[[(_]/.test(entry.name))
+      .map((entry) => entry.name);
+    expect(grouped).toContain("admin");
+    expect(grouped.filter((name) => !RESERVED_SLUGS.has(name))).toEqual([]);
+  });
+
   it("contient les préfixes de langue (« /en » est une langue, jamais une page motif)", () => {
     for (const locale of ["fr", "de", "en", "lb", "pt"]) expect(RESERVED_SLUGS.has(locale), locale).toBe(true);
   });

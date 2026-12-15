@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { localePath, LOCALES, splitLocalePath } from "./i18n";
+import { LOCALE_META, localeAlternates, localePath, LOCALES, splitLocalePath } from "./i18n";
 
 describe("localePath / splitLocalePath", () => {
   it.each([
@@ -58,5 +58,25 @@ describe("langues publiées et hreflang", () => {
     });
     // Sans slugs traduits : le même slug partout.
     expect(m.pagePaths({ slug: "mal-de-dos" })).toEqual({ fr: "/mal-de-dos", de: "/mal-de-dos", en: "/mal-de-dos", lb: "/mal-de-dos", pt: "/mal-de-dos" });
+  });
+});
+
+describe("LOCALE_META", () => {
+  it("valeurs de chaque langue : lang HTML, hreflang, og:locale, format des dates et nombres, nom, langue Doctena", () => {
+    // Lus par : <html lang> et hreflang (layout, sitemap), og:locale (metadata.ts, seo:smoke), Intl (format.ts),
+    // sélecteur de langue (label), traduction (englishName), lien Doctena (bookingLang ; pas de luxembourgeois chez Doctena).
+    expect(LOCALE_META).toEqual({
+      fr: { htmlLang: "fr-LU", hreflang: "fr", ogLocale: "fr_LU", intl: "fr-LU", label: "Français", englishName: "French", bookingLang: "fr" },
+      de: { htmlLang: "de", hreflang: "de", ogLocale: "de_LU", intl: "de-LU", label: "Deutsch", englishName: "German", bookingLang: "de" },
+      en: { htmlLang: "en", hreflang: "en", ogLocale: "en_GB", intl: "en-GB", label: "English", englishName: "British English", bookingLang: "en" },
+      lb: { htmlLang: "lb", hreflang: "lb", ogLocale: "lb_LU", intl: "lb", label: "Lëtzebuergesch", englishName: "Luxembourgish", bookingLang: "fr" },
+      pt: { htmlLang: "pt-PT", hreflang: "pt", ogLocale: "pt_PT", intl: "pt-PT", label: "Português", englishName: "European Portuguese", bookingLang: "pt" },
+    });
+  });
+});
+
+describe("localeAlternates : chemin absent pour une langue", () => {
+  it("ni la langue ni le français : accueil", () => {
+    expect(localeAlternates("de", { en: "/back-pain" }).canonical).toBe("/de");
   });
 });
