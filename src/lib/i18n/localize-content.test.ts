@@ -182,6 +182,7 @@ describe("applyTranslations", () => {
     const withImage = { ...source, locations: [{ ...source.locations[0]!, image }, ...source.locations.slice(1)] };
     const translated = applyTranslations(withImage, "en", fakeTranslate(collectTranslatable(withImage)));
     expect(translated.locations[0]!.image).toEqual({ ...image, alt: "[EN]Façade du cabinet" });
+    expect(collectTranslatable(withImage).general![`locations.${source.locations[0]!.id}.image.alt`]).toBe("Façade du cabinet");
   });
 
   it("citation et encadré d'une page : traduits comme un paragraphe", () => {

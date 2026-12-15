@@ -58,6 +58,11 @@ describe("validateTranslation", () => {
 });
 
 describe("validateTranslation : cas limites", () => {
+  it("plusieurs mentions ajoutées : toutes citées, séparées par des virgules", () => {
+    const [problem] = validateTranslation({ a: "Bonjour" }, { a: "Hallo Arzt und Doktor" });
+    expect(problem!.reason).toMatch(/^it mentions a doctor \("Arzt", "Doktor"\) /);
+  });
+
   it("réponse qui n'est pas un objet (texte) : une seule erreur « json », expliquée", () => {
     expect(validateTranslation({ a: "x" }, "texte")).toEqual([{ key: null, code: "json", reason: "the reply was not a JSON object" }]);
   });

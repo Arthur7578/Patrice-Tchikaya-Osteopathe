@@ -48,6 +48,7 @@ describe("texte enrichi ↔ balisage de traduction", () => {
 describe("markupToRichText : balisage invalide ou cas limites", () => {
   it("lien ouvert dans un lien, ou jamais fermé : null", () => {
     expect(markupToRichText('<a n="0">x <a n="1">y</a></a>', ["/a", "/b"])).toBeNull();
+    expect(markupToRichText('<a n="0">x <a n="1">y</a>', ["/a", "/b"])).toBeNull();
     expect(markupToRichText('<a n="0">x', ["/a"])).toBeNull();
   });
 

@@ -33,6 +33,26 @@ mutant qui a survécu aux deux passages.
 | `snapshot-file.ts` | Comparateur du tri des clés (`a < b ? -1 : a > b ? 1 : 0`) : `<=`, `>=`, `true`, `false` | Les clés d'un objet sont uniques (jamais égales), et le tri de V8 ne distingue qu'un résultat négatif du reste : 0 et 1 donnent le même ordre. |
 | `variables.ts` | `isTextVariable` : `name !== null` → `true` | `Object.hasOwn(TEXT_VARIABLES, null)` vaut déjà `false`. |
 
+## src/lib/i18n et src/proxy.ts (groupe `i18n`)
+
+| Fichier | Code d'origine → mutant | Pourquoi rien ne change |
+| --- | --- | --- |
+| `localize-content.ts` | `localizeBooking` : `parts[1] ?? ""` → autre texte | Le chemin d'une URL commence par « / » : `parts[1]` est toujours défini. |
+| `localize-content.ts` | `applySlugs` : `t.href?.startsWith("/")` → `startsWith("")` | Un lien externe n'est pas dans la table des slugs : il est renvoyé tel quel. |
+| `localize.ts` | `if (translated !== undefined)` → `if (true)` | `applyTranslations` retombe sur le français (`?? text`) pour une valeur `undefined`. |
+| `rich-text.ts` | `n === undefined ? undefined : hrefs[Number(n)]` → `false ? …` | `hrefs[NaN]` vaut déjà `undefined`. |
+| `routing.ts` | `preferredLocale` : `tag = ""` remplacé ; `part.trim()` retiré | `split` donne toujours un premier élément ; la balise est rognée ensuite (`tag.trim()`), les paramètres aussi. |
+| `routing.ts` | `p.startsWith("q=")` → `startsWith("")` | Les navigateurs n'envoient pas d'autre paramètre que `q` dans Accept-Language. |
+| `routing.ts` | Filtre `l.base && l.base !== "*"` (`true`, `\|\|`, `""`) | Une balise vide ou « * » n'est pas une langue : écartée ensuite par `isLocale`. |
+| `routing.ts` | Tri à qualité égale : `a.index - b.index` → `a.index + b.index` | Le tri de V8 est stable et ne distingue qu'un résultat négatif du reste : l'ordre de l'en-tête est gardé. |
+| `routing.ts` | `decideLocaleRoute` : `first = ""` remplacé | `pathname.split("/")` d'un chemin qui commence par « / » a toujours un 2e élément. |
+| `routing.ts` | `user-agent ?? ""` → autre texte | Le texte de remplacement ne contient aucun mot de robot. |
+| `routing.ts` | `req.cookie && isLocale(req.cookie) && …` (`true`, `\|\|`) | `enabled.includes(req.cookie)` suffit : seules les langues publiées passent. |
+| `routing.ts` | `refererPath` : `if (!referer) return null` → `if (false)` | `new URL(null)` lève une erreur, rattrapée par `return null`. |
+| `todo.ts` | Comparateur de `pruneTranslations` (`<=`, `>=`, `true`, `false`) | Clés uniques, et le tri de V8 ne distingue qu'un résultat négatif du reste (comme `snapshot-file.ts`). |
+| `todo.ts` | `name.split(/\s+/)` → `split(/\s/)` | Les morceaux vides sont écartés par `hasTitleBeforeName` (noms d'une lettre ou moins). |
+| `validate.ts` | `tagsOf` : `?? []` → `?? ["…"]` ; `names = []` → `["…"]` | Deux textes sans balise donnent le même tableau ; le nom de remplacement n'apparaît dans aucun texte. |
+
 ## src/lib/notion (groupe `notion`)
 
 | Fichier | Code d'origine → mutant | Pourquoi rien ne change |

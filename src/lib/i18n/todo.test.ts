@@ -99,6 +99,15 @@ describe("todo : cas limites", () => {
     expect(translationTodo(C, translations, C)).toEqual([{ field: "seo.h1", fr: C.seo.h1, missing: ["de"] }]);
   });
 
+  it("ancien texte traduit dans certaines langues seulement : contexte limité à ces langues (aucune entrée vide)", () => {
+    const next = structuredClone(C) as SiteContent;
+    next.seo.h1 = "Nouveau titre";
+    const translations = full(C);
+    delete translations.pt[C.seo.h1];
+    const item = translationTodo(next, translations, C).find((i) => i.field === "seo.h1")!;
+    expect(Object.keys(item.previous!.translations)).toEqual(["de", "en", "lb"]);
+  });
+
   it("pruneTranslations garde les traductions utilisées", () => {
     const translations = full(C);
     expect(pruneTranslations(C, translations.en)).toEqual(translations.en);
