@@ -76,3 +76,14 @@ describe("CallNumbers", () => {
     expect(root.querySelectorAll("a").map((a) => a.getAttribute("href"))).toEqual([`tel:${C.contact.phoneE164}`]);
   });
 });
+
+describe("CallNumbers : options", () => {
+  it("sans icône par défaut ; icône sur demande ; en ligne : numéros séparés par « · »", () => {
+    const plain = render(<CallNumbers content={FIXED} linkClassName="x" />);
+    expect(plain.querySelectorAll("svg")).toHaveLength(0);
+    const withIcon = render(<CallNumbers content={FIXED} linkClassName="x" icon />);
+    expect(withIcon.querySelectorAll("a svg")).toHaveLength(2);
+    const inline = render(<CallNumbers content={FIXED} linkClassName="x" inline />);
+    expect(visibleText(inline)).toBe(`Luxembourg-Gare ${fixedGare.phone.display} · Dudelange ${dudelange!.phone!.display}`);
+  });
+});

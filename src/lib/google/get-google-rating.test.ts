@@ -29,6 +29,13 @@ describe("getGoogleRating", () => {
     expect(fetchPlaceRating).not.toHaveBeenCalled();
   });
 
+  it("GOOGLE_PLACE_ID non définie (ni vide) : null, sans appel à Google", async () => {
+    vi.stubEnv("GOOGLE_PLACE_ID", undefined);
+    expect(process.env.GOOGLE_PLACE_ID).toBeUndefined();
+    expect(await getGoogleRating()).toBeNull();
+    expect(fetchPlaceRating).not.toHaveBeenCalled();
+  });
+
   it("renvoie la note et la garde 1 h (revalidate 3600)", async () => {
     const rating = { value: 4.9, count: 30 };
     fetchPlaceRating.mockResolvedValue({ name: "Cabinet", rating });

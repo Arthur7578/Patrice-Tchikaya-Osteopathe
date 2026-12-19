@@ -56,3 +56,10 @@ describe("traductions commitées", () => {
     expect(missing).toEqual([]);
   });
 });
+
+describe("translatableTexts : texte répété", () => {
+  it("garde le premier champ où il apparaît", () => {
+    const twice = { ...C, seo: { ...C.seo, heroSubtitle: C.seo.h1 } };
+    expect(translatableTexts(twice).get(C.seo.h1)).toBe("seo.h1");
+  });
+});

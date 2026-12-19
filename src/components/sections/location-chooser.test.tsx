@@ -176,4 +176,64 @@ describe("LocationChooser", () => {
     expect(screen.queryByRole("button")).toBeNull();
     expect(container.querySelector("svg")).toBeNull();
   });
+
+  it("trois cabinets : chaque flèche avance ou recule d'un cran (en boucle), Fin va au dernier ; la touche ne fait pas défiler la page", () => {
+    const three = [...LOCATIONS, { id: "osteopathe-esch", place: "Esch-sur-Alzette", geo: null }];
+    render(<LocationChooser locations={three} labels={LABELS} panels={[...PANELS, <p key="e">Fiche Esch</p>]} />);
+    expect(fireEvent.keyDown(tabs()[0]!, { key: "ArrowDown" })).toBe(false); // preventDefault
+    expect(shown()).toEqual(["Fiche Gare"]);
+    fireEvent.keyDown(tabs()[1]!, { key: "ArrowRight" });
+    expect(shown()).toEqual(["Fiche Esch"]);
+    fireEvent.keyDown(tabs()[2]!, { key: "ArrowUp" });
+    expect(shown()).toEqual(["Fiche Gare"]);
+    fireEvent.keyDown(tabs()[1]!, { key: "ArrowLeft" });
+    expect(shown()).toEqual(["Fiche Dudelange"]);
+    fireEvent.keyDown(tabs()[0]!, { key: "ArrowUp" });
+    expect(shown()).toEqual(["Fiche Esch"]);
+    fireEvent.keyDown(tabs()[2]!, { key: "Home" });
+    fireEvent.keyDown(tabs()[0]!, { key: "End" });
+    expect(shown()).toEqual(["Fiche Esch"]);
+    expect(tabs()[2]).toHaveFocus();
+    expect(tabs().map((t) => t.id)).toEqual(three.map((l) => `${l.id}-tab`));
+  });
+
+  it("lien vers un cabinet suivi après l'affichage (sans choix préalable) : sa fiche, ramenée à l'écran", () => {
+    renderChooser();
+    expect(scrollIntoView).not.toHaveBeenCalled();
+    act(() => {
+      window.location.hash = `#${LOCATIONS[1]!.id}`;
+      window.dispatchEvent(new HashChangeEvent("hashchange"));
+    });
+    expect(shown()).toEqual(["Fiche Gare"]);
+    expect(scrollIntoView).toHaveBeenCalled();
+  });
+
+  it("lien vers le premier cabinet : déjà en tête, pas de défilement forcé ; ancre sans élément : rien ne casse", () => {
+    window.location.hash = `#${LOCATIONS[0]!.id}`;
+    renderChooser();
+    expect(scrollIntoView).not.toHaveBeenCalled();
+    cleanup();
+    window.location.hash = "#absente";
+    render(<LocationChooser locations={[LOCATIONS[0]!, { ...LOCATIONS[1]!, anchors: ["absente"] }]} labels={LABELS} panels={PANELS} />);
+    expect(shown()).toEqual(["Fiche Gare"]);
+  });
+
+  it("démonté : n'écoute plus les changements d'ancre", () => {
+    const remove = vi.spyOn(window, "removeEventListener");
+    const { unmount } = renderChooser();
+    unmount();
+    expect(remove.mock.calls.filter(([type]) => type === "hashchange")).toHaveLength(2);
+    remove.mockRestore();
+  });
+
+  it("« Le plus proche de moi » : absent si la prop n'est pas donnée ; position récente acceptée (10 min), délai de 15 s", () => {
+    const calls: unknown[][] = [];
+    vi.stubGlobal("navigator", { ...navigator, geolocation: { getCurrentPosition: (...args: unknown[]) => calls.push(args) } });
+    render(<LocationChooser locations={LOCATIONS} labels={LABELS} panels={PANELS} />);
+    expect(screen.queryByRole("button")).toBeNull();
+    cleanup();
+    renderChooser();
+    fireEvent.click(screen.getByRole("button", { name: LABELS.locate }));
+    expect(calls[0]![2]).toEqual({ maximumAge: 600_000, timeout: 15_000 });
+  });
 });

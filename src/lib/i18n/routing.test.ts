@@ -10,6 +10,11 @@ describe("preferredLocale (Accept-Language)", () => {
     ["it-IT,it;q=0.9,en;q=0.7", "en"], // italien non proposé : la langue suivante disponible
     ["en;q=0.5,lb;q=0.9", "lb"], // ordre de qualité, pas d'écriture
     ["en,pt", "en"], // même qualité : ordre de l'en-tête
+    ["pt,de,en", "pt"],
+    ["de;q=0.5, pt; q=0.8", "pt"], // espace après « ; »
+    ["fr;q=0.1, de ;q=0.9", "de"], // espace avant « ; »
+    ["pt; q=0.5, de;q=0.8", "de"], // espace après « ; » sur la langue la moins préférée
+    ["pt;q=0.5, de;level=1", "de"], // paramètre autre que q : poids 1 par défaut
     ["it,es", null],
     ["*", null],
     ["pt;q=0", null], // q=0 : refusée
@@ -72,6 +77,16 @@ describe("decideLocaleRoute", () => {
     ["langue préférée non publiée", { ...CHROME, "accept-language": "pt" }, {}, ["fr", "en"] as Locale[]],
   ])("pas de redirection : %s", (_label, headers, extra, enabled: readonly Locale[] = ALL) => {
     expect(decideLocaleRoute(req("/paiement", headers, extra), enabled).type).toBe("rewrite");
+  });
+
+  it("requête HEAD ou Sec-Fetch-Site d'un autre site : entrée, redirigée comme un GET", () => {
+    const headers = { ...CHROME, "accept-language": "en" };
+    expect(decideLocaleRoute(req("/paiement", headers, { method: "HEAD" }), ALL)).toEqual({ type: "redirect", location: "/en/paiement", status: 307 });
+    expect(decideLocaleRoute(req("/paiement", { ...headers, "sec-fetch-site": "cross-site" }), ALL)).toEqual({ type: "redirect", location: "/en/paiement", status: 307 });
+  });
+
+  it("/fr/opengraph-image suivie d'un suffixe (image versionnée) : servie telle quelle", () => {
+    expect(decideLocaleRoute(req("/fr/opengraph-image-1a2b3c"), ALL)).toEqual({ type: "next" });
   });
 
   it("page juridique : redirigée comme les autres (elle existe dans chaque langue)", () => {

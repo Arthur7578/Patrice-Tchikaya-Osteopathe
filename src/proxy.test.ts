@@ -38,4 +38,17 @@ describe("proxy (routage par langue)", () => {
     for (const path of ["/", "/paiement", "/en/mal-de-dos", "/opengraph-image"]) expect(pattern.test(path), path).toBe(true);
     for (const path of ["/_next/static/x.js", "/api/revalidate", "/admin/photos", "/_vercel/insights"]) expect(pattern.test(path), path).toBe(false);
   });
+
+  it("langue publiée : servie telle quelle, sans réécriture ni cookie (hors changement de langue)", () => {
+    const res = call("/en/paiement");
+    expect(res.headers.get("x-middleware-rewrite")).toBeNull();
+    expect(res.headers.get("x-middleware-next")).toBe("1");
+    expect(res.headers.get("set-cookie")).toBeNull();
+    expect(call("/paiement").headers.get("set-cookie")).toBeNull();
+  });
+
+  it("point au milieu du chemin ou chemin qui finit par « apple-icon » : routage par langue normal", () => {
+    expect(call("/v1.2/paiement").headers.get("x-middleware-rewrite")).toBe("https://site.test/fr/v1.2/paiement");
+    expect(call("/guide/apple-icon").headers.get("x-middleware-rewrite")).toBe("https://site.test/fr/guide/apple-icon");
+  });
 });

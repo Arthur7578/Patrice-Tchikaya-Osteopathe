@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { FALLBACK_CONTENT as C } from "@/lib/content/fallback";
 import type { Motif } from "@/lib/content/types";
-import { guideMeta, homeMeta, motifMeta, siteOgImage, siteOpenGraph } from "./metadata";
+import { guideMeta, homeMeta, motifMeta, ogImageText, siteOgImage, siteOpenGraph } from "./metadata";
 
 const motif = (description: string): Motif => ({ ...C.motifs[0]!, description });
 /** Contenu de secours réduit au cabinet principal (forme du site avant le second cabinet). */
@@ -105,5 +105,11 @@ describe("siteOgImage", () => {
     expect(siteOgImage({ ...C }).url).toBe(url);
     expect(siteOgImage({ ...C, practitioner: { ...C.practitioner, name: "Autre Nom" } }).url).not.toBe(url);
     expect(siteOgImage({ ...C, locale: "de" }).url).toMatch(/^\/de\/opengraph-image\?v=/);
+  });
+});
+
+describe("ogImageText", () => {
+  it("bandeau de l'image de partage : titre, cabinets séparés par « • », pays", () => {
+    expect(ogImageText(C).kicker).toBe(`${C.practitioner.title} • Dudelange • Luxembourg-Gare, ${C.locations[0]!.countryName}`);
   });
 });
