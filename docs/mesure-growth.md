@@ -1,0 +1,185 @@
+# Mesurer l'effet de la prestation growth (SEO / GEO)
+
+Cadrage du 19/12/2026, avant le démarrage de l'expert growth (prévu à partir du 21/12/2026). But : pouvoir dire dans
+3 à 6 mois si sa prestation a **plausiblement** rapporté plus qu'elle n'a coûté, sans se raconter d'histoire.
+
+Niveaux de confiance : **[Certain]** vérifié · **[Likely]** forte inférence · **[Guessing]** à vérifier.
+
+## 1. Ce qu'on pourra et ne pourra pas dire
+
+- On **ne pourra pas** prouver qu'un patient vient de l'expert. Un patient voit la fiche Google, demande à une IA,
+  lit le site, réserve sur Doctena ou appelle : aucun outil ne relie ces étapes de bout en bout. [Certain]
+- Les volumes sont petits : quelques nouveaux patients de plus ou de moins par mois, c'est souvent du hasard
+  (vacances, météo, bouche-à-oreille). Un « +20 % » sur un mois ne prouve rien à lui seul. [Likely]
+- Ce qu'on **pourra** dire : un **faisceau d'indices**. Les indicateurs SEO et GEO bougent sur ce que l'expert a
+  travaillé, et pas ailleurs. Les patients qui disent venir de Google ou d'une IA sont plus nombreux. Les nouveaux
+  patients venus progressent au-delà de la saison. Le tout est lu avec des règles **fixées avant le démarrage**
+  (§ 7), pour ne pas interpréter après coup ce qui arrange.
+- Conclusion attendue : une fourchette (« entre 0 et 3 patients par mois lui sont attribuables, rentable si ≥ 1 »),
+  pas un ROI au centime.
+
+## 2. Indicateurs
+
+### Résultat : ce que veut Patrice
+
+| Indicateur | Définition | Source |
+|---|---|---|
+| **Nouveaux patients venus / mois** (indicateur principal) | Premier RDV d'un patient jamais vu, effectivement honoré (ni annulé ni absent) | Agenda Google de Patrice, Doctena |
+| RDV honorés / mois | Toutes séances effectuées | Agenda |
+| Taux d'annulation et d'absence des nouveaux patients | Annulés + absents / RDV pris par de nouveaux patients | Agenda, Doctena |
+| Taux de remplissage | Créneaux occupés / créneaux ouverts | Agenda |
+
+Le **taux de remplissage** est indispensable. Si l'agenda est déjà plein, plus de demande ne crée pas plus de RDV :
+l'effet de l'expert serait invisible dans les RDV, mais visible dans les délais d'attente ou les refus. [Likely]
+
+### Contribution : ce que l'expert influence directement
+
+| Indicateur | Source | Historique disponible |
+|---|---|---|
+| Clics et impressions Google **hors requêtes de marque** (sans « tchikaya », « patrice »), par page et par langue | Search Console | Depuis la mise en ligne, début octobre 2026 (Search Console garde 16 mois) [Certain] |
+| Position sur la liste des requêtes ciblées par l'expert | Search Console | Oui |
+| Fiche Google : appels, itinéraires, clics vers le site, recherches qui l'affichent | Fiche Google, onglet Performances | Oui, plusieurs mois [Likely] |
+| Visites du site par source (google, chatgpt.com, perplexity.ai, gemini.google.com, bing.com…) et par UTM | Vercel Web Analytics | **Non** : rien avant son activation |
+| Clics `booking_click` (RDV), `phone_click` (appel), `directions_click` (itinéraire) | Vercel Web Analytics (événements) | **Non** |
+| Visibilité dans les IA : les **10 questions** de l'audit du 04/12/2026, même protocole | `docs/audits/2026-12-04-visibilite-ia-google.md` | Oui : point de départ déjà fait [Certain] |
+| Vues du profil et RDV pris en ligne | Espace pro Doctena | À vérifier [Guessing] |
+
+## 3. Point de départ (à figer avant le démarrage de l'expert)
+
+Période de référence : **septembre à novembre 2026** (3 mois complets ; décembre est atypique avec les fêtes).
+Pour l'agenda, ajouter les **mêmes mois de 2025** afin de voir l'effet de saison.
+
+| Indicateur | Sept. 2026 | Oct. 2026 | Nov. 2026 | Même période 2025 | Qui le relève |
+|---|---|---|---|---|---|
+| Nouveaux patients venus | | | | | Patrice (agenda) |
+| RDV honorés | | | | | Patrice |
+| Annulations et absences des nouveaux patients | | | | | Patrice |
+| Taux de remplissage | | | | | Patrice |
+| Clics Google hors marque | — (site pas en ligne) | | | — | Arthur (Search Console) |
+| Impressions Google hors marque | — | | | — | Arthur |
+| Fiche Google : appels / itinéraires / clics site | | | | | Arthur |
+| Visibilité IA (cité / source, sur 200 réponses) | 88 % / 78 % au 04/12/2026 | | | — | Déjà relevé |
+
+Le site n'a pas de mesure d'audience avant son activation. Elle démarrera le même jour que l'expert : il n'y aura
+donc **pas** de point de départ « site » propre. On s'appuiera sur Search Console, la fiche Google et l'agenda, qui
+ont un historique. [Certain]
+
+**Données de santé.** L'agenda contient des noms de patients, donc des données de santé (RGPD, article 9). Patrice
+ne relève que des **totaux** ; aucun nom ne sort de son agenda, ni dans ce dépôt, ni chez l'expert.
+
+## 4. Facteurs qui brouillent la lecture
+
+À noter dans le journal (§ 6), pour ne pas les attribuer à l'expert :
+
+- **Cabinet de Luxembourg-Gare**, ajouté au site début décembre 2026 (date d'ouverture à préciser) : plus de créneaux et une nouvelle zone. Lire les
+  indicateurs **par cabinet** quand c'est possible.
+- **Plan d'action « visibilité dans l'IA de Google »** (issue #80) : actions hors site (Doctena, fiche Google,
+  dudelange-kine.lu) et sur le site, en cours **avant** l'expert. Son effet se mélangera au sien.
+- **Site jeune** (en ligne depuis début octobre 2026) : Google l'indexe et le classe progressivement, donc ses
+  clics montent naturellement les premiers mois, expert ou pas. C'est la raison principale de la comparaison avec
+  des pages témoins (§ 5.2). [Likely]
+- Passage de Cal.com à Doctena (octobre 2026).
+- Saison : janvier (bonnes résolutions, reprise du sport), vacances scolaires, été.
+- Capacité de Patrice : congés, formations, créneaux ajoutés ou retirés.
+- Avis Google reçus, bouche-à-oreille, partenariats avec des kinés ou des clubs.
+
+## 5. Attribution : quatre méthodes croisées
+
+1. **Avant / après, corrigé de la saison.** Comparer chaque mois au point de départ et au même mois de l'année
+   précédente (agenda seulement : le site n'a pas d'année précédente).
+2. **Pages travaillées contre pages témoins** (méthode la plus solide pour le SEO). L'expert **déclare à l'avance**
+   les pages et requêtes qu'il travaille. Dans Search Console, on compare leur progression à celle des pages qu'il ne
+   touche pas. Si tout monte pareil, ce n'est pas lui. [Likely]
+3. **Source déclarée par le patient.** Au premier RDV, demander « Comment m'avez-vous trouvé ? » et noter un code
+   dans le titre de l'évènement de l'agenda :
+   - `[G]` Google (recherche ou fiche) · `[IA]` ChatGPT, Gemini… · `[D]` Doctena · `[BAO]` bouche-à-oreille ·
+     `[K]` kiné ou médecin traitant · `[?]` inconnu.
+   - Oublis attendus : suivre aussi le **taux de renseignement** (nouveaux patients avec un code / nouveaux patients).
+     En dessous de 60 % [Guessing], cette source sert d'indication, pas de chiffre.
+   - Patrice confond souvent Google et Doctena : c'est normal, `[G]` et `[D]` seront lus ensemble.
+4. **Liens marqués (UTM)** pour tout lien que l'expert crée vers le site (annuaires, articles, réseaux, fiche
+   Google). Format : `?utm_source=<site>&utm_medium=<referral|social|gbp>&utm_campaign=growth-2027`. La fiche Google
+   utilise déjà `utm_source=google&utm_medium=organic&utm_campaign=gbp` (PLAN § 16). Vercel Web Analytics lit les UTM
+   sans cookie. [Certain : `utmSource` est une dimension de son API]
+
+## 6. Journal des changements
+
+L'expert tient ce journal (condition à poser dès le départ). Arthur y ajoute les changements du site et Patrice
+ceux du cabinet. Sans journal, impossible de relier une hausse à une action.
+
+| Date | Action | Pages / requêtes / canal | Qui |
+|---|---|---|---|
+| | | | |
+
+## 7. Règles de lecture, fixées avant le démarrage
+
+- **Délai** : le SEO met en général 3 à 6 mois à produire un effet [Likely]. Premier bilan à **3 mois**
+  (fin mars 2027), décision à **6 mois** (fin juin 2027). Aucune conclusion sur un seul mois.
+- **Seuil de rentabilité** (§ 8) : la prestation est rentable si elle apporte au moins **N nouveaux patients venus
+  par mois**, N étant calculé une fois le nombre moyen de séances connu.
+- **Verdict à 6 mois, à valider avec Arthur avant lundi** (les valeurs sont des propositions) :
+  - **Effet probable** : les pages travaillées progressent nettement plus que les pages témoins (clics hors
+    marque) **et** les nouveaux patients `[G]` + `[IA]` dépassent le point de départ d'au moins N par mois en
+    moyenne sur 3 mois **et** l'indicateur principal ne baisse pas.
+  - **Effet possible** : seuls les indicateurs SEO / GEO progressent, sans hausse visible des patients.
+    Continuer 3 mois au plus, ou renégocier sur un objectif mesurable.
+  - **Pas d'effet visible** : pages travaillées comme pages témoins, aucune source déclarée en hausse.
+- La qualité compte : une hausse des RDV accompagnée d'une hausse des annulations et absences des nouveaux patients
+  n'est pas une réussite.
+
+## 8. Modèle de ROI
+
+- Coût : **200 € par mois** (à confirmer), soit 2 400 € par an.
+- Valeur d'un nouveau patient = tarif (100 € la séance [Certain : Notion]) × nombre moyen de séances par nouveau
+  patient sur 12 mois (**inconnu** : à relever dans l'agenda sur 2025).
+- Seuil de rentabilité = 200 € ÷ valeur d'un nouveau patient. Exemples :
+
+| Séances par nouveau patient | Valeur | Nouveaux patients / mois pour rentabiliser |
+|---|---|---|
+| 1 | 100 € | 2 |
+| 2 | 200 € | 1 |
+| 3 | 300 € | 0,7 |
+
+C'est sur le **chiffre d'affaires** (sans les frais du cabinet). Le seuil est bas : 1 à 2 patients par mois. C'est
+une bonne nouvelle pour la rentabilité, mais un tel écart est noyé dans les variations normales. D'où le faisceau
+d'indices plutôt qu'un chiffre unique. [Likely]
+
+## 9. Outils de mesure
+
+| Option | Cookies / bannière | Événements (clics RDV, appel, itinéraire) | Coût | Avis |
+|---|---|---|---|---|
+| **Vercel Web Analytics** (déjà dans le code) | Aucun | Plan payant probablement requis [Likely] | Gratuit en visites ; Pro ~20 $/mois | Retenu pour démarrer : rien à coder |
+| Umami Cloud ou Plausible | Aucun | Oui | Umami : offre gratuite [Likely] · Plausible : ~9 €/mois [Likely] | Alternative moins chère ; nouvel écart à la règle 5 (script tiers), à décider |
+| GA4 via GTM (déjà en place, après consentement) | Oui, bannière | Oui (dataLayer déjà alimenté) | Gratuit | Ne voit que les visiteurs qui acceptent : bon pour les tendances, faux pour les volumes |
+| Cloudflare Web Analytics | Aucun | Non [Likely] | Gratuit | Insuffisant sans événements |
+| Contentsquare | Selon configuration | Oui | Offre gratuite limitée [Guessing] | Disproportionné pour ce site |
+
+Le code envoie déjà chaque événement à Vercel **et**, si le visiteur a accepté, au dataLayer GTM
+(`src/components/booking/track.ts`). Changer d'outil ne demande que de modifier `trackEvent`.
+
+## 10. À faire avant le démarrage
+
+**Arthur**
+- [ ] Activer **Web Analytics** dans Vercel (projet `patrice-tchikaya-osteopathe`, onglet Analytics). Le connecteur
+      n'a pas les droits (403 le 19/12/2026). Vérifier après une semaine, dans l'onglet Events, que
+      `booking_click`, `phone_click` et `directions_click` remontent ; sinon, décider : Pro ou autre outil (§ 9).
+- [ ] Search Console : vérifier l'accès, exporter les pages et requêtes d'octobre à mi-décembre 2026 (CSV),
+      remplir le § 3.
+- [ ] Fiche Google : relever les Performances de septembre à novembre, remplir le § 3.
+- [ ] Donner à l'expert un accès **lecture seule** (Search Console « utilisateur restreint »), jamais l'agenda.
+
+**Patrice**
+- [ ] Relever dans l'agenda les totaux du § 3 (septembre à novembre 2026 et 2025) et le nombre moyen de séances
+      par nouveau patient en 2025.
+- [ ] À partir du premier RDV après le démarrage : code de source dans le titre de l'évènement (§ 5.3).
+
+**Avec l'expert (au premier échange)**
+- [ ] Son KPI principal, et l'objectif chiffré à 3 et 6 mois.
+- [ ] La liste des pages et requêtes qu'il va travailler (pour les pages témoins).
+- [ ] Le journal des actions (§ 6) et les UTM sur ses liens (§ 5.4).
+- [ ] Les règles de lecture du § 7, connues de tous dès le départ.
+
+## 11. Suivi mensuel
+
+Un tableau de suivi (phase suivante) reprendra chaque mois, vers le 5 : les indicateurs du § 2, la comparaison au
+point de départ, le taux de renseignement des sources, et le journal.
