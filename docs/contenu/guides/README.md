@@ -56,12 +56,13 @@ version, identique au corps de la page Notion depuis le 12/12/2026 (`Description
   par « Le cabinet reçoit tous les patients, d'où qu'ils viennent. » (plus court, même sens).
 - Aucun temps de trajet ni distance depuis les communes : toujours non vérifiés.
 
-## Enfant et nourrisson : brouillons du 13/12/2026 (issue #80, non validés)
+## Enfant et nourrisson : brouillons du 13/12/2026 (issue #80), validés par Patrice le 19/12/2026
 
 Deux lignes créées dans Notion (`Motifs_Consultation`, `Type` = Page d'information, `Page_Validée` **décochée**) :
 `osteopathe-enfant-dudelange.md` (`/osteopathe-enfant-dudelange`, icône `PersonStanding`) et
-`osteopathe-nourrisson-dudelange.md` (`/osteopathe-nourrisson-dudelange`, icône `Baby`). Rien n'est publié tant que Patrice
-n'a pas coché `Page_Validée`. Ensuite : `/publier-notion`.
+`osteopathe-nourrisson-dudelange.md` (`/osteopathe-nourrisson-dudelange`, icône `Baby`). Validés par Patrice (accord transmis par Arthur le
+19/12/2026) : `Page_Validée` cochée, publiés avec leurs traductions (de, en, lb, pt) le même jour. Points ci-dessous
+restés tels que rédigés.
 
 Points à faire valider par Patrice :
 - **Les deux pages** : déroulement de séance décrit (questions, examen, gestes doux, conseils). Durée et tarif volontairement

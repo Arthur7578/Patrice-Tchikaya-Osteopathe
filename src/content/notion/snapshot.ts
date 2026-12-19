@@ -842,6 +842,370 @@ export const NOTION_SNAPSHOT: SiteContent = {
       slug: "osteopathe-pres-de-dudelange",
       title: "Ostéopathe près de Dudelange",
     },
+    {
+      description: "Ostéopathie de l'enfant et de l'adolescent à Dudelange : mal de dos, cartable, posture, croissance, sport. Déroulement de la séance et rôle des parents.",
+      icon: "PersonStanding",
+      notionPageId: "4354bf3f-c728-8117-a1cb-ec380f814b56",
+      page: {
+        blocks: [
+          {
+            text: [
+              {
+                text: "Votre enfant se plaint du dos après l'école, de la nuque après des heures sur les écrans, ou d'un genou depuis qu'il a repris le sport ? À Dudelange, Patrice Tchikaya reçoit les enfants et les adolescents, comme les adultes, sur rendez-vous et sans ordonnance. Cette page explique quand consulter, comment se passe la séance et ce que vous pouvez faire à la maison.",
+              },
+            ],
+            type: "paragraph",
+          },
+          {
+            level: 2,
+            text: [
+              {
+                text: "Pour quels motifs consulter",
+              },
+            ],
+            type: "heading",
+          },
+          {
+            items: [
+              [
+                {
+                  text: "Mal de dos lié au cartable, à la position assise en classe ou aux devoirs.",
+                },
+              ],
+              [
+                {
+                  text: "Nuque raide ou douleurs entre les omoplates après les écrans.",
+                },
+              ],
+              [
+                {
+                  text: "Douleurs pendant ou après le sport : genou, cheville, talon, épaule.",
+                },
+              ],
+              [
+                {
+                  text: "Gênes qui reviennent pendant les périodes de forte croissance.",
+                },
+              ],
+              [
+                {
+                  text: "Suites d'une chute ou d'une entorse, une fois qu'un avis médical a écarté une fracture.",
+                },
+              ],
+            ],
+            ordered: false,
+            type: "list",
+          },
+          {
+            level: 2,
+            text: [
+              {
+                text: "Comment se passe la séance",
+              },
+            ],
+            type: "heading",
+          },
+          {
+            text: [
+              {
+                text: "Un parent ou un adulte responsable accompagne l'enfant mineur et reste pendant toute la séance. Patrice commence par des questions à l'enfant et à vous : où ça fait mal, depuis quand, dans quelles situations, quelles activités il pratique. Il examine ensuite la zone douloureuse et les zones voisines, puis propose un traitement manuel doux, adapté à l'âge et au gabarit de l'enfant. Il explique ce qu'il fait avant de le faire, et l'enfant peut l'arrêter à tout moment.",
+              },
+            ],
+            type: "paragraph",
+          },
+          {
+            level: 2,
+            text: [
+              {
+                text: "Des conseils pour la maison et l'école",
+              },
+            ],
+            type: "heading",
+          },
+          {
+            text: [
+              {
+                text: "La séance se termine par des conseils simples : régler le cartable (deux bretelles, bien ajusté, pas trop chargé), varier les positions pendant les devoirs, faire des pauses avec les écrans, reprendre le sport progressivement après une blessure. Ces habitudes comptent autant que la séance elle-même.",
+              },
+            ],
+            type: "paragraph",
+          },
+          {
+            level: 2,
+            text: [
+              {
+                text: "Quand demander d'abord un avis médical",
+              },
+            ],
+            type: "heading",
+          },
+          {
+            text: [
+              {
+                text: "Certaines situations relèvent d'abord d'un avis médical rapide : douleur après un choc violent, fièvre, douleur la nuit qui réveille l'enfant, boiterie sans raison, fatigue inhabituelle, perte de poids, fourmillements ou faiblesse dans un bras ou une jambe. Si Patrice estime pendant la séance qu'un autre professionnel de santé doit voir votre enfant, il vous le dit et vous oriente.",
+              },
+            ],
+            type: "paragraph",
+          },
+          {
+            level: 2,
+            text: [
+              {
+                text: "Prendre rendez-vous",
+              },
+            ],
+            type: "heading",
+          },
+          {
+            text: [
+              {
+                text: "Réservez en ligne en choisissant un créneau, ou appelez le cabinet pour savoir si une séance est adaptée à la situation de votre enfant. Des créneaux sont souvent disponibles le jour même. Les horaires, l'adresse et les informations d'accès figurent dans la rubrique Infos pratiques de la page d'accueil.",
+              },
+            ],
+            type: "paragraph",
+          },
+          {
+            level: 2,
+            text: [
+              {
+                text: "Questions fréquentes",
+              },
+            ],
+            type: "heading",
+          },
+          {
+            level: 3,
+            text: [
+              {
+                text: "À partir de quel âge mon enfant peut-il consulter ?",
+              },
+            ],
+            type: "heading",
+          },
+          {
+            text: [
+              {
+                text: "Patrice reçoit les enfants de tout âge, nourrissons compris. Pour les bébés, une page dédiée explique le déroulement de la séance.",
+              },
+            ],
+            type: "paragraph",
+          },
+          {
+            level: 3,
+            text: [
+              {
+                text: "Faut-il une ordonnance ?",
+              },
+            ],
+            type: "heading",
+          },
+          {
+            text: [
+              {
+                text: "Non. Comme pour les adultes, vous pouvez prendre rendez-vous directement.",
+              },
+            ],
+            type: "paragraph",
+          },
+          {
+            level: 3,
+            text: [
+              {
+                text: "Mon enfant doit-il arrêter le sport ?",
+              },
+            ],
+            type: "heading",
+          },
+          {
+            text: [
+              {
+                text: "Pas forcément. Patrice vous dit, selon la douleur, s'il vaut mieux réduire, adapter ou faire une pause, et comment reprendre.",
+              },
+            ],
+            type: "paragraph",
+          },
+        ],
+        lastEdited: "2026-12-19T18:05:00.000Z",
+        wordCount: 448,
+      },
+      slug: "osteopathe-enfant-dudelange",
+      title: "Ostéopathe pour enfant et adolescent à Dudelange",
+    },
+    {
+      description: "Ostéopathie du nourrisson à Dudelange : une séance douce, en présence des parents, en complément du suivi de votre bébé. Déroulement et précautions.",
+      icon: "Baby",
+      notionPageId: "4354bf3f-c728-81dc-b9fc-d0be37699d55",
+      page: {
+        blocks: [
+          {
+            text: [
+              {
+                text: "Les premières semaines de vie demandent au corps du bébé beaucoup d'adaptations. À Dudelange, Patrice Tchikaya reçoit les nourrissons en présence de leurs parents, pour une séance douce, en complément du suivi habituel de votre enfant. Cette page explique ce que vous pouvez attendre de la séance, et ce qu'elle ne remplace pas.",
+              },
+            ],
+            type: "paragraph",
+          },
+          {
+            level: 2,
+            text: [
+              {
+                text: "Pourquoi les parents consultent",
+              },
+            ],
+            type: "heading",
+          },
+          {
+            items: [
+              [
+                {
+                  text: "Le bébé tourne toujours la tête du même côté, ou semble gêné pour tourner la tête.",
+                },
+              ],
+              [
+                {
+                  text: "La tête du bébé s'aplatit d'un côté, et vous voulez varier ses positions.",
+                },
+              ],
+              [
+                {
+                  text: "Le bébé paraît inconfortable dans certaines positions, au portage ou au change.",
+                },
+              ],
+              [
+                {
+                  text: "Vous souhaitez faire le point après une naissance longue ou difficile.",
+                },
+              ],
+            ],
+            ordered: false,
+            type: "list",
+          },
+          {
+            text: [
+              {
+                text: "Chaque bébé est différent. L'ostéopathie ne promet pas de résultat : elle vise à repérer des tensions et à apporter du confort, avec des conseils concrets pour le quotidien.",
+              },
+            ],
+            type: "paragraph",
+          },
+          {
+            level: 2,
+            text: [
+              {
+                text: "Comment se passe la séance",
+              },
+            ],
+            type: "heading",
+          },
+          {
+            text: [
+              {
+                text: "Vous restez avec votre bébé pendant toute la séance. Patrice commence par vous poser des questions : la grossesse, la naissance, l'alimentation, le sommeil, ce qui vous inquiète. Il observe ensuite le bébé et réalise des gestes très doux, adaptés à son âge. Il s'arrête si le bébé a faim, pleure ou a besoin de vous. La séance se termine par des conseils simples : positions de couchage et de portage, moments d'éveil sur le ventre, sous votre surveillance.",
+              },
+            ],
+            type: "paragraph",
+          },
+          {
+            level: 2,
+            text: [
+              {
+                text: "Quand consulter d'abord le suivi médical de votre bébé",
+              },
+            ],
+            type: "heading",
+          },
+          {
+            text: [
+              {
+                text: "L'ostéopathie ne remplace pas le suivi de votre bébé par son pédiatre ou son équipe de suivi. Demandez un avis médical sans attendre en cas de fièvre, de refus de boire, de vomissements répétés, de pleurs inhabituels et inconsolables, de somnolence, de difficultés à respirer ou de perte de poids. En cas d'urgence, appelez le 112. Si Patrice estime qu'un autre professionnel de santé doit voir votre bébé, il vous le dit et vous oriente.",
+              },
+            ],
+            type: "paragraph",
+          },
+          {
+            level: 2,
+            text: [
+              {
+                text: "Prendre rendez-vous",
+              },
+            ],
+            type: "heading",
+          },
+          {
+            text: [
+              {
+                text: "Réservez en ligne ou appelez le cabinet pour expliquer votre situation avant de venir. Des créneaux sont souvent disponibles le jour même. Prévoyez une couche de rechange et, si possible, venez à un moment où votre bébé n'a pas trop faim. Les horaires et l'adresse figurent dans la rubrique Infos pratiques de la page d'accueil.",
+              },
+            ],
+            type: "paragraph",
+          },
+          {
+            level: 2,
+            text: [
+              {
+                text: "Questions fréquentes",
+              },
+            ],
+            type: "heading",
+          },
+          {
+            level: 3,
+            text: [
+              {
+                text: "Faut-il une ordonnance ?",
+              },
+            ],
+            type: "heading",
+          },
+          {
+            text: [
+              {
+                text: "Non. Vous pouvez prendre rendez-vous directement. Parlez-en aussi lors du suivi habituel de votre bébé.",
+              },
+            ],
+            type: "paragraph",
+          },
+          {
+            level: 3,
+            text: [
+              {
+                text: "Les gestes sont-ils sans danger pour un bébé ?",
+              },
+            ],
+            type: "heading",
+          },
+          {
+            text: [
+              {
+                text: "Les gestes utilisés avec un nourrisson sont très doux et sans manipulation brusque. Patrice vous explique chaque geste avant de le faire.",
+              },
+            ],
+            type: "paragraph",
+          },
+          {
+            level: 3,
+            text: [
+              {
+                text: "Combien de séances faut-il ?",
+              },
+            ],
+            type: "heading",
+          },
+          {
+            text: [
+              {
+                text: "Cela dépend de votre bébé. À la fin de la séance, Patrice vous dit si une autre séance lui paraît utile.",
+              },
+            ],
+            type: "paragraph",
+          },
+        ],
+        lastEdited: "2026-12-19T18:05:00.000Z",
+        wordCount: 435,
+      },
+      slug: "osteopathe-nourrisson-dudelange",
+      title: "Ostéopathe pour nourrisson à Dudelange",
+    },
   ],
   images: {
     cabinet: {
@@ -2218,6 +2582,8 @@ export const NOTION_SNAPSHOT: SiteContent = {
   sameAs: [
     "https://g.page/r/CY0QxWkj7WfJEBM",
     "https://g.page/r/CWn2ZVSKzmjgEBM",
+    "https://www.dudelange-kine.lu/nos-specialisations/osteopathie-3835",
+    "https://www.doctena.lu/en/practitioner/patrice-tchikaya",
   ],
   seo: {
     h1: "Ostéopathe à Dudelange – Mal de dos, douleurs de cou et blessures du sport",
