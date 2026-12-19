@@ -194,5 +194,61 @@
     "locale": "pt",
     "slug": "osteopata-perto-de-dudelange",
     "createdAt": 1792623865000
+  },
+  {
+    "pageKey": "4354bf3f-c728-8117-a1cb-ec380f814b56",
+    "frSlug": "osteopathe-enfant-dudelange",
+    "locale": "de",
+    "slug": "osteopath-kinder-jugendliche-dudelange",
+    "createdAt": 1797703666067
+  },
+  {
+    "pageKey": "4354bf3f-c728-8117-a1cb-ec380f814b56",
+    "frSlug": "osteopathe-enfant-dudelange",
+    "locale": "en",
+    "slug": "osteopath-children-teenagers-dudelange",
+    "createdAt": 1797703666068
+  },
+  {
+    "pageKey": "4354bf3f-c728-8117-a1cb-ec380f814b56",
+    "frSlug": "osteopathe-enfant-dudelange",
+    "locale": "lb",
+    "slug": "osteopath-kanner-jugendlecher-dudelange",
+    "createdAt": 1797703666069
+  },
+  {
+    "pageKey": "4354bf3f-c728-8117-a1cb-ec380f814b56",
+    "frSlug": "osteopathe-enfant-dudelange",
+    "locale": "pt",
+    "slug": "osteopata-criancas-adolescentes-dudelange",
+    "createdAt": 1797703666070
+  },
+  {
+    "pageKey": "4354bf3f-c728-81dc-b9fc-d0be37699d55",
+    "frSlug": "osteopathe-nourrisson-dudelange",
+    "locale": "de",
+    "slug": "osteopath-saeuglinge-dudelange",
+    "createdAt": 1797703666071
+  },
+  {
+    "pageKey": "4354bf3f-c728-81dc-b9fc-d0be37699d55",
+    "frSlug": "osteopathe-nourrisson-dudelange",
+    "locale": "en",
+    "slug": "osteopath-babies-dudelange",
+    "createdAt": 1797703666072
+  },
+  {
+    "pageKey": "4354bf3f-c728-81dc-b9fc-d0be37699d55",
+    "frSlug": "osteopathe-nourrisson-dudelange",
+    "locale": "lb",
+    "slug": "osteopath-puppelcher-dudelange",
+    "createdAt": 1797703666073
+  },
+  {
+    "pageKey": "4354bf3f-c728-81dc-b9fc-d0be37699d55",
+    "frSlug": "osteopathe-nourrisson-dudelange",
+    "locale": "pt",
+    "slug": "osteopata-bebes-dudelange",
+    "createdAt": 1797703666074
   }
 ]
