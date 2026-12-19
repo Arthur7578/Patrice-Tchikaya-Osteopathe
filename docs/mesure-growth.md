@@ -32,6 +32,26 @@ Niveaux de confiance : **[Certain]** vérifié · **[Likely]** forte inférence 
 Le **taux de remplissage** est indispensable. Si l'agenda est déjà plein, plus de demande ne crée pas plus de RDV :
 l'effet de l'expert serait invisible dans les RDV, mais visible dans les délais d'attente ou les refus. [Likely]
 
+### Ce que l'agenda de Patrice permet (lu le 19/12/2026, une semaine de novembre)
+
+Agenda partagé avec Arthur en lecture seule. Constats sur l'échantillon, sans aucun nom recopié :
+
+- **Deux formats de RDV patient** : un titre « Prénom Nom » seul, sans description (créé par une synchronisation,
+  probablement Doctena [Guessing]) ; et « RDV (NOM) » avec la description « Réservé par … Consultation
+  ostéopathique » (outil de réservation à identifier [Guessing]). Il faut savoir lequel vient de Doctena et lequel
+  du téléphone ou du cabinet.
+- **Évènements personnels dans le même agenda** (congés, rendez-vous privés). Il faut un tri pour ne compter que
+  les patients. Il sera fiable à 90 % environ, pas à 100 % [Guessing].
+- **Annulations invisibles** : un RDV annulé disparaît de l'agenda, et une absence n'y est pas notée [Likely].
+  L'agenda donne donc les **RDV présents dans l'agenda**, pas exactement les « patients venus ». Les annulations et
+  absences sont à prendre dans Doctena, ou à noter par Patrice (par exemple `[ABS]` dans le titre).
+- **Cabinet non indiqué** dans les évènements : pas de répartition Dudelange / Luxembourg-Gare possible depuis
+  l'agenda, sauf si le lieu est renseigné.
+- **Nouveau patient** : déductible, un nom jamais vu auparavant dans l'agenda. Cela demande un historique assez
+  long (12 mois au moins) pour ne pas compter comme nouveaux d'anciens patients revenus.
+- Le relevé doit être fait par un script qui ne sort **que des totaux**. Les noms restent dans l'agenda, jamais dans
+  ce dépôt.
+
 ### Contribution : ce que l'expert influence directement
 
 | Indicateur | Source | Historique disponible |
@@ -113,11 +133,21 @@ ceux du cabinet. Sans journal, impossible de relier une hausse à une action.
 
 ## 7. Règles de lecture, fixées avant le démarrage
 
-- **Délai** : le SEO met en général 3 à 6 mois à produire un effet [Likely]. Premier bilan à **3 mois**
-  (fin mars 2027), décision à **6 mois** (fin juin 2027). Aucune conclusion sur un seul mois.
+- **Bilans : à convenir avec l'expert.** Position d'Arthur (19/12/2026) : bilan à **2 mois** (vers le
+  21/02/2027), arrêt si l'impact n'est pas rentable.
+- **Limite de ce bilan à 2 mois** : le SEO met en général 3 à 6 mois à se traduire en visites, puis en RDV [Likely].
+  À 2 mois, la rentabilité ne sera presque jamais démontrable, même pour une bonne prestation. Ce bilan ne peut juger
+  que les **signes avancés**. Proposition à négocier avec l'expert :
+  - **à 2 mois, continuer** si au moins un signe avancé progresse nettement sur ce qu'il a travaillé, et pas
+    ailleurs : impressions ou positions des pages et requêtes déclarées (comparées aux pages témoins), visibilité dans
+    les 10 questions IA, actions de la fiche Google ;
+  - **à 2 mois, arrêter** si rien ne bouge, même sur ces signes, ou si le journal des actions n'est pas tenu ;
+  - **à 4 mois** (vers fin avril 2027) : bilan de rentabilité sur les patients (§ 8). Arrêt si le seuil n'est pas
+    plausiblement atteint.
+  - Aucune conclusion sur un seul mois.
 - **Seuil de rentabilité** (§ 8) : la prestation est rentable si elle apporte au moins **N nouveaux patients venus
   par mois**, N étant calculé une fois le nombre moyen de séances connu.
-- **Verdict à 6 mois, à valider avec Arthur avant lundi** (les valeurs sont des propositions) :
+- **Verdict de rentabilité** (bilan à 4 mois proposé ; valeurs à valider avec l'expert) :
   - **Effet probable** : les pages travaillées progressent nettement plus que les pages témoins (clics hors
     marque) **et** les nouveaux patients `[G]` + `[IA]` dépassent le point de départ d'au moins N par mois en
     moyenne sur 3 mois **et** l'indicateur principal ne baisse pas.
