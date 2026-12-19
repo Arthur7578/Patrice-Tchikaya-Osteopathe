@@ -91,3 +91,47 @@ describe("fieldTexts", () => {
     expect(fieldTexts(C).get("seo.h1")).toBe(C.seo.h1);
   });
 });
+
+describe("todo : cas limites", () => {
+  it("champ inchangé mais pas encore traduit : pas d'ancien texte ; ancien texte sans traduction dans une langue : langue omise", () => {
+    const translations = full(C);
+    delete translations.de[C.seo.h1];
+    expect(translationTodo(C, translations, C)).toEqual([{ field: "seo.h1", fr: C.seo.h1, missing: ["de"] }]);
+  });
+
+  it("ancien texte traduit dans certaines langues seulement : contexte limité à ces langues (aucune entrée vide)", () => {
+    const next = structuredClone(C) as SiteContent;
+    next.seo.h1 = "Nouveau titre";
+    const translations = full(C);
+    delete translations.pt[C.seo.h1];
+    const item = translationTodo(next, translations, C).find((i) => i.field === "seo.h1")!;
+    expect(Object.keys(item.previous!.translations)).toEqual(["de", "en", "lb"]);
+  });
+
+  it("pruneTranslations garde les traductions utilisées", () => {
+    const translations = full(C);
+    expect(pruneTranslations(C, translations.en)).toEqual(translations.en);
+  });
+
+  it("titre de docteur devant le nom du praticien : signalé ; texte pas encore traduit : pas un problème ; texte long tronqué à 80 caractères", () => {
+    const translations = full(C);
+    const name = C.practitioner.name.split(" ").at(-1)!;
+    translations.en[C.seo.h1] = `Dr ${name}, Dudelange`;
+    delete translations.de[C.seo.heroSubtitle];
+    const long = [...translatableTexts(C).keys()].find((t) => t.length > 100)!;
+    translations.pt[long] = "";
+    expect(translationProblems(C, translations)).toEqual([
+      expect.stringMatching(/^en « .* » : doctor /),
+      expect.stringMatching(/^en « .* » : title /),
+      `pt « ${long.slice(0, 80)} » : missing (the translation is missing or empty)`,
+    ]);
+  });
+});
+
+describe("fieldTexts : pages détaillées", () => {
+  it("clé préfixée du lot de la page (« page:<slug>.<bloc> »)", () => {
+    const page = { lastEdited: "2026-01-01T00:00:00.000Z", wordCount: 300, blocks: [{ type: "paragraph" as const, text: [{ text: "Corps de la page" }] }] };
+    const content = { ...C, motifs: [{ ...C.motifs[0]!, page }] } as SiteContent;
+    expect(fieldTexts(content).get(`page:${C.motifs[0]!.slug}.0`)).toBe("Corps de la page");
+  });
+});

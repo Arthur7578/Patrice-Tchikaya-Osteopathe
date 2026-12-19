@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import { SITE_URL } from "@/config/site";
 import { FALLBACK_CONTENT } from "@/lib/content/fallback";
 import type { SiteContent } from "@/lib/content/types";
+import { COPY_FR as COPY } from "@/content/ui-copy";
 import { buildLlmsTxt } from "./llms-txt";
 
 describe("buildLlmsTxt", () => {
@@ -32,6 +33,9 @@ describe("buildLlmsTxt", () => {
     });
     const withGuides = buildLlmsTxt({ ...FALLBACK_CONTENT, guides: [guide("a", true), guide("b", false)] }, "https://exemple.test");
     expect(withGuides).toContain("[Guide a](https://exemple.test/a)");
+    const lines = withGuides.split("\n");
+    const start = lines.indexOf(`## ${COPY.llms.guides}`);
+    expect(lines.slice(start, start + 4)).toEqual([`## ${COPY.llms.guides}`, "", "- [Guide a](https://exemple.test/a) : Description.", ""]);
     expect(withGuides).not.toContain("Guide b");
     expect(out).not.toContain("Pages d'information");
     expect(withGuides).toContain("(https://exemple.test/articles)"); // des pages sont publiées
@@ -206,6 +210,7 @@ describe("buildLlmsTxt : sortie exacte (contrat du fichier /llms.txt)", () => {
       "",
     ]);
     expect(lines.slice(0, start)).not.toContain("- Adresse : 1 rue A, 1000 Ville, Luxembourg");
+    expect(lines.slice(0, start)).not.toContain("- Train : Gare proche"); // accès : dans la section de chaque cabinet seulement
   });
 
   it("sans URL explicite : utilise l'URL du site (SITE_URL)", () => {

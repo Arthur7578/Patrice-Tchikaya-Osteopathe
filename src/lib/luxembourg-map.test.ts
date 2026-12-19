@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { distanceKm, LUXEMBOURG_OUTLINE, LUXEMBOURG_VIEWBOX, projectLuxembourg } from "./luxembourg-map";
+import { distanceKm, LUXEMBOURG_OUTLINE, LUXEMBOURG_VIEWBOX, NEIGHBOUR_BORDERS, projectLuxembourg } from "./luxembourg-map";
 
 const DUDELANGE = { latitude: 49.481194, longitude: 6.084361 };
 const GARE = { latitude: 49.605563, longitude: 6.125813 };
@@ -20,6 +20,10 @@ describe("carte du Luxembourg", () => {
 
   it("contour : chemin SVG fermé", () => {
     expect(LUXEMBOURG_OUTLINE).toMatch(/^M[\d. ]+Z$/);
+  });
+
+  it("frontières des voisins : chemin SVG (une ou plusieurs lignes)", () => {
+    expect(NEIGHBOUR_BORDERS).toMatch(/^M-?[\d.]+ -?[\d.]+( -?[\d.]+ -?[\d.]+| ?M-?[\d.]+ -?[\d.]+)+$/);
   });
 
   it("distance à vol d'oiseau (haversine) : Dudelange – Luxembourg-Gare ≈ 14,15 km, nulle sur place", () => {

@@ -2,7 +2,8 @@ import { COPY_FR } from "@/content/ui-copy";
 import { describe, expect, it } from "vitest";
 import { FALLBACK_CONTENT as C } from "@/lib/content/fallback";
 import type { Booking, SiteContent } from "@/lib/content/types";
-import { applySlugs, applyTranslations, collectTranslatable, localizeBooking, type TranslationGroups } from "./localize-content";
+import { applySlugs, applyTranslations, collectTranslatable, localizeBooking, localizeBookings, type TranslationGroups } from "./localize-content";
+import type { PaymentSection } from "@/lib/content/types";
 
 /** « Traduction » repérable : chaque texte préfixé par [EN]. */
 const fakeTranslate = (groups: TranslationGroups): TranslationGroups =>
@@ -31,6 +32,17 @@ const withPage = (): SiteContent => ({
   ],
 });
 
+/** Champs facultatifs vides dans le contenu de secours, remplis pour vérifier aussi leur traduction. */
+const filled = (): SiteContent => {
+  const c = withPage();
+  return {
+    ...c,
+    seo: { ...c.seo, metaTitle: "Titre SEO", metaDescription: "Description SEO" },
+    about: { ...c.about, continuingEducation: ["Formation continue"] },
+    payment: { ...c.payment, page: { ...c.payment.page, metaTitle: "Titre paiement", metaDescription: "Description paiement", caution: "Prudence" } },
+  };
+};
+
 describe("collectTranslatable", () => {
   const groups = collectTranslatable(withPage());
 
@@ -51,6 +63,44 @@ describe("collectTranslatable", () => {
     for (const value of [C.practitioner.name, C.contact.phoneDisplay, ...C.locations.map((l) => l.street), ...C.locations.map((l) => l.name), "Dudelange", C.booking.url, "/mal-de-dos", ...C.reviews.map((r) => r.author)]) {
       expect(all.split("\n"), value).not.toContain(value);
     }
+  });
+
+  it("clés : chemin du champ, jamais vide, rangé dans le lot de son thème", () => {
+    const groups = collectTranslatable(filled());
+    const prefixes: Record<string, string[]> = {
+      general: ["practitioner.title", "seo.", "locations.", "consultation.", "languages.", "images."],
+      faq: ["faq."], about: ["about."], payment: ["payment.", "paymentPage."], cards: ["motif.", "guide."], reviews: ["reviews."],
+    };
+    for (const [group, batch] of Object.entries(groups)) {
+      for (const key of Object.keys(batch)) {
+        if (group.startsWith("page:")) expect(key, group).toMatch(/^\d+(\.(\d+|alt))?$/);
+        else expect(prefixes[group]!.some((prefix) => key.startsWith(prefix)), `${group} : ${key}`).toBe(true);
+      }
+    }
+    const loc = `locations.${C.locations[0]!.id}`;
+    expect(Object.keys(groups.general!)).toEqual(expect.arrayContaining([
+      "practitioner.title", "seo.h1", "seo.heroSubtitle", "seo.metaTitle", "seo.metaDescription", `${loc}.countryName`, `${loc}.hint`,
+      `${loc}.openingHours.0`, `${loc}.access.train`, `${loc}.access.bus`, `${loc}.access.parking`, `${loc}.access.accessibility`,
+      "consultation.durationLabel", "consultation.price", "consultation.reimbursement", "languages.0", "images.hero.alt", "images.portrait.alt", "images.cabinet.alt",
+    ]));
+    expect(Object.keys(groups.about!)).toEqual(expect.arrayContaining([
+      "about.title", "about.shortBio", "about.longBio", "about.education", "about.continuingEducation.0", "about.expertises.0.title", "about.expertises.0.text",
+    ]));
+    expect(Object.keys(groups.payment!)).toEqual(expect.arrayContaining([
+      "payment.info", "payment.otherMethods", "paymentPage.eyebrow", "paymentPage.title", "paymentPage.intro", "paymentPage.metaTitle", "paymentPage.metaDescription",
+      "paymentPage.steps.title", "paymentPage.steps.0.title", "paymentPage.steps.0.text", "paymentPage.caution", "paymentPage.reassurance.title",
+      "paymentPage.firstTime.title", "paymentPage.help.title", "paymentPage.help.text", "paymentPage.labels.phone", "paymentPage.labels.email",
+      "paymentPage.labels.name", "paymentPage.labels.price", "paymentPage.labels.caution", "paymentPage.labels.otherMethods",
+    ]));
+    expect(groups.cards).toMatchObject({ "guide.guide.title": "Guide", "guide.guide.description": "Desc." });
+    expect(groups.cards![`motif.${C.motifs[0]!.slug}.title`]).toBe(C.motifs[0]!.title);
+    expect(groups.cards![`motif.${C.motifs[0]!.slug}.description`]).toBe(C.motifs[0]!.description);
+  });
+
+  it("corps des pages : texte fait seulement d'espaces ignoré", () => {
+    const blank = withPage();
+    blank.guides[0]!.page!.blocks.push({ type: "paragraph", text: [{ text: "   " }] });
+    expect(collectTranslatable(blank)["page:guide"]).not.toHaveProperty("4");
   });
 
   it("ignore les textes vides", () => {
@@ -84,6 +134,62 @@ describe("applyTranslations", () => {
     expect(out.locations[1]).toMatchObject({ name: "Luxembourg-Gare practice", street: C.locations[1]!.street, locality: "Luxembourg", district: "Gare" });
     expect(out.reviews).toEqual(C.reviews.map((r) => ({ ...r, text: `[EN]${r.text}`, translated: true })));
     expect(out.motifs.map((m) => m.slug)).toEqual(C.motifs.map((m) => m.slug));
+  });
+
+  it("chaque champ traduit est remplacé : présentation, consultation, paiement, langues, photos, cartes", () => {
+    const C = filled();
+    const out = applyTranslations(C, "en", fakeTranslate(collectTranslatable(C)));
+    const en = (t: string) => (t.trim() ? `[EN]${t}` : t);
+    const enOpt = (t: string | null) => (t == null ? null : en(t));
+    const sec = (x: PaymentSection | null) => x && { title: en(x.title), cards: x.cards.map((c) => ({ title: en(c.title), text: en(c.text) })) };
+    const p = C.payment.page;
+    expect(out.practitioner).toEqual({ ...C.practitioner, title: en(C.practitioner.title) });
+    expect(out.seo).toEqual({ h1: en(C.seo.h1), heroSubtitle: en(C.seo.heroSubtitle), metaTitle: enOpt(C.seo.metaTitle), metaDescription: enOpt(C.seo.metaDescription) });
+    expect(out.consultation).toEqual({ ...C.consultation, durationLabel: en(C.consultation.durationLabel), price: enOpt(C.consultation.price), reimbursement: en(C.consultation.reimbursement) });
+    expect(out.languages).toEqual(C.languages.map(en));
+    expect(out.about).toEqual({
+      title: en(C.about.title), shortBio: en(C.about.shortBio), longBio: en(C.about.longBio), education: enOpt(C.about.education),
+      continuingEducation: C.about.continuingEducation.map(en),
+      expertises: C.about.expertises.map((e) => ({ ...e, title: en(e.title), text: en(e.text) })),
+    });
+    expect(out.payment).toEqual({
+      ...C.payment,
+      info: en(C.payment.info),
+      otherMethods: enOpt(C.payment.otherMethods),
+      page: {
+        eyebrow: enOpt(p.eyebrow), title: en(p.title), intro: enOpt(p.intro), metaTitle: enOpt(p.metaTitle), metaDescription: enOpt(p.metaDescription),
+        steps: sec(p.steps), caution: enOpt(p.caution), reassurance: sec(p.reassurance), firstTime: sec(p.firstTime),
+        help: { title: en(p.help.title), text: enOpt(p.help.text) },
+        labels: Object.fromEntries(Object.entries(p.labels).map(([k, v]) => [k, en(v)])),
+      },
+    });
+    expect(out.images).toEqual({
+      hero: { ...C.images.hero, alt: en(C.images.hero.alt) },
+      portrait: { ...C.images.portrait, alt: en(C.images.portrait.alt) },
+      cabinet: { ...C.images.cabinet, alt: en(C.images.cabinet.alt) },
+    });
+    expect(out.motifs.map((m) => [m.title, m.description])).toEqual(C.motifs.map((m) => [en(m.title), en(m.description)]));
+    expect(out.guides[0]).toMatchObject({ title: "[EN]Guide", description: "[EN]Desc." });
+  });
+
+  it("section de la page de paiement absente : reste absente", () => {
+    const none = { ...source, payment: { ...source.payment, page: { ...source.payment.page, reassurance: null } } };
+    expect(applyTranslations(none, "en", fakeTranslate(collectTranslatable(none))).payment.page.reassurance).toBeNull();
+  });
+
+  it("photo d'un cabinet : texte alternatif traduit, image gardée", () => {
+    const image = { src: "https://img.test/cabinet.jpg", alt: "Façade du cabinet", width: 800, height: 600 };
+    const withImage = { ...source, locations: [{ ...source.locations[0]!, image }, ...source.locations.slice(1)] };
+    const translated = applyTranslations(withImage, "en", fakeTranslate(collectTranslatable(withImage)));
+    expect(translated.locations[0]!.image).toEqual({ ...image, alt: "[EN]Façade du cabinet" });
+    expect(collectTranslatable(withImage).general![`locations.${source.locations[0]!.id}.image.alt`]).toBe("Façade du cabinet");
+  });
+
+  it("citation et encadré d'une page : traduits comme un paragraphe", () => {
+    const page = withPage();
+    page.guides[0]!.page!.blocks = [{ type: "quote", text: [{ text: "Citation" }] }, { type: "callout", text: [{ text: "Encadré" }] }];
+    const translated = applyTranslations(page, "en", fakeTranslate(collectTranslatable(page)));
+    expect(translated.guides[0]!.page!.blocks).toEqual([{ type: "quote", text: [{ text: "[EN]Citation" }] }, { type: "callout", text: [{ text: "[EN]Encadré" }] }]);
   });
 
   it("nom des cabinets : modèle de chaque langue, sans élision manquée en français", () => {
@@ -121,6 +227,8 @@ describe("applyTranslations", () => {
   it("balisage abîmé par la traduction : texte brut sans balises plutôt que rien", () => {
     const broken = fakeTranslate(collectTranslatable(source));
     broken["page:guide"]!["0"] = "See <b>the back";
+    expect(applyTranslations(source, "en", broken).guides[0]!.page!.blocks[0]).toEqual({ type: "paragraph", text: [{ text: "See the back" }] });
+    broken["page:guide"]!["0"] = 'See <a n="0">the back';
     expect(applyTranslations(source, "en", broken).guides[0]!.page!.blocks[0]).toEqual({ type: "paragraph", text: [{ text: "See the back" }] });
   });
 });
@@ -165,6 +273,28 @@ describe("localizeBooking", () => {
     expect(localizeBooking({ ...doctena(""), url: `https://doctena.be/en${id}` }, "fr").url).toBe(`https://doctena.be/fr${id}`);
     const lookalike = { ...doctena(""), url: `https://notdoctena.lu.evil.test/en${id}` };
     expect(localizeBooking(lookalike, "fr")).toBe(lookalike);
+    const prefixed = { ...doctena(""), url: `https://doctena.lu.evil.test/en${id}` };
+    expect(localizeBooking(prefixed, "fr")).toBe(prefixed);
+  });
+});
+
+describe("localizeBookings (lien général et liens des cabinets)", () => {
+  const cal: Booking = { url: "https://cal.eu/cabinet/consultation", provider: "cal", calLink: "cabinet/consultation", calOrigin: "https://app.cal.eu" };
+  const doctena: Booking = { url: "https://www.doctena.lu/fr/practitioner/x", provider: "generic", calLink: null, calOrigin: null };
+
+  it("lien d'un cabinet sur Doctena : mis dans la langue, même si le lien général ne change pas", () => {
+    const c = { ...C, booking: cal, locations: [{ ...C.locations[0]!, booking: doctena }, { ...C.locations[1]!, booking: null }] };
+    const en = localizeBookings(c, "en");
+    expect(en.booking).toBe(cal);
+    expect(en.locations[0]!.booking!.url).toBe("https://www.doctena.lu/en/practitioner/x");
+    expect(en.locations[1]).toBe(c.locations[1]);
+  });
+
+  it("rien à changer : même objet (cabinets compris)", () => {
+    const c = { ...C, booking: cal, locations: [{ ...C.locations[0]!, booking: doctena }, { ...C.locations[1]!, booking: null }] };
+    const fr = localizeBookings(c, "fr");
+    expect(fr).toBe(c);
+    expect(fr.locations[0]).toBe(c.locations[0]);
   });
 });
 
@@ -190,6 +320,15 @@ describe("applySlugs (slugs traduits figés)", () => {
     };
     const de = applySlugs(applyTranslations(withAnchor, "de", {}), map, "de");
     expect(de.guides[0]!.page!.blocks[0]).toEqual({ type: "paragraph", text: [{ text: "x", href: "/de/ruckenschmerzen#faq" }, { text: "y", href: "/de/paiement" }] });
+  });
+
+  it("liens internes dans une liste, sans ancre : vers le slug traduit", () => {
+    const withList = {
+      ...source,
+      guides: [{ ...source.guides[0]!, page: { ...source.guides[0]!.page!, blocks: [{ type: "list" as const, ordered: false, items: [[{ text: "x", href: "/mal-de-dos" }], [{ text: "y" }]] }] } }],
+    };
+    const en = applySlugs(applyTranslations(withList, "en", {}), map, "en");
+    expect(en.guides[0]!.page!.blocks[0]).toEqual({ type: "list", ordered: false, items: [[{ text: "x", href: "/en/back-pain" }], [{ text: "y" }]] });
   });
 
   it("français : slug français, liste des slugs (hreflang) et anciens slugs français", () => {

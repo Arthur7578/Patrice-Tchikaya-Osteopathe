@@ -115,4 +115,29 @@ describe("LanguageSwitcher", () => {
     expect(outer).toHaveBeenCalledTimes(1);
     document.removeEventListener("keydown", outer);
   });
+
+  it("plusieurs pages aux slugs traduits : celle de l'adresse affichée", () => {
+    const pages = [
+      { fr: "mal-de-dos", de: "rueckenschmerzen", en: "back-pain", lb: "mal-de-dos", pt: "dor-nas-costas" },
+      { fr: "osteopathie-du-sport", de: "sportosteopathie", en: "sports-osteopathy", lb: "osteopathie-du-sport", pt: "osteopatia-desportiva" },
+    ];
+    window.history.replaceState(null, "", "/en/sports-osteopathy");
+    render(<LanguageSwitcher current="en" options={OPTIONS} label="Site language" pages={pages} />);
+    expect(hrefs().Deutsch).toBe("/de/sportosteopathie");
+  });
+
+  it("langue courante absente des options : rendu sans erreur, sans libellé", () => {
+    const { container } = render(<LanguageSwitcher current="lb" options={OPTIONS.filter((o) => o.locale !== "lb")} label="Langue du site" />);
+    expect(container.querySelector("summary span[lang]")).toBeNull(); // ni langue ni libellé inventés
+    cleanup();
+    render(<LanguageSwitcher current="lb" options={OPTIONS.filter((o) => o.locale !== "lb")} label="Langue du site" variant="inline" />);
+  });
+
+  it("démonté : n'écoute plus les clics ni le clavier", () => {
+    const remove = vi.spyOn(document, "removeEventListener");
+    const { unmount } = render(<LanguageSwitcher current="fr" options={OPTIONS} label="Langue du site" />);
+    unmount();
+    expect(remove.mock.calls.map(([type]) => type).filter((t) => t === "click" || t === "keydown").sort()).toEqual(["click", "keydown"]);
+    remove.mockRestore();
+  });
 });

@@ -1,4 +1,4 @@
-import type { ContentBlock, MotifPage, RichText } from "./types";
+import type { ContentBlock, RichText } from "./types";
 
 export const richTextToString = (text: RichText[]) => text.map((t) => t.text).join("");
 
@@ -59,10 +59,4 @@ export function blocksFromMarkdown(markdown: string): ContentBlock[] {
     }
   }
   return blocks;
-}
-
-/** Page motif à partir de son Markdown (instantané de secours). */
-export function motifPageFromMarkdown(markdown: string, lastEdited: string): MotifPage {
-  const blocks = blocksFromMarkdown(markdown);
-  return { blocks, wordCount: countWords(blocks), lastEdited };
 }

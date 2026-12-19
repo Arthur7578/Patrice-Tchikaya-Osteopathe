@@ -279,6 +279,16 @@ describe("fetchSiteContent : pages d'information (colonne Type de Motifs_Consult
   });
 });
 
+describe("fetchSiteContent : même adresse, première ligne non publiée", () => {
+  it("une ligne sans page (non validée) ne prend pas l'adresse : la page validée suivante est publiée", async () => {
+    const { content, warnings } = await fetchSiteContent(
+      fakeNotion({ motifs: [motifRow("m1", "bilan", false, "Motif"), motifRow("g1", "bilan", true, INFO)] }, { g1: [paragraph(400)] }),
+    );
+    expect(content.guides[0].page).not.toBeNull();
+    expect(warnings.filter((w) => w.includes("déjà pris"))).toEqual([]);
+  });
+});
+
 describe("fetchSiteContent : ordre des blocs Infos pratiques / lignes Accès", () => {
   it("Infos_Ordre et Acces_Ordre ne sont plus lus : l'ordre est fixé dans le code", async () => {
     const { content, warnings } = await fetchSiteContent(
@@ -293,7 +303,7 @@ describe("fetchSiteContent : ordre des blocs Infos pratiques / lignes Accès", (
       fakeNotion({ general: [kvRow("Hero_Points", "confirmation, ordonnance, tarif, duree, oups")] }),
     );
     expect(content.rowOrder.hero).toEqual(["duree", "tarif", "ordonnance", "confirmation"]);
-    expect(warnings.some((w) => w.includes("Hero_Points") && w.includes("oups"))).toBe(true);
+    expect(warnings).toContain("Hero_Points : identifiant inconnu « oups » (attendus : duree, tarif, mutuelle, ordonnance, confirmation)");
   });
 
   it("sans clé : ordre par défaut", async () => {

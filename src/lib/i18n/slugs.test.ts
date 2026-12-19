@@ -74,3 +74,26 @@ describe("slugProblems", () => {
     expect(slugProblems(SLUG_RECORDS, pages, RESERVED_SLUGS)).toEqual([]);
   });
 });
+
+describe("slugs : cas limites", () => {
+  it("même date : le slug le premier dans l'ordre alphabétique", () => {
+    expect(currentSlug([rec(SPORT, "de", "b-sport"), rec(SPORT, "de", "a-sport")], SPORT, "de")?.slug).toBe("a-sport");
+  });
+
+  it("anciennes adresses : jamais celles d'une autre page", () => {
+    const map = buildSlugMap([SPORT, DOS], LOCALES, [rec(SPORT, "de", "sport"), rec(DOS, "de", "ruecken")]);
+    expect(map.get(SPORT.frSlug)!.aliases.de).toEqual([SPORT.frSlug]);
+    expect(map.get(SPORT.frSlug)!.aliases.en).toEqual([]);
+  });
+
+  it("message : langue, slug et slug français ; tiret final refusé", () => {
+    expect(slugProblems([rec(SPORT, "de", "sport-")], [SPORT], new Set())).toEqual([
+      `de/sport- (${SPORT.frSlug}) : format invalide (minuscules, chiffres et tirets)`,
+    ]);
+  });
+
+  it("même page : un slug répété dans la langue, ou égal à son propre slug français, n'est pas un problème", () => {
+    expect(slugProblems([rec(SPORT, "de", "sport"), rec(SPORT, "de", "sport", 2, "ancien-slug")], [SPORT], new Set())).toEqual([]);
+    expect(slugProblems([rec(SPORT, "en", SPORT.frSlug)], [SPORT, DOS], new Set())).toEqual([]);
+  });
+});

@@ -373,6 +373,13 @@ describe("parsePageKind : colonne Type de Motifs_Consultation", () => {
     expect(parsePageKind(value)).toEqual({ kind, known: true });
   });
 
+  it("accents ignorés (« Motîf », « Pagé d'infôrmation ») ; sans apostrophe ni espace, ou mot en trop avant : inconnu", () => {
+    expect(parsePageKind("Motîf")).toEqual({ kind: "motif", known: true });
+    expect(parsePageKind("Pagé d'infôrmation")).toEqual({ kind: "guide", known: true });
+    expect(parsePageKind("page dinformation")).toEqual({ kind: "guide", known: true });
+    expect(parsePageKind("mon guide")).toEqual({ kind: "motif", known: false });
+  });
+
   it.each(["Autre", "page", "motifs", "Information pratique"])("%j : inconnu, traité comme un motif", (value) => {
     expect(parsePageKind(value)).toEqual({ kind: "motif", known: false });
   });
@@ -391,6 +398,14 @@ describe("decodePlusCode / parseGeo : Plus Code (Open Location Code)", () => {
       expect(decodePlusCode(code), code).toBeNull();
     }
     expect(parseGeo("J44G+68 Luxembourg")).toBeNull();
+    expect(decodePlusCode("28FX8J44G+68")).toBeNull(); // 9 chiffres avant le « + »
+  });
+
+  it("bornes : premier chiffre de latitude jusqu'à C (8e), de longitude jusqu'à V (17e)", () => {
+    expect(decodePlusCode("C2222222+")).not.toBeNull();
+    expect(decodePlusCode("2V222222+")).not.toBeNull();
+    expect(decodePlusCode("F2222222+")).toBeNull();
+    expect(decodePlusCode("2W222222+")).toBeNull();
   });
 
   it("code de case sans chiffres après le « + » : centre de la case de 0,0025°", () => {

@@ -49,4 +49,15 @@ describe("DirectionsLink", () => {
     expect(a).toHaveAttribute("rel", "noopener");
     expect(a.textContent).toBe("Itinéraire(nouvel onglet)");
   });
+
+  it("icône de navigation par défaut ; sans icône sur demande (plan du quartier)", () => {
+    expect(link(WINDOWS).querySelector("svg")).not.toBeNull();
+    cleanup();
+    render(
+      <DirectionsLink urls={URLS} newTab="(nouvel onglet)" icon={false}>
+        Plan
+      </DirectionsLink>,
+    );
+    expect(screen.getByRole("link").querySelector("svg")).toBeNull();
+  });
 });

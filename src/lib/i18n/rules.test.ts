@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { countDoctorMentions, hasTitleBeforeName } from "./rules";
+import { countDoctorMentions, FORBIDDEN_TITLES, hasTitleBeforeName } from "./rules";
 
 describe("countDoctorMentions : un médecin cité comme profession, dans chaque langue", () => {
   it.each([
@@ -39,5 +39,22 @@ describe("hasTitleBeforeName : titre de docteur accolé au praticien", () => {
 
   it("sans nom : rien à vérifier", () => {
     expect(hasTitleBeforeName("Dr Tchikaya", [])).toBe(false);
+  });
+});
+
+describe("FORBIDDEN_TITLES (règle 10, textes du code)", () => {
+  it.each(["médecin", "Dr", "doctor", "doctors", "physician", "physicians", "Dokter", "Doktor", "Arzt", "doutor"])("refuse « %s »", (word) => {
+    expect(FORBIDDEN_TITLES.test(`Votre ${word} ici`)).toBe(true);
+  });
+});
+
+describe("hasTitleBeforeName : noms donnés", () => {
+  it("nom rogné ; nom d'une seule lettre ou vide ignoré ; caractères spéciaux du nom pris à la lettre", () => {
+    expect(hasTitleBeforeName("Dr Tchikaya.", [" Tchikaya "])).toBe(true);
+    expect(hasTitleBeforeName("Dr A est là", ["A"])).toBe(false);
+    expect(hasTitleBeforeName("Dr A est là", ["", "A"])).toBe(false);
+    expect(hasTitleBeforeName("Dr. 1", [])).toBe(false);
+    expect(hasTitleBeforeName("Dr J.P. Tchikaya", ["J.P."])).toBe(true);
+    expect(hasTitleBeforeName("Dr JxPx Tchikaya", ["J.P."])).toBe(false);
   });
 });

@@ -19,6 +19,9 @@ describe("lieux des cabinets", () => {
     expect(northToSouth([gare!, dudelange!])).toEqual([gare, dudelange]);
     const noGeo = { ...gare!, id: "x", geo: null };
     expect(northToSouth([noGeo, dudelange!]).map((l) => l.id)).toEqual([dudelange!.id, "x"]);
+    for (const order of [[noGeo, gare!, dudelange!], [gare!, noGeo, dudelange!], [dudelange!, gare!, noGeo], [dudelange!, noGeo, gare!]]) {
+      expect(northToSouth(order).map((l) => l.id)).toEqual([gare!.id, dudelange!.id, "x"]);
+    }
     const twin = { ...dudelange!, id: "twin" };
     expect(northToSouth([dudelange!, twin]).map((l) => l.id)).toEqual([dudelange!.id, "twin"]);
   });

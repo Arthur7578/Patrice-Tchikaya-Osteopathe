@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { SITE_URL } from "@/config/site";
 import { FALLBACK_CONTENT } from "@/lib/content/fallback";
 import type { Motif, MotifPage, SiteContent } from "@/lib/content/types";
-import { buildHomeGraph, buildMotifGraph, buildSiteGraph } from "./json-ld";
+import { buildArticlesGraph, buildHomeGraph, buildMotifGraph, buildSiteGraph } from "./json-ld";
 
 const META = { title: "Titre de test", description: "Description de test" };
 
@@ -389,5 +389,48 @@ describe("JSON-LD dans une autre langue", () => {
     const crumbs = (nodesOf(graph).find((n) => n["@type"] === "BreadcrumbList")!.itemListElement as Node[]);
     expect(crumbs[0]).toMatchObject({ name: "Home", item: `${SITE_URL}/en` });
     expect(crumbs[1]).toMatchObject({ item: `${SITE_URL}/en/${motif.slug}` });
+  });
+});
+
+describe("buildArticlesGraph (/articles)", () => {
+  it("en français : l'accueil du fil d'Ariane est la racine du site, barre finale comprise", () => {
+    const graph = buildArticlesGraph("fr", [], { title: "Articles", description: "Pages." });
+    const crumbs = (nodesOf(graph).find((n) => n["@type"] === "BreadcrumbList")!.itemListElement as Node[]);
+    expect(crumbs[0]).toMatchObject({ position: 1, item: `${SITE_URL}/` });
+    expect(crumbs[1]).toMatchObject({ item: `${SITE_URL}/articles` });
+  });
+
+  it("CollectionPage qui liste les pages publiées, et fil d'Ariane Accueil › Articles, dans la langue de la page", () => {
+    const pages = FALLBACK_CONTENT.motifs.slice(0, 2);
+    const graph = buildArticlesGraph("en", pages, { title: "Articles", description: "Pages." });
+    const url = `${SITE_URL}/en/articles`;
+    expect(graph).toEqual({
+      "@context": "https://schema.org",
+      "@graph": [
+        {
+          "@type": "CollectionPage",
+          "@id": `${SITE_URL}/en/articles#webpage`,
+          url,
+          name: "Articles",
+          description: "Pages.",
+          inLanguage: "en",
+          isPartOf: { "@id": `${SITE_URL}/#website` },
+          publisher: { "@id": `${SITE_URL}/#organization` },
+          breadcrumb: { "@id": `${url}#breadcrumb` },
+          mainEntity: {
+            "@type": "ItemList",
+            itemListElement: pages.map((p, i) => ({ "@type": "ListItem", position: i + 1, name: p.title, url: `${SITE_URL}/en/${p.slug}` })),
+          },
+        },
+        {
+          "@type": "BreadcrumbList",
+          "@id": `${url}#breadcrumb`,
+          itemListElement: [
+            { "@type": "ListItem", position: 1, name: "Home", item: `${SITE_URL}/en` },
+            { "@type": "ListItem", position: 2, name: "Articles", item: url },
+          ],
+        },
+      ],
+    });
   });
 });

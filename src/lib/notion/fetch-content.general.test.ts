@@ -55,6 +55,7 @@ const OTHER_DATABASES = /A_Propos|Page_Paiement|Url_Photo_|^Base Cabinets vide/;
 describe("fetchSiteContent : Informations_generales", () => {
   it("toutes les valeurs renseignées : lues, normalisées, sans avertissement sur ces champs", async () => {
     const { content, warnings } = await fetchSiteContent(fakeNotion({ general: general() }));
+    expect(content.locale).toBe("fr");
     expect(content.practitioner).toEqual({ name: "Jeanne Test", title: "Ostéopathe D.O." });
     expect(content.seo).toEqual({ h1: "Ostéopathe à Dudelange", heroSubtitle: "Soulager la douleur.", metaTitle: "Titre SEO", metaDescription: "Description SEO" });
     expect(content.contact).toEqual({
@@ -371,6 +372,25 @@ describe("fetchSiteContent : base Cabinets", () => {
     );
   });
 
+  it("valeurs valides (lien de RDV, photo avec alt) : aucun avertissement sur le cabinet", async () => {
+    const { warnings } = await fetchSiteContent(
+      fakeNotion({
+        locations: [cabinet({ ...GARE, Url_Booking: "https://cal.eu/cabinet/gare", Url_Photo: "https://images.unsplash.com/gare.jpg", Alt_Photo: "Salle de soin" })],
+      }),
+    );
+    expect(warnings.filter((w) => w.startsWith("Cabinet « "))).toEqual([]);
+  });
+
+  it("anciennes clés : chacune signalée si renseignée (bus compris) ; aucune renseignée : pas d'avertissement", async () => {
+    const legacy = ["Adresse_Rue", "Code_Postal_Ville", "GPS_Coordonnees", "Horaires", "Acces_Train", "Acces_Bus", "Acces_Parking", "Acces_PMR", "Url_Google_My_Business"];
+    const filled = await fetchSiteContent(fakeNotion({ general: general({ Acces_Bus: "Bus 1" }), locations: [cabinet(GARE)] }));
+    expect(filled.warnings).toContain(`Informations_generales : ${legacy.join(", ")} ignorés (remplacés par la base Cabinets) — lignes à supprimer`);
+    const none = await fetchSiteContent(
+      fakeNotion({ general: general(Object.fromEntries(legacy.map((key) => [key, null]))), locations: [cabinet(GARE)] }),
+    );
+    expect(none.warnings.filter((w) => w.startsWith("Informations_generales : "))).toEqual([]);
+  });
+
   it("sans Nom : nom déduit du lieu (ville et quartier)", async () => {
     const { content } = await fetchSiteContent(fakeNotion({ locations: [cabinet({ ...GARE, Nom: "" })] }));
     expect(content.locations[0]).toMatchObject({ id: "osteopathe-luxembourg-gare", name: "Cabinet de Luxembourg-Gare" });
@@ -502,6 +522,11 @@ describe("fetchSiteContent : FAQ_SEO", () => {
     );
     expect(content.faq.map((f) => f.question)).toEqual(["Première ?", "Deuxième ?", "Sans ordre, ancienne ?", "Sans ordre, récente ?"]);
     expect(content.faq[0]).toEqual({ question: "Première ?", answer: "R1." });
+  });
+
+  it("variable inconnue dans la question seulement : question masquée", async () => {
+    const { content } = await fetchSiteContent(fakeNotion({ general: general(), faq: [faqRow("Combien {prix} ?", "Voir le tarif.", 1)] }));
+    expect(content.faq).toEqual([]);
   });
 
   it("« {tarif} » et « {duree} » remplacés par Tarif_Consultation et Duree_Consultation", async () => {

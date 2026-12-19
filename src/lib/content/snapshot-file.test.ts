@@ -62,6 +62,13 @@ describe("serializeSnapshot", () => {
     expect(parsed.extra).toEqual({ "a-b": 1, text: 'guillemet " et \\ et \n' });
   });
 
+  it("objet vide : « {} » ; fonction ou valeur inconnue : refusée avec son type", () => {
+    const empty = { ...structuredClone(FALLBACK_CONTENT), extra: { nested: {}, gone: { a: undefined } } };
+    expect(serializeSnapshot(empty as unknown as SiteContent)).toContain("extra: {\n    gone: {},\n    nested: {},\n  },");
+    const fn = { ...structuredClone(FALLBACK_CONTENT), extra: () => 1 };
+    expect(() => serializeSnapshot(fn as unknown as SiteContent)).toThrow("Valeur non sérialisable : function");
+  });
+
   it("refuse un nombre non fini plutôt que d'écrire du code faux", () => {
     const bad = { ...structuredClone(FALLBACK_CONTENT), rating: { value: Number.NaN } };
     expect(() => serializeSnapshot(bad as unknown as SiteContent)).toThrow(/non sérialisable/);
