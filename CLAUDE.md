@@ -72,7 +72,8 @@ Toute décision non couverte par le plan va dans `docs/DECISIONS.md` (date, déc
 
 1. Server Components par défaut ; `"use client"` seulement pour `BookingLink`, `BookingInline`,
    `MobileActionBar`, `MobileMenu`, `Reveal`, `CookieConsent` (écart GTM du 27/09, `docs/DECISIONS.md`),
-   `LanguageSwitcher` (21/10), `LocationChooser` (06/12, choix du cabinet) et `DirectionsLink` (06/12, app GPS du téléphone). Un composant client reçoit des chaînes déjà traduites (jamais `getCopy`, ni fonctions).
+   `LanguageSwitcher` (21/10), `LocationChooser` (06/12, choix du cabinet), `DirectionsLink` (06/12, app GPS du téléphone)
+   et `PhoneClickTracker` (19/12, compte les clics sur les liens `tel:`, voir `docs/mesure-growth.md`). Un composant client reçoit des chaînes déjà traduites (jamais `getCopy`, ni fonctions).
    Liste vérifiée par `src/test/architecture.test.ts`.
 2. Aucun contenu éditorial en dur hors de l'instantané Notion (`src/content/notion/snapshot.ts`, généré par
    `content:pull`, ne jamais le modifier à la main) et de `src/content/ui-copy*.ts` ; tout passe par

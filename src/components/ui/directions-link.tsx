@@ -3,6 +3,7 @@
 import { Navigation } from "lucide-react";
 import { useSyncExternalStore } from "react";
 import type { ReactNode } from "react";
+import { trackDirectionsClick } from "@/components/booking/track";
 
 type Platform = "apple" | "android" | "web";
 
@@ -20,16 +21,20 @@ const serverPlatform = (): Platform => "web";
  * Bouton « Itinéraire » qui ouvre l'application de navigation du visiteur : Plans sur iPhone, iPad et Mac (ou l'app de
  * navigation par défaut quand iOS le permet), le sélecteur d'applications d'Android (Google Maps, Waze…) via `geo:`,
  * Google Maps sur le web ailleurs. Sans JS (et au rendu serveur) : Google Maps dans un nouvel onglet, lien qui marche
- * partout (DECISIONS 06/12/2026). Reçoit des URL et des textes déjà prêts (règle 1).
+ * partout (DECISIONS 06/12/2026). Reçoit des URL et des textes déjà prêts (règle 1). Chaque clic est compté avec
+ * l'identifiant du cabinet (`trackDirectionsClick`, docs/mesure-growth.md).
  */
 export function DirectionsLink({
   urls,
+  cabinet,
   newTab,
   className,
   icon = true,
   children,
 }: {
   urls: Record<Platform, string>;
+  /** Identifiant du cabinet (pas un texte affiché), envoyé avec le clic. */
+  cabinet: string;
   newTab: string;
   className?: string;
   /** Icône de navigation avant le libellé (sans : le plan du quartier, qui est lui-même le lien). */
@@ -39,7 +44,10 @@ export function DirectionsLink({
   const platform = useSyncExternalStore(noSubscribe, clientPlatform, serverPlatform);
   const web = platform === "web";
   return (
-    <a href={urls[platform]} target={web ? "_blank" : undefined} rel={web ? "noopener" : undefined} className={className}>
+    <a href={urls[platform]} target={web ? "_blank" : undefined} rel={web ? "noopener" : undefined}
+      className={className}
+      onClick={() => trackDirectionsClick(cabinet)}
+    >
       {icon && <Navigation aria-hidden="true" />}
       {children}
       {web && <span className="sr-only">{newTab}</span>}

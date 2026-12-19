@@ -197,7 +197,7 @@ export const COPY_EN: UiCopy = {
       `Appointments are booked through a third-party online booking service (${host}). The booking buttons open its booking page: none of its scripts are loaded on this website. The data you enter to book a slot is processed directly by that service, under its own privacy policy. This website has no access to any of this data.`,
     audience: "Cookieless audience measurement",
     audienceText:
-      "If Vercel audience measurement is also enabled, it works without cookies and without identifiable personal data, for statistical purposes only. It also counts clicks on the booking buttons, recording only the button's location (header, home page, FAQ…), to learn which ones are useful.",
+      "If Vercel audience measurement is also enabled, it works without cookies and without identifiable personal data, for statistical purposes only. It also counts clicks on the booking, call and directions buttons, recording only the button's location (header, home page, FAQ…) and the practice or business phone number concerned, to learn which ones are useful.",
     rights: "Your rights",
     rightsText: (name, phone) =>
       `Under the General Data Protection Regulation (GDPR), you have the right to access, rectify, erase and object to the processing of your personal data. For any question, you can contact ${name} on ${phone}.`,
