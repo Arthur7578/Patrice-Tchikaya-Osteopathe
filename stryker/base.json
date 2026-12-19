@@ -13,6 +13,7 @@
   "concurrency": 4,
   "timeoutMS": 60000,
   "incremental": true,
+  "disableTypeChecks": false,
   "ignorePatterns": [
     "e2e",
     "coverage",
