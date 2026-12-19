@@ -47,8 +47,17 @@ Agenda partagé avec Arthur en lecture seule. Constats sur l'échantillon, sans 
   absences sont à prendre dans Doctena, ou à noter par Patrice (par exemple `[ABS]` dans le titre).
 - **Cabinet non indiqué** dans les évènements : pas de répartition Dudelange / Luxembourg-Gare possible depuis
   l'agenda, sauf si le lieu est renseigné.
-- **Nouveau patient** : déductible, un nom jamais vu auparavant dans l'agenda. Cela demande un historique assez
-  long (12 mois au moins) pour ne pas compter comme nouveaux d'anciens patients revenus.
+- **Historique court : premier évènement le 26/06/2026** [Certain]. Il n'y a donc pas de comparaison possible avec
+  2025, ni de correction de saison depuis l'agenda. Point de départ possible : juillet à novembre 2026 (été atypique),
+  ou septembre à novembre seulement.
+- **Nouveau patient** : déductible, un nom jamais vu auparavant dans l'agenda. Avec 6 mois d'historique, d'anciens
+  patients revenus seront comptés comme nouveaux, surtout sur les premiers mois. Le chiffre sera surestimé au
+  début puis plus juste [Likely]. Les noms mal orthographiés d'un format à l'autre (majuscules, double espace)
+  sont à normaliser.
+- Les premiers évènements « Planning des RDV (NOM) » / « RDV (NOM) » ont été réservés depuis l'adresse d'un kiné du
+  cabinet, avec le numéro du cabinet : ce format semble être celui des **réservations faites par le cabinet**
+  (téléphone, accueil) via une page de réservation Google [Likely]. Le format « Prénom Nom » seul serait alors
+  Doctena [Guessing]. À confirmer avec Patrice.
 - Le relevé doit être fait par un script qui ne sort **que des totaux**. Les noms restent dans l'agenda, jamais dans
   ce dépôt.
 
@@ -67,7 +76,7 @@ Agenda partagé avec Arthur en lecture seule. Constats sur l'échantillon, sans 
 ## 3. Point de départ (à figer avant le démarrage de l'expert)
 
 Période de référence : **septembre à novembre 2026** (3 mois complets ; décembre est atypique avec les fêtes).
-Pour l'agenda, ajouter les **mêmes mois de 2025** afin de voir l'effet de saison.
+L'agenda ne remonte qu'au 26/06/2026 : pas de comparaison avec 2025 possible (§ 2).
 
 | Indicateur | Sept. 2026 | Oct. 2026 | Nov. 2026 | Même période 2025 | Qui le relève |
 |---|---|---|---|---|---|
