@@ -13,8 +13,6 @@ const LABELS: ChooserLabels = {
   distanceNote: COPY.infos.distanceNote,
   error: COPY.infos.locateError,
   privacy: COPY.infos.locatePrivacy,
-  mapLabel: COPY.infos.mapLabel(["Dudelange", "Luxembourg-Gare"]),
-  countries: COPY.infos.countries,
 };
 const LOCATIONS: ChooserLocation[] = [
   { id: "osteopathe-dudelange", place: "Dudelange", geo: { latitude: 49.481194, longitude: 6.084361 } },
@@ -28,9 +26,8 @@ function stubGeolocation() {
   vi.stubGlobal("navigator", { ...navigator, geolocation: { getCurrentPosition: (success: Success, error: () => void) => calls.push({ success, error }) } });
   return calls;
 }
-// Variante « carte du pays » (gardée en réserve) par défaut dans ces tests : elle couvre aussi les onglets numérotés.
-const renderChooser = (locations = LOCATIONS, locate = true, countryMap = true) =>
-  render(<LocationChooser locations={locations} labels={LABELS} panels={PANELS} locate={locate} countryMap={countryMap} />);
+const renderChooser = (locations = LOCATIONS, locate = true) =>
+  render(<LocationChooser locations={locations} labels={LABELS} panels={PANELS} locate={locate} />);
 const tabs = () => screen.getAllByRole("tab");
 const shown = () => screen.getAllByRole("tabpanel").map((panel) => panel.textContent); // les fiches masquées (hidden) sont hors arbre a11y
 
@@ -48,8 +45,8 @@ describe("LocationChooser", () => {
 
   it("un onglet par cabinet, toujours visibles ; le premier est choisi, seule sa fiche est affichée", () => {
     renderChooser();
-    expect(screen.getByRole("tablist", { name: LABELS.nav })).toHaveAttribute("aria-orientation", "vertical");
-    expect(tabs().map((t) => t.textContent)).toEqual(["1Dudelange", "2Luxembourg-Gare"]);
+    expect(screen.getByRole("tablist", { name: LABELS.nav })).toHaveAttribute("aria-orientation", "horizontal");
+    expect(tabs().map((t) => t.textContent)).toEqual(["Dudelange", "Luxembourg-Gare"]);
     expect(tabs().map((t) => t.getAttribute("aria-selected"))).toEqual(["true", "false"]);
     expect(tabs().map((t) => t.tabIndex)).toEqual([0, -1]);
     expect(tabs()[1]).toHaveAttribute("aria-controls", LOCATIONS[1]!.id);
@@ -59,14 +56,13 @@ describe("LocationChooser", () => {
     expect(screen.queryByRole("button")).toBeNull(); // jsdom : pas de navigator.geolocation, donc pas de bouton
   });
 
-  it("clic sur un onglet ou sur un repère de la carte : la fiche de ce cabinet", () => {
-    const { container } = renderChooser();
+  it("clic sur un onglet : la fiche de ce cabinet", () => {
+    renderChooser();
     fireEvent.click(tabs()[1]!);
     expect(shown()).toEqual(["Fiche Gare"]);
     expect(tabs()[1]).toHaveAttribute("aria-selected", "true");
-    fireEvent.click(container.querySelectorAll("svg g")[0]!);
+    fireEvent.click(tabs()[0]!);
     expect(shown()).toEqual(["Fiche Dudelange"]);
-    expect(screen.getByRole("img", { name: LABELS.mapLabel })).toBeTruthy();
   });
 
   it("clavier : flèches (en boucle), Début et Fin changent de fiche et déplacent le focus ; autre touche : rien", () => {
@@ -120,13 +116,9 @@ describe("LocationChooser", () => {
     expect(scrollIntoView.mock.contexts).toContain(document.getElementById("acces"));
   });
 
-  it("par défaut : sélecteur segmenté horizontal, cabinets côte à côte sans numéro, sans carte du pays", () => {
-    renderChooser(LOCATIONS, false, false);
-    const list = screen.getByRole("tablist", { name: LABELS.nav });
-    expect(list).toHaveAttribute("aria-orientation", "horizontal");
-    expect(list.className).toContain("grid-flow-col");
-    expect(tabs().map((t) => t.textContent)).toEqual(["Dudelange", "Luxembourg-Gare"]);
-    expect(screen.queryByRole("img")).toBeNull();
+  it("sélecteur segmenté : cabinets côte à côte ; flèche droite : cabinet suivant", () => {
+    renderChooser(LOCATIONS, false);
+    expect(screen.getByRole("tablist", { name: LABELS.nav }).className).toContain("grid-flow-col");
     fireEvent.keyDown(tabs()[0]!, { key: "ArrowRight" });
     expect(shown()).toEqual(["Fiche Gare"]);
   });
@@ -170,11 +162,10 @@ describe("LocationChooser", () => {
     expect(shown()).toEqual(["Fiche Dudelange"]);
   });
 
-  it("un seul cabinet géolocalisé : ni carte ni bouton (rien à comparer)", () => {
+  it("un seul cabinet géolocalisé : pas de bouton (rien à comparer)", () => {
     stubGeolocation();
-    const { container } = renderChooser([LOCATIONS[0]!, { ...LOCATIONS[1]!, geo: null }]);
+    renderChooser([LOCATIONS[0]!, { ...LOCATIONS[1]!, geo: null }]);
     expect(screen.queryByRole("button")).toBeNull();
-    expect(container.querySelector("svg")).toBeNull();
   });
 
   it("trois cabinets : chaque flèche avance ou recule d'un cran (en boucle), Fin va au dernier ; la touche ne fait pas défiler la page", () => {

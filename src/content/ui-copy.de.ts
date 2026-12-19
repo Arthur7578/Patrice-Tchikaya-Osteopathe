@@ -102,8 +102,6 @@ export const COPY_DE: UiCopy = {
     distanceNote: "Luftlinie ab Ihrem Standort.",
     locateError: "Standort nicht verfügbar: Finden Sie Ihre Praxis auf der Karte oben.",
     locatePrivacy: "Ihr Standort bleibt auf Ihrem Gerät: Er wird nirgendwohin gesendet.",
-    mapLabel: (places: Places) => `Karte von Luxemburg: Lage der Praxen in ${all(places)}`,
-    countries: { belgium: "Belgien", germany: "Deutschland", france: "Frankreich" },
     mobileLabel: "Mobil",
     mobileHint: "Falls die Praxis nicht erreichbar ist, direkte Nummer des Osteopathen.",
     streetMapAlt: (place: string) => `Stadtplan rund um die Praxis in ${place}`,

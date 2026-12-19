@@ -30,7 +30,6 @@ import { getCopy } from "@/content/ui-copy";
 import { ACCESS_ROW_IDS, INFO_ROW_IDS, type AccessRowId, type InfoRowId } from "@/lib/content/rows";
 import { hasPerLocationBooking, isMobileLine, locationBooking, northToSouth, placeName } from "@/lib/content/locations";
 import { LocationChooser } from "@/components/sections/location-chooser";
-import { LocationNumber } from "@/components/ui/location-number";
 import type { PracticeLocation, SiteContent } from "@/lib/content/types";
 import { appleMapsDirectionsUrl, geoDirectionsUri, googleMapsDirectionsUrl } from "@/lib/maps";
 import { DirectionsLink } from "@/components/ui/directions-link";
@@ -145,7 +144,7 @@ export function PracticalInfo({ content }: { content: SiteContent }) {
             {multi ? (
               <>
                 <p className="mt-4 text-pretty text-slate-600">{copy.infos.locationsIntro(locations.length)}</p>
-                {/* Les cabinets restent visibles ensemble (carte et onglets) ; la fiche du cabinet choisi s'affiche dessous. */}
+                {/* Les cabinets restent visibles ensemble (onglets) ; la fiche du cabinet choisi s'affiche dessous. */}
                 <LocationChooser
                   locations={ordered.map((l) => ({ id: l.id, place: placeName(l), geo: l.geo, anchors: l === locations[0] ? ["acces"] : [] }))}
                   labels={{
@@ -157,8 +156,6 @@ export function PracticalInfo({ content }: { content: SiteContent }) {
                     distanceNote: copy.infos.distanceNote,
                     error: copy.infos.locateError,
                     privacy: copy.infos.locatePrivacy,
-                    mapLabel: copy.infos.mapLabel(locations.filter((l) => l.geo).map(placeName)),
-                    countries: copy.infos.countries,
                   }}
                   panels={ordered.map((location) => (
                     <LocationPanel
@@ -348,10 +345,10 @@ function MobileLine({ content }: { content: SiteContent }) {
  * dessous, « Itinéraire », le numéro et, juste dessous, « Appeler » : même règle pour les deux, boutons de même taille
  * alignés sur le texte (DECISIONS 07/12/2026). À partir de `md`, chaque bouton passe à droite de son information,
  * toujours (jamais selon la longueur de l'adresse) ; les deux boutons forment une colonne (DECISIONS 08/12/2026). Puis les horaires de la semaine et « Venir au cabinet » replié.
- * `n` : numéro du cabinet (carte du pays seulement) ; `anchor` : ancre #acces (liens des guides), sur le cabinet
+ * `anchor` : ancre #acces (liens des guides), sur le cabinet
  * principal. Le conseil de choix (Notion) n'est pas affiché pour l'instant (DECISIONS 06/12/2026).
  */
-function LocationPanel({ content, location, n, anchor }: { content: SiteContent; location: PracticeLocation; n?: number; anchor?: string }) {
+function LocationPanel({ content, location, anchor }: { content: SiteContent; location: PracticeLocation; anchor?: string }) {
   const copy = getCopy(content.locale);
   const { phone } = location;
   // Cabinet sans standard (Luxembourg-Gare) : son numéro est le mobile du praticien, annoncé comme tel.
@@ -364,8 +361,7 @@ function LocationPanel({ content, location, n, anchor }: { content: SiteContent;
   const map = streetMap(location.id, location.geo);
   return (
     <>
-      <h3 className="flex items-center gap-2 text-xl font-semibold text-ink">
-        {n !== undefined && <LocationNumber n={n} />}
+      <h3 className="text-xl font-semibold text-ink">
         {location.name}
       </h3>
       {map && <StreetMap content={content} location={location} map={map} />}

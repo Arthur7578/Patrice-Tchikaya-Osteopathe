@@ -119,8 +119,6 @@ export const COPY_FR = {
     distanceNote: "Distances à vol d'oiseau depuis votre position.",
     locateError: "Position indisponible : repérez votre cabinet sur la carte ci-dessus.",
     locatePrivacy: "Votre position reste sur votre appareil : elle n'est envoyée nulle part.",
-    mapLabel: (places: Places) => `Carte du Luxembourg : emplacement des cabinets de ${all(places)}`,
-    countries: { belgium: "Belgique", germany: "Allemagne", france: "France" },
     mobileLabel: "Mobile",
     mobileHint: "Si le cabinet ne répond pas, ligne directe du praticien.",
     streetMapAlt: (place: string) => `Plan du quartier du cabinet de ${place}`,

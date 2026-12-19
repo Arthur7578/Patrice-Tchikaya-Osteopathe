@@ -466,7 +466,7 @@ describe("plusieurs cabinets", () => {
     // Luxembourg-Gare (au nord) d'abord : ordre de lecture de la carte.
     const blocks = root.querySelectorAll(`#${dudelange!.id}, #${gare!.id}`);
     expect(blocks.map((b) => b.getAttribute("id"))).toEqual([gare!.id, dudelange!.id]);
-    expect(blocks.map((b) => b.querySelector("h3")?.text)).toEqual([gare!.name, dudelange!.name]); // sans numéro : pas de carte du pays
+    expect(blocks.map((b) => b.querySelector("h3")?.text)).toEqual([gare!.name, dudelange!.name]);
     expect(blocks.flatMap((b) => b.querySelector("h3")!.querySelectorAll("*"))).toHaveLength(0); // ni pastille de numéro vide
     const [gareBlock, dudelangeBlock] = blocks;
     expect(visibleText(dudelangeBlock!)).not.toContain(dudelange!.hint!); // conseil de choix masqué pour l'instant
@@ -536,9 +536,8 @@ describe("plusieurs cabinets", () => {
     for (const folded of [labels.payment, labels.reimbursement, labels.languages]) expect(sharedLabels).not.toContain(folded);
   });
 
-  it("PracticalInfo : carte du pays gardée en réserve (pas affichée) ; sans plan de quartier généré, pas de plan", () => {
+  it("PracticalInfo : sans plan de quartier généré, pas de plan", () => {
     const root = render(<PracticalInfo content={two({ id: "cabinet-sans-plan" })} />);
-    expect(root.querySelector('#infos svg[role="img"]')).toBeNull();
     expect(root.querySelector("#cabinet-sans-plan figure")).toBeNull();
   });
 

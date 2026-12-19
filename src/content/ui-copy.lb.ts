@@ -105,8 +105,6 @@ export const COPY_LB: UiCopy = {
     distanceNote: "Loftlinn vun Ärer Positioun aus.",
     locateError: "Positioun net disponibel: Fannt Äre Cabinet op der Kaart uewen.",
     locatePrivacy: "Är Positioun bleift op Ärem Apparat: Si gëtt néierens higeschéckt.",
-    mapLabel: (places: Places) => `Kaart vu Lëtzebuerg: Plaz vun de Cabineten zu ${all(places)}`,
-    countries: { belgium: "Belsch", germany: "Däitschland", france: "Frankräich" },
     mobileLabel: "Handy",
     mobileHint: "Wann de Cabinet net äntwert, direkt Nummer vum Osteopath.",
     streetMapAlt: (place: string) => `Stadplang ronderëm de Cabinet zu ${place}`,

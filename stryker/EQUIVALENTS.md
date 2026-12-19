@@ -125,14 +125,11 @@ mutant qui a survécu aux deux passages.
 | `layout/language-switcher.tsx`, `layout/mobile-menu.tsx` (`ITEM_LINK`), `layout/site-header.tsx` (`NAV_LINK`) | Classes CSS des liens | Style seulement. |
 | `layout/site-header.tsx` | `m.slugs ? [m.slugs] : []` → `: ["…"]` | Comme `pages = ["…"]` ci-dessus : une chaîne ne correspond à aucune page. |
 | `ui/call-action.tsx` | Clés React `"main"` et `` `sep-${i}` `` → `""` | Une clé ne change pas le HTML rendu. |
-| `sections/location-chooser.tsx` | Carte du pays : `MAP_VIEWBOX`, `COUNTRY`, `labelLeft`, coordonnées et `textAnchor` des textes, `active` des pastilles (lignes `PinNumber` et `const active = !interactive \|\| …`) | Carte réservée à `countryMap`, que `PracticalInfo` ne passe pas (carte gardée en réserve) ; positions et couleurs seulement. |
-| `sections/location-chooser.tsx` | `const active = interactive && i === selected` (toutes variantes), `tabClass`, `listClass` | Style des onglets seulement ; `aria-selected` et `hidden` utilisent `selected` directement (testés). |
+| `sections/location-chooser.tsx` | `tabClass`, `listClass` | Style des onglets seulement ; `aria-selected` et `hidden` utilisent `selected` directement (testés). |
 | `sections/location-chooser.tsx` | `useState({ status: "idle" })` → `{}` ou `""`, `state.status === "done" ?` → `true ?` | Statut inconnu : aucun message, comme « idle » ; hors « done », `state.distances` vaut `undefined`, traité comme `null`. |
 | `sections/location-chooser.tsx` | `closestId` : `[0]?.[0]` → `[0][0]`, `tabs.current[index]?.focus()` → `.focus()` | Appelé seulement avec au moins une distance ; l'onglet visé est toujours monté. |
 | `sections/location-chooser.tsx`, `sections/practical-info.tsx` | `anchors ?? []` / `anchors: … : []` → `["…"]`, `useRef([])` → `["…"]`, dépendances `[]` → `["…"]` | Aucune ancre ne vaut « #Stryker was here » ; les refs sont réécrites au rendu ; tableau constant. |
-| `sections/practical-info.tsx` | `mapLabel` : `filter((l) => l.geo)` retiré ou remplacé | Libellé de la carte du pays, jamais affichée depuis `PracticalInfo` (`countryMap` absent). |
 | `sections/practical-info.tsx` | Ligne « mobile » : `id: "mobile"` → `""`, `: []` → `["…"]` | L'id n'est qu'une clé React ; `Folded` ignore les lignes sans contenu (`filter((row) => row.node)`). |
-| `sections/practical-info.tsx` | `n !== undefined && <LocationNumber …>` → `true` / `false` | `LocationPanel` n'est jamais appelé avec `n` (pas de carte du pays) ; `true` ne s'affiche pas en React. |
 | `sections/practical-info.tsx` | Classes `line`, `icon`, `body`, `action` des fiches | Style seulement. |
 | `sections/practical-info.tsx` | `splitHoursLine` : `/^…(.+)$/` → sans `$` | `(.+)` va déjà jusqu'au bout d'une ligne sans saut de ligne. |
 | `sections/reviews.tsx` | `buttonVariants({ variant: "secondary" })` → `{}` ou `""` | Style du bouton « voir plus » seulement. |
