@@ -6,7 +6,7 @@ export default defineConfig({
   test: {
     setupFiles: ["./vitest.setup.ts"],
     environment: "node", // les tests de composants passent en jsdom via `// @vitest-environment jsdom`
-    include: ["src/**/*.test.{ts,tsx}"],
+    include: ["src/**/*.test.{ts,tsx}", "tools/**/*.test.ts"],
     coverage: {
       provider: "v8",
       include: ["src/**/*.{ts,tsx}"], // inclut les fichiers jamais importés par un test

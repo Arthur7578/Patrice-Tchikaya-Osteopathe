@@ -61,6 +61,25 @@ Agenda partagé avec Arthur en lecture seule. Constats sur l'échantillon, sans 
 - Le relevé doit être fait par un script qui ne sort **que des totaux**. Les noms restent dans l'agenda, jamais dans
   ce dépôt.
 
+### Ce que les e-mails Doctena permettent (captures du 20/12/2026)
+
+Doctena (`noreply@doctena.com`) envoie à Patrice un e-mail par évènement, avec les **initiales** du patient
+seulement [Certain] :
+
+- « Nouveau rendez-vous réservé », « Un rendez-vous a été annulé » (« X a annulé son rendez-vous »), « Un
+  rendez-vous a été reprogrammé » (« … a été déplacé »).
+- Profil : **« Nouveau patient »**, genre, **langue de réservation**. Le libellé d'un patient déjà connu n'a pas
+  encore été vu.
+- **Adresse du cabinet**, donc répartition Dudelange / Luxembourg-Gare.
+
+Cela comble deux manques de l'agenda : les annulations et le repérage des nouveaux patients. Restent hors Doctena
+les RDV pris par téléphone ou par le cabinet, et les absences.
+
+**Relevé automatique** : script Google Apps Script installé dans le compte de Patrice (`tools/mesure-rdv/`). Chaque
+jour, il écrit dans un Google Sheet de ce compte une ligne de **totaux** par mois, à partir des e-mails Doctena et de
+l'agenda (RDV « RDV (NOM) », codes de source, `[ABS]`). Aucun nom n'est écrit, et rien ne quitte le compte de
+Patrice. Mode d'emploi : `tools/mesure-rdv/README.md`.
+
 ### Contribution : ce que l'expert influence directement
 
 | Indicateur | Source | Historique disponible |
@@ -208,9 +227,11 @@ Le code envoie déjà chaque événement à Vercel **et**, si le visiteur a acce
 - [ ] Donner à l'expert un accès **lecture seule** (Search Console « utilisateur restreint »), jamais l'agenda.
 
 **Patrice**
-- [ ] Relever dans l'agenda les totaux du § 3 (septembre à novembre 2026 et 2025) et le nombre moyen de séances
-      par nouveau patient en 2025.
-- [ ] À partir du premier RDV après le démarrage : code de source dans le titre de l'évènement (§ 5.3).
+- [ ] Installer le script de relevé dans son compte (ou laisser Arthur le faire), puis partager le tableau avec
+      Arthur en lecture seule (`tools/mesure-rdv/README.md`). Il remplit seul la partie RDV du § 3.
+- [ ] Estimer le nombre moyen de séances par nouveau patient (§ 8) : l'agenda ne remonte qu'à fin juin 2026.
+- [ ] À partir du premier RDV après le démarrage : code de source dans le titre de l'évènement (§ 5.3), et `[ABS]`
+      pour une absence. Le script les compte.
 
 **Avec l'expert (au premier échange)**
 - [ ] Son KPI principal, et l'objectif chiffré à 3 et 6 mois.
@@ -220,5 +241,6 @@ Le code envoie déjà chaque événement à Vercel **et**, si le visiteur a acce
 
 ## 11. Suivi mensuel
 
-Un tableau de suivi (phase suivante) reprendra chaque mois, vers le 5 : les indicateurs du § 2, la comparaison au
-point de départ, le taux de renseignement des sources, et le journal.
+Le tableau « Mesure RDV » (`tools/mesure-rdv/`) donne chaque jour la partie RDV. Un tableau de suivi complet
+reprendra chaque mois, vers le 5 : les indicateurs du § 2 (dont Search Console, fiche Google et Vercel), la
+comparaison au point de départ, le taux de renseignement des sources, et le journal.
