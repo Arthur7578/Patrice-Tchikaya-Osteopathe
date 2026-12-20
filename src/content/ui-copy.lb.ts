@@ -200,7 +200,7 @@ export const COPY_LB: UiCopy = {
       `D'Rendez-vousen ginn iwwer en externe Service fir online Reservatiounen geholl (${host}). D'Reservatiounsknäppercher maachen seng Reservatiounssäit op: keen vu senge Skripter gëtt op dëser Websäit gelueden. D'Donnéeën, déi Dir fir eng Reservatioun agitt, ginn direkt vun dësem Service veraarbecht, no senger eegener Dateschutzerklärung. Dës Websäit huet keen Zougang zu dësen Donnéeën.`,
     audience: "Publikumsmoossung ouni Cookien",
     audienceText:
-      "Wann zousätzlech eng Publikumsmoossung vu Vercel aktivéiert ass, fonctionnéiert se ouni Cookien an ouni identifizéierbar perséinlech Donnéeën, nëmme fir statistesch Zwecker. Si zielt och d'Klicken op d'Knäppercher fir e Rendez-vous, nëmme mat der Plaz vum Knäppchen (Kappzeil, Startsäit, FAQ…), fir ze wëssen, wéi eng nëtzlech sinn.",
+      "Wann zousätzlech eng Publikumsmoossung vu Vercel aktivéiert ass, fonctionnéiert se ouni Cookien an ouni identifizéierbar perséinlech Donnéeën, nëmme fir statistesch Zwecker. Si zielt och d'Klicken op d'Knäppercher fir e Rendez-vous, fir unzeruffen an fir de Wee, nëmme mat der Plaz vum Knäppchen (Kappzeil, Startsäit, FAQ…) an dem betraffene Cabinet oder senger Telefonsnummer, fir ze wëssen, wéi eng nëtzlech sinn.",
     rights: "Är Rechter",
     rightsText: (name, phone) =>
       `No der Datenschutz-Grondveruerdnung (DSGVO) hutt Dir d'Recht op Zougang, Korrektur, Läschen an Oppositioun wat Är perséinlech Donnéeën ugeet. Fir all Fro erreecht Dir ${name} um ${phone}.`,

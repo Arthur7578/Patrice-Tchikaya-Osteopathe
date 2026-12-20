@@ -44,6 +44,8 @@ Toute décision non couverte par le plan va dans `docs/DECISIONS.md` (date, déc
   `stryker/groups.json` ; long (voir `docs/DECISIONS.md`), lancé chaque nuit par `.github/workflows/mutation.yml`.
   Ne pas ajouter Stryker à `package.json` (version épinglée dans `scripts/stryker.ts`). Pour revérifier des survivants,
   plages `fichier:début-fin` couvrant tout le mutant : une plage d'une ligne ignore les mutants sur plusieurs lignes.
+- `tools/mesure-rdv/` : script Google Apps Script (compte de Patrice) qui relève les RDV Doctena et de l'agenda en
+  totaux mensuels sans nom (mesure growth, `docs/mesure-growth.md`) ; testé par `npm test`, à recoller à la main dans Apps Script.
 - Tests de pages/sections : `src/test/render.tsx` (rendu statique + `expectSiteRules`) ; toute nouvelle page a son test.
   `src/test/architecture.test.ts` : règles 1 et 2, aucun gestionnaire `on…={}` dans un Server Component.
 - CI : `.github/workflows/ci.yml` (lint, typecheck, couverture, build, `seo:smoke`, e2e desktop ; jobs à part : `e2e-mobile`
@@ -72,7 +74,8 @@ Toute décision non couverte par le plan va dans `docs/DECISIONS.md` (date, déc
 
 1. Server Components par défaut ; `"use client"` seulement pour `BookingLink`, `BookingInline`,
    `MobileActionBar`, `MobileMenu`, `Reveal`, `CookieConsent` (écart GTM du 27/09, `docs/DECISIONS.md`),
-   `LanguageSwitcher` (21/10), `LocationChooser` (06/12, choix du cabinet) et `DirectionsLink` (06/12, app GPS du téléphone). Un composant client reçoit des chaînes déjà traduites (jamais `getCopy`, ni fonctions).
+   `LanguageSwitcher` (21/10), `LocationChooser` (06/12, choix du cabinet), `DirectionsLink` (06/12, app GPS du téléphone)
+   et `PhoneClickTracker` (19/12, compte les clics sur les liens `tel:`, voir `docs/mesure-growth.md`). Un composant client reçoit des chaînes déjà traduites (jamais `getCopy`, ni fonctions).
    Liste vérifiée par `src/test/architecture.test.ts`.
 2. Aucun contenu éditorial en dur hors de l'instantané Notion (`src/content/notion/snapshot.ts`, généré par
    `content:pull`, ne jamais le modifier à la main) et de `src/content/ui-copy*.ts` ; tout passe par

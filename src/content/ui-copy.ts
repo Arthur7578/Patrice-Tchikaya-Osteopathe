@@ -229,7 +229,7 @@ export const COPY_FR = {
       `La prise de rendez-vous est assurée par un service tiers de réservation en ligne (${host}). Les boutons « Prendre rendez-vous » ouvrent sa page de réservation : aucun de ses scripts n'est chargé sur ce site. Les données que vous saisissez pour réserver un créneau sont traitées directement par ce service, selon sa propre politique de confidentialité. Ce site n'a accès à aucune de ces données.`,
     audience: "Mesure d'audience sans cookie",
     audienceText:
-      "Si une mesure d'audience Vercel est activée en complément, elle fonctionne sans cookie et sans donnée personnelle identifiable, à des fins statistiques uniquement. Elle compte aussi les clics sur les boutons de prise de rendez-vous, avec le seul emplacement du bouton (en-tête, accueil, FAQ…), pour savoir lesquels sont utiles.",
+      "Si une mesure d'audience Vercel est activée en complément, elle fonctionne sans cookie et sans donnée personnelle identifiable, à des fins statistiques uniquement. Elle compte aussi les clics sur les boutons de prise de rendez-vous, d'appel et d'itinéraire, avec le seul emplacement du bouton (en-tête, accueil, FAQ…) et le cabinet ou le numéro professionnel concerné, pour savoir lesquels sont utiles.",
     rights: "Vos droits",
     rightsText: (name: string, phone: string) =>
       `Conformément au Règlement général sur la protection des données (RGPD), vous disposez d'un droit d'accès, de rectification, d'effacement et d'opposition sur vos données personnelles. Pour toute question, vous pouvez contacter ${name} au ${phone}.`,
