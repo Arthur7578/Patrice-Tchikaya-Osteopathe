@@ -11,7 +11,7 @@ vi.mock("@/lib/content/get-site-content", () => ({ getSiteContent }));
 // next/font est résolu par le compilateur Next ; hors runtime, un objet de classes suffit.
 vi.mock("next/font/google", () => ({ Plus_Jakarta_Sans: () => ({ variable: "font-jakarta", className: "" }) }));
 // Scripts Vercel (même origine, vérifiés en e2e) : hors du périmètre de ce test.
-vi.mock("@vercel/analytics/next", () => ({ Analytics: () => null }));
+vi.mock("@vercel/analytics/next", () => ({ Analytics: () => <i data-testid="analytics" /> }));
 vi.mock("@vercel/speed-insights/next", () => ({ SpeedInsights: () => null }));
 // Composant client (testé à part) : un repère suffit pour vérifier qu'il est monté.
 vi.mock("@/components/analytics/phone-click-tracker", () => ({ PhoneClickTracker: () => <i data-testid="phone-click-tracker" /> }));
@@ -109,6 +109,12 @@ describe("layout racine : rendu", () => {
     );
     expect(order).toEqual([...order].sort((a, b) => a - b));
     expect(body.querySelectorAll("main")).toHaveLength(1);
+  });
+
+  it("la mesure d'audience est montée une fois, sans le bandeau des appareils de l'équipe", async () => {
+    const root = await renderLayout();
+    expect(root.querySelectorAll('[data-testid="analytics"]')).toHaveLength(1);
+    expect(root.innerHTML).not.toContain("hors-mesure");
   });
 
   it("les clics sur les liens d'appel sont comptés sur toutes les pages (PhoneClickTracker monté une fois)", async () => {

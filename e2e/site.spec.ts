@@ -284,6 +284,34 @@ test.describe("accueil", () => {
     await expect(second).not.toHaveAttribute("open", "");
   });
 
+  test("appareil de l'équipe : le lien l'exclut de la mesure, un bandeau le dit, puis on peut annuler", async ({ page }) => {
+    const strip = page.getByText("Cet appareil n'est pas compté dans les visites du site.");
+    /** Ce que le filtre donné à Vercel laisse partir pour une visite. */
+    const sent = () =>
+      page.evaluate(() => {
+        const queue = (window as unknown as { vaq?: [string, (event: object) => object | null][] }).vaq;
+        const filter = queue?.find(([name]) => name === "beforeSend")?.[1];
+        return filter ? (filter({ type: "pageview", url: "/" }) ? "envoyé" : "retenu") : "pas encore prêt";
+      });
+    // Comme pour les pages du sitemap : axe ne mesure pas un contraste en pleine animation (réponse de FAQ).
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    await page.goto("/");
+    await expect.poll(sent).toBe("envoyé");
+    await expect(strip).toHaveCount(0);
+
+    await page.goto("/api/hors-mesure");
+    await expect(strip).toBeVisible();
+    await expect.poll(sent).toBe("retenu");
+    expect(await axeViolations(page)).toEqual([]);
+    await page.goto("/paiement");
+    await expect(strip).toBeVisible();
+
+    await page.getByRole("link", { name: "Le compter à nouveau" }).click();
+    await expect(page).toHaveURL("/");
+    await expect(strip).toHaveCount(0);
+    await expect.poll(sent).toBe("envoyé");
+  });
+
   test("/paiement est lié depuis le pied de page", async ({ page }) => {
     await page.goto("/");
     await expect(page.locator('footer a[href="/paiement"]')).toHaveCount(1);

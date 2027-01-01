@@ -2,6 +2,7 @@
 
 import Script from "next/script";
 import { useSyncExternalStore } from "react";
+import { useExcluded } from "@/components/analytics/audience";
 import { buttonVariants } from "@/components/ui/button";
 import type { UiCopy } from "@/content/ui-copy";
 import { cn } from "@/lib/utils";
@@ -52,7 +53,10 @@ export function CookieConsent({ copy }: { copy: UiCopy["cookies"] }) {
   const consent = useSyncExternalStore(subscribeConsent, getConsentSnapshot, getConsentServerSnapshot);
   const hash = useSyncExternalStore(subscribeHash, getHashSnapshot, getHashServerSnapshot);
 
-  if (!isValidGtmId(GTM_ID)) return null;
+  const excluded = useExcluded();
+
+  // Appareil de l'équipe : ni GTM, ni donc GA4 et Contentsquare.
+  if (!isValidGtmId(GTM_ID) || excluded) return null;
 
   const bannerOpen = consent === "pending" || hash === "#cookies";
 

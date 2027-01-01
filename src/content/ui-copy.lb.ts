@@ -142,6 +142,7 @@ export const COPY_LB: UiCopy = {
     articles: "All d'Artikelen",
     cookies: "Cookien astellen",
   },
+  measure: { excluded: "Dësen Apparat gëtt bei de Visitte vum Site net matgezielt.", undo: "Erëm matzielen" },
   cookies: {
     label: "Zoustëmmung zu de Cookien",
     text: "Dës Websäit benotzt Cookien fir d'Publikumsmoossung (Google Tag Manager) nëmme mat Ärer Zoustëmmung. Dir kënnt Är Meenung zu all Moment iwwer de Link „Cookien astellen“ ënnen op der Säit änneren.",

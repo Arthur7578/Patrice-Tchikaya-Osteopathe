@@ -139,6 +139,7 @@ export const COPY_DE: UiCopy = {
     articles: "Alle Artikel",
     cookies: "Cookie-Einstellungen",
   },
+  measure: { excluded: "Dieses Gerät wird bei den Besuchen der Website nicht gezählt.", undo: "Wieder mitzählen" },
   cookies: {
     label: "Cookie-Einwilligung",
     text: "Diese Website verwendet Cookies zur Reichweitenmessung (Google Tag Manager) nur mit Ihrer Einwilligung. Sie können Ihre Entscheidung jederzeit über den Link „Cookie-Einstellungen“ unten auf der Seite ändern.",
