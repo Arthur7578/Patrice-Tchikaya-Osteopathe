@@ -139,6 +139,7 @@ export const COPY_EN: UiCopy = {
     articles: "All articles",
     cookies: "Manage cookies",
   },
+  measure: { excluded: "This device is not counted in the site's visits.", undo: "Count it again" },
   cookies: {
     label: "Cookie consent",
     text: "This site uses audience measurement cookies (Google Tag Manager) only with your consent. You can change your mind at any time with the “Manage cookies” link at the bottom of the page.",

@@ -166,6 +166,7 @@ export const COPY_FR = {
     cookies: MANAGE_COOKIES,
   },
   // Bannière de consentement (GTM, docs/DECISIONS.md du 27/09).
+  measure: { excluded: "Cet appareil n'est pas compté dans les visites du site.", undo: "Le compter à nouveau" },
   cookies: {
     label: "Consentement aux cookies",
     text: `Ce site utilise des cookies de mesure d'audience (Google Tag Manager) uniquement avec votre accord. Vous pouvez changer d'avis à tout moment depuis le lien « ${MANAGE_COOKIES} » en bas de page.`,

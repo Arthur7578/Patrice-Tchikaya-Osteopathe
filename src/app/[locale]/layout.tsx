@@ -1,6 +1,6 @@
-import { Analytics } from "@vercel/analytics/next";
 import { SpeedInsights } from "@vercel/speed-insights/next";
 import type { Metadata, Viewport } from "next";
+import { Audience } from "@/components/analytics/audience";
 import { CookieConsent } from "@/components/analytics/cookie-consent";
 import { PhoneClickTracker } from "@/components/analytics/phone-click-tracker";
 import { MobileActionBar } from "@/components/layout/mobile-action-bar";
@@ -59,6 +59,7 @@ export default async function RootLayout({ children, params }: LayoutProps<"/[lo
       </head>
       <body>
         <SkipLink locale={c.locale} />
+        <Audience excludedLabel={getCopy(c.locale).measure.excluded} undoLabel={getCopy(c.locale).measure.undo} />
         <SiteHeader content={c} />
         {children}
         <SiteFooter content={c} />
@@ -72,7 +73,6 @@ export default async function RootLayout({ children, params }: LayoutProps<"/[lo
         <CallChoice content={c} />
         <CookieConsent copy={getCopy(c.locale).cookies} />
         <PhoneClickTracker />
-        <Analytics />
         <SpeedInsights />
       </body>
     </html>

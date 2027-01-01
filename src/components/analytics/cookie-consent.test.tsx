@@ -52,6 +52,15 @@ describe("CookieConsent", () => {
     expect(gtmScript()).toBeNull();
   });
 
+  it("appareil de l'équipe : ni bannière ni GTM, même après un accord donné avant", async () => {
+    window.localStorage.setItem("cookie-consent", "accepted");
+    document.cookie = "hors-mesure=1";
+    const CookieConsent = await loadWithGtmId("GTM-ABC123");
+    const { container } = render(<CookieConsent copy={COPY_FR.cookies} />);
+    document.cookie = "hors-mesure=; max-age=0";
+    expect(container).toBeEmptyDOMElement();
+  });
+
   it("« Accepter » : choix mémorisé, bannière fermée, GTM chargé avec cet identifiant", async () => {
     const CookieConsent = await loadWithGtmId("GTM-ABC123");
     render(<CookieConsent copy={COPY_FR.cookies} />);
