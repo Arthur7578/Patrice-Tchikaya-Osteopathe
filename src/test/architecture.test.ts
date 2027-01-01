@@ -24,6 +24,7 @@ const CLIENT_COMPONENTS = [
   "src/components/ui/reveal.tsx",
   // Bannière de consentement GTM : écart assumé à la règle 5, voir docs/DECISIONS.md (2026-09-27).
   "src/components/analytics/cookie-consent.tsx",
+  "src/components/analytics/phone-click-tracker.tsx", // compte les clics sur les liens tel: (DECISIONS 19/12/2026)
 ].sort();
 
 /** Règle 2 : attributs lus par l'utilisateur (lecteur d'écran, infobulle, texte alternatif). */

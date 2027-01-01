@@ -416,6 +416,7 @@ function StreetMap({ content, location, map }: { content: SiteContent; location:
     <figure>
       <DirectionsLink
         urls={directionsUrls(location)}
+        cabinet={location.id}
         newTab={copy.newTab}
         icon={false}
         className="relative block overflow-hidden rounded-xl border border-slate-200/80 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sage-700"
@@ -453,6 +454,7 @@ function Directions({ content, location, className }: { content: SiteContent; lo
   return (
     <DirectionsLink
       urls={directionsUrls(location)}
+      cabinet={location.id}
       newTab={copy.newTab}
       className={cn(buttonVariants({ variant: "secondary", size: "md" }), className)}
     >

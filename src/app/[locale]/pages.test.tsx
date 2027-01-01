@@ -251,7 +251,7 @@ describe("confidentialité : prise de rendez-vous", () => {
   });
 
   it("signale le comptage des clics de RDV dans la mesure d'audience", async () => {
-    expect(await bookingSection()).toContain("boutons de prise de rendez-vous, avec le seul emplacement du bouton");
+    expect(await bookingSection()).toContain("boutons de prise de rendez-vous, d'appel et d'itinéraire, avec le seul emplacement du bouton");
   });
 });
 

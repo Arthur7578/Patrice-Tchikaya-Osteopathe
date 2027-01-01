@@ -197,7 +197,7 @@ export const COPY_DE: UiCopy = {
       `Die Terminbuchung erfolgt über einen externen Online-Buchungsdienst (${host}). Die Buchungsschaltflächen öffnen dessen Buchungsseite: Keines seiner Skripte wird auf dieser Website geladen. Die Daten, die Sie für die Buchung eingeben, werden direkt von diesem Dienst gemäß seiner eigenen Datenschutzerklärung verarbeitet. Diese Website hat keinen Zugriff auf diese Daten.`,
     audience: "Reichweitenmessung ohne Cookies",
     audienceText:
-      "Falls zusätzlich eine Reichweitenmessung von Vercel aktiviert ist, funktioniert sie ohne Cookies und ohne identifizierbare personenbezogene Daten, ausschließlich zu statistischen Zwecken. Sie zählt auch die Klicks auf die Schaltflächen zur Terminbuchung, nur mit der Position der Schaltfläche (Kopfzeile, Startseite, FAQ…), um zu erkennen, welche nützlich sind.",
+      "Falls zusätzlich eine Reichweitenmessung von Vercel aktiviert ist, funktioniert sie ohne Cookies und ohne identifizierbare personenbezogene Daten, ausschließlich zu statistischen Zwecken. Sie zählt auch die Klicks auf die Schaltflächen zur Terminbuchung, zum Anrufen und zur Routenplanung, nur mit der Position der Schaltfläche (Kopfzeile, Startseite, FAQ…) und der betreffenden Praxis oder Praxisnummer, um zu erkennen, welche nützlich sind.",
     rights: "Ihre Rechte",
     rightsText: (name, phone) =>
       `Gemäß der Datenschutz-Grundverordnung (DSGVO) haben Sie das Recht auf Auskunft, Berichtigung, Löschung und Widerspruch in Bezug auf Ihre personenbezogenen Daten. Bei Fragen erreichen Sie ${name} unter ${phone}.`,

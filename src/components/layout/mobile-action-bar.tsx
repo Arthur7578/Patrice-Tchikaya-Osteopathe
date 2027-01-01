@@ -32,6 +32,7 @@ export function MobileActionBar({ booking, phoneE164, bookLabel, callLabel, call
 
   return (
     <div
+      data-track-zone="mobile-bar"
       inert={!visible}
       className={cn(
         "fixed inset-x-0 bottom-0 z-40 border-t border-slate-200/80 bg-white/90 px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] backdrop-blur-md transition-transform duration-300 motion-reduce:transition-none md:hidden",
